@@ -13,7 +13,7 @@
     missions: [{ n: "Mirror Defense", dev: "Glyph Trap", risks: ["Hostile Regeneration", "Vampyric Liminus"] }, { n: "Disruption", dev: "Double Demolishers", risks: ["Eximus Reinforcements", "Bold Venture"] }, { n: "Assassination (Fragmented)", dev: "Angelic Cohort", risks: ["Postmortal Surges", "Fortified Foes"] }],
     sample: 1
   });
-  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, backup: [], owned: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
+  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, backup: [], owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
 
   let state = initial(), engine, result, undo = null;
   const open = new Set();
@@ -177,6 +177,10 @@
     },
     setState: d => update(() => { if (state.owned[d.arg] === d.state) delete state.owned[d.arg]; else state.owned[d.arg] = d.state; delete week().feedback; }),
     removeItem: d => update(() => { const l = d.arg === "X" ? state.backup : week()[d.arg]; l.splice(l.indexOf(d.name), 1); if (d.arg !== "X") edited(); }),
+    removeLink: d => update(() => {
+      const l = state.links && state.links[d.arg]; if (!Array.isArray(l)) return;
+      l.splice(+d.index, 1); if (!l.length) delete state.links[d.arg];
+    }),
     toggleMod: d => {
       const l = week().mods;
       if (!l.includes(d.arg) && l.length > 3) { $("message").textContent = "Four restrictions are active already. Remove one first."; return; }
@@ -198,6 +202,18 @@
 
   // ---------- Events ----------
   document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) actions[b.dataset.act](b.dataset); });
+  document.addEventListener("submit", e => {
+    const f = e.target.closest("form.link-form"); if (!f) return;
+    e.preventDefault();
+    const u = UI.parseHttps(f.elements.u.value), err = f.querySelector(".link-error");
+    if (!u) { if (err) err.textContent = "Enter a link starting with https://."; f.elements.u.focus(); return; }
+    const key = f.dataset.linkKey, t = f.elements.t.value.trim().slice(0, 120);
+    open.delete(f.dataset.openKey);
+    update(() => {
+      if (!state.links) state.links = {};
+      (state.links[key] = state.links[key] || []).push(t ? { u, t } : { u });
+    });
+  });
   document.addEventListener("change", e => {
     const b = e.target.id.match(/^buff-([FPSM])$/);
     if (b) {
@@ -226,6 +242,15 @@
   function start(d) {
     const saved = (d && d.state) || load(); if (saved) state = { ...initial(), ...saved };
     for (const m of ["EDA", "ETA"]) if (state[m]) state[m].buffs = { ...emptyBuffs(), ...(state[m].buffs || {}) };
+    const cleanLinks = {};
+    if (state.links && typeof state.links === "object") {
+      for (const [k, list] of Object.entries(state.links)) {
+        if (!Array.isArray(list)) continue;
+        const ok = list.map(l => { const u = l && UI.parseHttps(l.u); if (!u) return null; const t = typeof l.t === "string" ? l.t.trim().slice(0, 120) : ""; return t ? { u, t } : { u }; }).filter(Boolean);
+        if (ok.length) cleanLinks[k] = ok;
+      }
+    }
+    state.links = cleanLinks;
     rebuildEngine(); update();
   }
   const hot = window.claude && window.claude.hot; // keeps the state when the artifact reloads with a new version
