@@ -68,7 +68,7 @@
     <label>Mission ${i + 1}<select id="m${i}-n">${options(h.missionNames, m.n)}</select></label>
     <label>Deviation<select id="m${i}-dev">${options(h.deviationsFor(m.n), m.dev)}</select></label>
     ${[0, 1].map(j => `<label>Risk ${j + 1}<select id="m${i}-risk${j}">${options(h.riskNames, m.risks[j])}</select></label>`).join("")}</div>`;
-  const MissionPanel = (st, h) => `<section class="card"><h2>Missions</h2>${h.week.missions.map((m, i) => MissionCard(h, m, i)).join("")}</section>`;
+  const MissionPanel = (st, h) => `<section class="card missions"><div class="head"><h2>Missions</h2><button class="btn" data-act="loadWeek"${h.weeklyBusy ? " disabled" : ""}>${h.weeklyBusy ? "Loading…" : "Load this week"}</button></div>${h.weeklyNote ? `<p class="muted weekly-note" role="status">${esc(h.weeklyNote)}</p>` : ""}${h.week.missions.map((m, i) => MissionCard(h, m, i)).join("")}</section>`;
 
   const RestrictionChip = (m, on) => `<button class="chip" data-act="toggleMod" data-arg="${esc(m.n)}" aria-pressed="${on}" title="${esc(m.t)}">${esc(m.n)}${on ? icon("missing") : ""}</button>`;
   const RestrictionPanel = (st, h) => {
