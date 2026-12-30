@@ -23,8 +23,8 @@
   const link = (url, label) => `<a href="${esc(url)}">${esc(label)}</a>`;
   const wikiPage = (page, part) => "https://wiki.warframe.com/w/" + encodeURIComponent(page.replace(/ /g, "_")) + (part ? "#" + part : "");
   const wikiMode = (mode, part) => link(wikiPage(mode === "ETA" ? "Temporal Archimedea" : "Deep Archimedea", part), "Wiki");
-  const wikiItem = (h, s, n) => link(wikiPage(h.engine.info.get(s + n).wiki || n), "Wiki");
-  const source = (x, h, label) => x.u && siteOf(x.u) ? link(x.u, siteOf(x.u)) : +x.p ? link(`${h.source}page/${+x.p}/`, label || `Thread, page ${+x.p}`) : "";
+  const wikiItem = (h, s, n) => link(wikiPage((h.engine.info.get(s + n) || {}).wiki || n), "Wiki");
+  const source = (x, h, label) => x.u && siteOf(x.u) ? link(x.u, siteOf(x.u)) : +x.p ? link(`${h.source}page/${+x.p}/`, label || `Thread,\u00a0page\u00a0${+x.p}`) : "";
   // Game images come from the WFCD image server. app.js removes an image that fails to load, then the drawing shows.
   const art = (h, s, n, fallback) => { const i = n && h.engine.info.get(s + n); return `<span class="art">${fallback}${i && i.img ? `<img src="https://cdn.warframestat.us/img/${encodeURIComponent(i.img)}" alt="" decoding="sync">` : ""}</span>`; };
   const toggle = (act, arg, on, label, cls = "") => `<button data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${Boolean(on)}"${cls ? ` class="${cls}"` : ""}>${label}</button>`;
@@ -43,7 +43,7 @@
   const WeekNotice = (st, h) => `<section class="card notice"><p>${h.week.sample ? "Sample week from the forum thread. Start a new week to enter your own." : "This is your week. States like “Built” are remembered for next time."}</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">${h.canUndo ? "Undo" : "New week"}</button></section>`;
 
   function EquipmentItem(st, h, slot, group, n) {
-    const i = h.engine.info.get(slot + n), s = st.owned[slot + n], variants = i.v.filter(v => v !== n);
+    const i = h.engine.info.get(slot + n) || { v: [], i: 0 }, s = st.owned[slot + n], variants = i.v.filter(v => v !== n);
     const extra = slot === "F" ? "" : [i.i ? "Incarnon" : "", variants.join(", ")].filter(Boolean).join(" · ");
     const state = (c, ic, label) => `<button class="${c}" data-act="setState" data-arg="${esc(slot + n)}" data-state="${c}" aria-pressed="${s === c}" aria-label="${esc(n)}: ${label}" title="${label}"><i>${icon(ic)}</i></button>`;
     return `<div class="item${s === "x" ? " missing" : ""}">${art(h, slot, n, icon(slot))}<div><strong>${esc(n)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div><div class="states">${state("g", "built", "Built")}${state("o", "none", "No build")}${state("x", "missing", "Don't own")}<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${icon("trash")}</button></div></div>`;
@@ -61,7 +61,7 @@
 
   const RestrictionChip = (m, on) => `<button class="chip" data-act="toggleMod" data-arg="${esc(m.n)}" aria-pressed="${on}" title="${esc(m.t)}">${esc(m.n)}${on ? icon("missing") : ""}</button>`;
   const RestrictionPanel = (st, h) => {
-    const on = h.week.mods.map(n => h.rules.mods.find(m => m.n === n));
+    const on = h.week.mods.map(n => h.rules.mods.find(m => m.n === n)).filter(Boolean);
     return `<section class="card mods"><div class="head"><h2>Restrictions</h2><span class="muted num">${on.length}/4 active</span></div><div class="chips">${on.map(m => RestrictionChip(m, true)).join("")}</div>
       ${on.map(m => `<p class="muted"><b>${esc(m.n)}:</b> ${esc(m.t)}. ${wikiMode(st.mode, "Personal_Modifiers")}</p>`).join("")}
       <details data-open="mods"${h.isOpen("mods") || on.length < 4 ? " open" : ""}><summary>All restrictions</summary>${[1, 2, 3, 4].map(g => `<div class="chips">${h.rules.mods.filter(m => m.g === g && !on.includes(m)).map(m => RestrictionChip(m, false)).join("")}</div>`).join("")}</details></section>`;
@@ -100,14 +100,14 @@
   }
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
-      const cond = [m.dev, ...m.risks].filter(Boolean).map(n => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === n));
+      const cond = [m.dev, ...m.risks].filter(Boolean).map(n => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === n)).filter(Boolean);
       const tips = h.rules.missions.filter(x => x.m === st.mode && x.n === m.n && x.tip);
       return `<li><strong>${esc(m.n)}</strong>${cond.map(x => `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. ${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}${x.tip ? "<br>" + esc(x.tip) : ""}</p>`).join("")}${tips.map(x => `<p class="muted">${esc(x.tip)} ${source(x, h)}</p>`).join("")}</li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
   function OptionComparison(st, e, h) {
-    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary>${esc(x.n)}<span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(h, s, x.n)}<p style="margin-bottom:12px"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
+    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(h, s, x.n)}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
     return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}><summary><h2>Compare all options (${Object.values(e.ranking).flat().length})</h2></summary>${[..."FPSM"].filter(s => e.ranking[s]).map(s => `<h3>${SLOT[s]}</h3>` + e.ranking[s].map(x => row(s, x)).join("")).join("")}</details></section>`;
   }
   function CommunityRuns(st, e, h) {
