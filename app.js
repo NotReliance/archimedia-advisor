@@ -289,6 +289,7 @@
     if (scanBox) scanBox.innerHTML = UI.ScanPreview(state, scan, h);
     $("selection").innerHTML = UI.Equipment(state, h) + UI.RestrictionPanel(state, h);
     $("result-panel").innerHTML = UI.ResultPanel(state, result, h);
+    $("contact").innerHTML = UI.Contact();
     $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
     $("own-runs").innerHTML = UI.OwnRuns(state);
     $("method").innerHTML = `Based on ${RUNS.runs.length + state.addedRuns.length} runs from the `
@@ -786,6 +787,16 @@
     }),
     // Copy the AI extraction prompt (data/prompt.js) to the clipboard.
     copyPrompt: () => copy(PROMPT, "Prompt copied."),
+    // Copy the Discord name of the owner from the contact card. The button itself says if it worked.
+    copyName: async d => {
+      let answer = "Copied";
+      try {
+        await navigator.clipboard.writeText(d.arg);
+      } catch (e) {
+        answer = "Please copy it by hand";
+      }
+      document.querySelectorAll('[data-act="copyName"]').forEach(button => { button.textContent = answer; });
+    },
     // Copy all imported and personal runs as JSON (stripping the internal "own" flag so it matches runs.js).
     exportRuns: () => {
       const list = [...state.addedRuns, ...state.ownRuns].map(({ own, ...run }) => run);
