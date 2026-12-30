@@ -51,7 +51,7 @@
   });
 
   // A ready-made example week for first-time visitors, so the app shows a working recommendation right away.
-  // "sample: 1" marks it as an example; the first real edit replaces it with your own week.
+  // "sample: 1" marks it as an example. As soon as you enter something of your own, startOwn() clears it.
   const sampleWeek = () => ({
     F: ["Saryn", "Koumei", "Excalibur"],
     P: ["Cernos", "Latron", "Grinlok"],
@@ -362,12 +362,20 @@
     return nearest.d <= (query.length > 7 ? 2 : 1) ? nearest.x : null;
   }
 
+  // Clears the starter example week before something of your own goes in, so that its missions and restrictions
+  // can never end up in your week. Deleting single things from the example does not clear it: it stays marked
+  // as an example until you enter something. Does nothing if this is already your own week.
+  function startOwn() {
+    if (!week().sample) return;
+    state[state.mode] = emptyWeek();
+    $("message").textContent = "The sample is cleared, this is your own week now.";
+  }
+
   // Adds one recognized term into the right place in this week's data.
   // Returns "" if it went in quietly, or a short status message (for example when a 4th item goes into
   // Backup Warframes / Backup weapons, or when all 4 restrictions are already full).
   function addTerm(term) {
-    // Entering your first real item clears the starter example week.
-    if (week().sample) state[state.mode] = emptyWeek();
+    startOwn();
     const w = week();
     delete w.feedback;
     if (UI.SLOT[term.k]) {
@@ -542,11 +550,9 @@
   // below looks up actions[name] and runs it.
   // ---------------------------------------------------------------------------------------------------------
 
-  // Marks the current week as edited by hand: clears the starter "sample" flag and any old feedback button.
+  // Your feedback belongs to the week as it was. After a change by hand the button is no longer pressed.
   const edited = () => {
-    const w = week();
-    delete w.sample;
-    delete w.feedback;
+    delete week().feedback;
   };
 
   const actions = {
@@ -727,8 +733,12 @@
         return;
       }
       update(() => {
-        if (list.includes(d.arg)) list.splice(list.indexOf(d.arg), 1);
-        else list.push(d.arg);
+        if (list.includes(d.arg)) {
+          list.splice(list.indexOf(d.arg), 1);
+        } else {
+          startOwn();
+          week().mods.push(d.arg);
+        }
         edited();
       });
     },
@@ -813,6 +823,7 @@
     const buffMatch = event.target.id.match(/^buff-([FPSM])$/);
     if (buffMatch) {
       update(() => {
+        if (event.target.value) startOwn();
         const w = week();
         if (!w.buffs) w.buffs = emptyBuffs();
         w.buffs[buffMatch[1]] = event.target.value;
@@ -823,8 +834,9 @@
     const missionMatch = event.target.id.match(/^m(\d)-(n|dev|risk)(\d?)$/);
     if (!missionMatch) return;
     update(() => {
-      const mission = week().missions[missionMatch[1]];
       const value = event.target.value;
+      if (value) startOwn();
+      const mission = week().missions[missionMatch[1]];
       if (missionMatch[2] === "risk") mission.risks[missionMatch[3]] = value;
       else mission[missionMatch[2]] = value;
       // If you changed the mission type and the old deviation no longer belongs to it, clear the deviation.

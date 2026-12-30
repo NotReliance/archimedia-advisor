@@ -74,7 +74,9 @@ def main():
         assert page.locator(".weekly-note").count() == 0
 
         # 2. Own week (non-sample): keeps items, buffs, and item states, no sample prompt.
-        page.select_option("#buff-F", "health")  # marks week as edited (non-sample)
+        page.fill("#quick", "Saryn, Mirror Defense, Glyph Trap")  # an own entry clears the sample
+        page.press("#quick", "Enter")
+        page.select_option("#buff-F", "health")
         page.click('button[data-act="setState"][data-arg="FSaryn"][data-state="g"]')
         page.click('button[data-act="loadWeek"]')
         page.wait_for_selector(".weekly-note")
