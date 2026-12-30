@@ -1,6 +1,6 @@
 // State, persistence and events. All changes go through update(); components only read the state.
 {
-  const { RULES, ITEMS, RUNS, PROMPT, Engine, UI } = window;
+  const { RULES, ITEMS, RUNS, PROMPT, Engine, Weekly, UI } = window;
   const $ = id => document.getElementById(id);
   const KEY = "archimedea-advisor-1", OLD_KEY = "archimedea-berater-1";
 
@@ -15,7 +15,7 @@
   });
   const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, backup: [], owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
 
-  let state = initial(), engine, result, undo = null;
+  let state = initial(), engine, result, undo = null, weeklyBusy = false, weeklyNote = "", weeklyReq = 0;
   const open = new Set();
   const week = () => state[state.mode];
 
@@ -39,7 +39,7 @@
   // ---------- Lookups ----------
   const inMode = x => !x.m || x.m === "*" || x.m === state.mode;
   const helpers = () => ({
-    engine, rules: RULES, source: RUNS.source, week: week(), canUndo: Boolean(undo), isOpen: k => open.has(k),
+    engine, rules: RULES, source: RUNS.source, week: week(), canUndo: Boolean(undo), weeklyBusy, weeklyNote, isOpen: k => open.has(k),
     missionNames: [...new Set(RULES.missions.filter(inMode).map(m => m.n))],
     deviationsFor: n => RULES.deviations.filter(d => inMode(d) && (d.z === "*" || !n || d.z === n)).map(d => d.n),
     riskNames: RULES.risks.filter(inMode).map(r => r.n),
@@ -153,12 +153,52 @@
   // ---------- Actions ----------
   const edited = () => { const w = week(); delete w.sample; delete w.feedback; };
   const actions = {
-    setMode: d => { undo = null; $("message").textContent = ""; update(() => { state.mode = d.arg; }); renderSuggestions(); },
+    setMode: d => { undo = null; weeklyReq++; weeklyBusy = false; weeklyNote = ""; $("message").textContent = ""; update(() => { state.mode = d.arg; }); renderSuggestions(); },
     setTheme: d => update(() => { state.theme = d.arg; }),
     setGoal: d => update(() => { state.goal = +d.arg; }),
     setSolo: d => update(() => { state.solo = +d.arg; }),
-    newWeek: () => { undo = week(); $("message").textContent = ""; update(() => { state[state.mode] = emptyWeek(); }); },
-    undo: () => update(() => { state[state.mode] = undo; undo = null; }),
+    newWeek: () => { undo = week(); weeklyNote = ""; $("message").textContent = ""; update(() => { state[state.mode] = emptyWeek(); }); },
+    undo: () => { weeklyNote = ""; update(() => { state[state.mode] = undo; undo = null; }); },
+    loadWeek: async () => {
+      if (weeklyBusy || !Weekly) return;
+      const mode = state.mode, req = ++weeklyReq;
+      weeklyBusy = true; weeklyNote = ""; render();
+      try {
+        const res = await fetch(Weekly.URL, { cache: "no-cache", credentials: "omit" });
+        if (!res.ok) throw new Error();
+        const parsed = Weekly.parse(await res.json(), RULES), entry = parsed[mode], now = Date.now();
+        if (req !== weeklyReq || state.mode !== mode) return;
+        if (!Weekly.valid(entry, now)) {
+          weeklyBusy = false;
+          weeklyNote = entry && entry.expiry && Date.parse(entry.expiry) <= now
+            ? `This week’s ${mode} data has expired. Nothing changed.`
+            : `No current ${mode} week available. Nothing changed.`;
+          render();
+          return;
+        }
+        const prev = week(), fromSample = Boolean(prev.sample);
+        undo = prev;
+        weeklyBusy = false;
+        const mCount = entry.missions.filter(m => m.n).length, rCount = entry.mods.length;
+        weeklyNote = `Loaded ${mCount} ${mCount === 1 ? "mission" : "missions"} and ${rCount} ${rCount === 1 ? "restriction" : "restrictions"} for ${mode}, valid until ${UI.date(entry.expiry.slice(0, 10))}.`
+          + (fromSample ? " Now add the Warframes and weapons the game offers." : "")
+          + (entry.unknown.length ? ` Not recognized: ${entry.unknown.join(", ")}.` : "");
+        update(() => {
+          state[mode] = fromSample
+            ? { ...emptyWeek(), missions: entry.missions, mods: entry.mods }
+            : {
+                F: [...prev.F], P: [...prev.P], S: [...prev.S], M: [...prev.M],
+                buffs: { ...emptyBuffs(), ...(prev.buffs || {}) },
+                missions: entry.missions, mods: entry.mods
+              };
+        });
+      } catch (e) {
+        if (req !== weeklyReq) return;
+        weeklyBusy = false;
+        weeklyNote = "Could not reach warframestat.us. Nothing changed.";
+        render();
+      }
+    },
     quickAdd: () => {
       const messages = [], unknown = []; undo = null;
       update(() => {

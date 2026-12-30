@@ -88,9 +88,10 @@ li.item{grid-template-columns:minmax(0,1fr) auto}
 .link-error{margin:0;color:var(--bad);font-size:14px}.link-error:empty{display:none}
 label{font-size:14px;color:var(--muted);display:block}
 .mission{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-h2+.mission{border:0;padding-top:10px}.mission:last-child{padding-bottom:0}
+.missions .mission:first-of-type{border:0;padding-top:2px}.mission:last-child{padding-bottom:0}
+.weekly-note{margin:0 0 10px}
 .mission select,.buff select{margin-top:3px;text-overflow:ellipsis;color:var(--text);font-size:16px}
-.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:"";margin:0 4px 0 auto;flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}

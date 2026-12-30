@@ -1,0 +1,214 @@
+[
+  {
+    "id": "1070f8b7b2a8659a78be5bb3ef4d71aa",
+    "activation": "2026-12-28T00:00:00.000Z",
+    "expiry": "2027-01-04T00:00:00.000Z",
+    "type": "C T_ L A B",
+    "typeKey": "C T_ L A B",
+    "missions": [
+      {
+        "faction": "Man in the Wall",
+        "factionKey": "Man in the Wall",
+        "missionType": "Defense",
+        "missionTypeKey": "Defense",
+        "deviation": {
+          "key": "HarshWords",
+          "name": "Barbed Glyphs",
+          "description": "Each Glyph inflicts a small amount of damage when collected."
+        },
+        "risks": [
+          {
+            "key": "Deflectors",
+            "name": "Fortified Foes",
+            "description": "Guardian Eximus units may be encountered, including Guardian Eximus Necramechs.",
+            "isHard": false
+          },
+          {
+            "key": "AntiMaterialWeapons",
+            "name": "Commanding Culverins",
+            "description": "Rogue Culverins equip weapons that deal 5x Damage to Overguard and Necramechs.",
+            "isHard": true
+          }
+        ]
+      },
+      {
+        "faction": "Man in the Wall",
+        "factionKey": "Man in the Wall",
+        "missionType": "Alchemy",
+        "missionTypeKey": "Alchemy",
+        "deviation": {
+          "key": "EximusGrenadiers",
+          "name": "Eximus Amphors",
+          "description": "Eximus units always drop Amphors."
+        },
+        "risks": [
+          {
+            "key": "AcceleratedEnemies",
+            "name": "Bold Venture",
+            "description": "Enemies deal -15% Damage and take +15% Damage but gain +15% Movement Speed, Attack Speed, and Fire Rate.",
+            "isHard": false
+          },
+          {
+            "key": "ShieldedFoes",
+            "name": "Bolstered Belligerents",
+            "description": "All enemies have Overguard equal to 50% of their max health.",
+            "isHard": true
+          }
+        ]
+      },
+      {
+        "faction": "Man in the Wall",
+        "factionKey": "Man in the Wall",
+        "missionType": "Assassination",
+        "missionTypeKey": "Assassination",
+        "deviation": {
+          "key": "InfiniteTide",
+          "name": "Relentless Tide",
+          "description": "The Fragmented Tide never stops attacking."
+        },
+        "risks": [
+          {
+            "key": "Voidburst",
+            "name": "Postmortal Surges",
+            "description": "Slain enemies burts with Void energy.",
+            "isHard": false
+          },
+          {
+            "key": "EMPBlackHole",
+            "name": "Alluring Arcocanids",
+            "description": "As Rogue Arcocanids charge attacks, they pull Warframes towards them.",
+            "isHard": true
+          }
+        ]
+      }
+    ],
+    "personalModifiers": [
+      {
+        "key": "InfectedWounds",
+        "name": "Infected Wounds",
+        "description": "Gain a Toxin Status Effect every time you take damage."
+      },
+      {
+        "key": "RangeDebuff",
+        "name": "Shortened Reach",
+        "description": "Ability range reduced by 50%."
+      },
+      {
+        "key": "AntiGuard",
+        "name": "Dropped Guard",
+        "description": "Warframe and ally Overguard gain reduced by 75%."
+      },
+      {
+        "key": "Knifestep",
+        "name": "Knifestep Syndrome",
+        "description": "Lose 2 Health when moving. Jumping pauses the effect."
+      }
+    ]
+  },
+  {
+    "id": "59666896c48f696730562670eb829ad3",
+    "activation": "2026-12-28T00:00:00.000Z",
+    "expiry": "2027-01-04T00:00:00.000Z",
+    "type": "C T_ H E X",
+    "typeKey": "C T_ H E X",
+    "missions": [
+      {
+        "faction": "Scaldra",
+        "factionKey": "Scaldra",
+        "missionType": "Defense",
+        "missionTypeKey": "Defense",
+        "deviation": {
+          "key": "DisruptiveSounds",
+          "name": "Vampire Rock",
+          "description": "Flare creates a field that disrupts player abilities while draining energy to boost Flare's health. Flare slowly loses health when no players are in range."
+        },
+        "risks": [
+          {
+            "key": "VoidAberration",
+            "name": "Vampyric Liminus",
+            "description": "Slow moving, immortal, Duviri Liminus drain health and energy from allies who get too close.",
+            "isHard": false
+          },
+          {
+            "key": "CompetitionSpillover",
+            "name": "Competitive Streak",
+            "description": "Random negative penalties from Amir and Aoi's \"Faceoff\" mode will be applied throughout the mission.",
+            "isHard": true
+          }
+        ]
+      },
+      {
+        "faction": "Techrot",
+        "factionKey": "Techrot",
+        "missionType": "Legacyte Harvest",
+        "missionTypeKey": "Legacyte Harvest",
+        "deviation": {
+          "key": "DoubleTroubleLegacyte",
+          "name": "Mitosis",
+          "description": "Two Legacytes spawn each round and twice as many captures are needed for success."
+        },
+        "risks": [
+          {
+            "key": "FactionSwarm_Scaldra",
+            "name": "Scaldra Speed Run",
+            "description": "All enemies are replaced with Scaldra and move much faster.",
+            "isHard": false
+          },
+          {
+            "key": "Voidburst",
+            "name": "Postmortal Surges",
+            "description": "Slain enemies burts with Void energy.",
+            "isHard": true
+          }
+        ]
+      },
+      {
+        "faction": "Techrot",
+        "factionKey": "Techrot",
+        "missionType": "Extermination",
+        "missionTypeKey": "Extermination",
+        "deviation": {
+          "key": "FortifiedFoes",
+          "name": "Sealed Armor",
+          "description": "Enemies take 90% less damage from non-Weak Point hits."
+        },
+        "risks": [
+          {
+            "key": "BalloonFest",
+            "name": "Balloonfest",
+            "description": "Scaldra Harbingers are more numerous and attack and move more quickly.",
+            "isHard": false
+          },
+          {
+            "key": "RegeneratingEnemies",
+            "name": "Hostile Regeneration",
+            "description": "Enemy health slowly regenerates.",
+            "isHard": true
+          }
+        ]
+      }
+    ],
+    "personalModifiers": [
+      {
+        "key": "AntiGuard",
+        "name": "Dropped Guard",
+        "description": "Warframe and ally Overguard gain reduced by 75%."
+      },
+      {
+        "key": "Starvation",
+        "name": "Ammo Deficit",
+        "description": "Ammo restored by drops and gear is reduced 75%."
+      },
+      {
+        "key": "DecayingFlesh",
+        "name": "Permanent Injury",
+        "description": "Max health reduced each time health damage is taken"
+      },
+      {
+        "key": "EnergyStarved",
+        "name": "Energy Exhaustion",
+        "description": "Lose 2 Energy per second for each enemy within 10 meters of you."
+      }
+    ]
+  }
+]

@@ -36,4 +36,5 @@ assert.equal(R.score("P", "Latron", { buff: "combo" }).v, R.score("P", "Latron")
 // A backup Warframe does not get the buff of the rolled selection.
 e = R.recommend({ F: ["Excalibur"], X: ["Revenant"], P: ["Latron"], S: ["Lex"], M: ["War"], mods: [], goal: 34, buffs: { F: "health" } });
 assert.ok(e.skip.some(x => x.s === "F") && !e.frame.r.some(x => /weekly buff/.test(x.t)));
+require("./weekly.js"); // loading the missions of the week from the API
 console.log("ok");

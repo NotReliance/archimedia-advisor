@@ -11,6 +11,7 @@ const ASSETS = [
   "./components.js",
   "./app.js",
   "./engine.js",
+  "./weekly.js",
   "./data/items.js",
   "./data/rules.js",
   "./data/runs.js",
