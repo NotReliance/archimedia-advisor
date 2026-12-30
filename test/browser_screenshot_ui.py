@@ -28,7 +28,7 @@ MOCK_RESULT = {
     ],
     "M": [
         {"n": "Hate", "v": 0.94, "sure": True, "sign": False, "others": ["Reaper Prime", "Anku", "Harmony"]},
-        {"n": "Skana", "v": 0.76, "sure": False, "sign": False, "others": ["Cronus", "Pangolin Sword", "Nikana"]},
+        {"n": "Skana", "v": 0.76, "sure": False, "sign": True, "others": ["Cronus", "Pangolin Sword", "Nikana"]},
         {"n": "Glaive", "v": 0.91, "sure": True, "sign": False, "others": ["Xoris", "Cerata", "Falcor"]}
     ]
 }
@@ -60,11 +60,36 @@ def main():
                 page.click('[data-act="closeGuide"]')
                 return page
 
-            # 1. Privacy note, lazy prints.js, busy state, preview, unsure items, search, and apply.
+            # 1. Privacy note, lazy prints.js, text+image paste ignored in #quick, busy state, preview, sign, search, apply & Undo.
             page = open_page(390, 844)
             assert page.evaluate("window.PRINTS === undefined"), "data/prints.js must not load eagerly"
             assert "The picture stays on your device." in page.text_content(".scan-note")
-            before_week = page.evaluate(STATE)["EDA"]
+
+            # Pre-mark Dante as Built ("g") so we verify unsigned tiles keep their existing state.
+            page.evaluate("""() => {
+              const s = JSON.parse(localStorage['archimedea-advisor-1']);
+              s.owned.FDante = 'g';
+              localStorage['archimedea-advisor-1'] = JSON.stringify(s);
+            }""")
+            page.reload()
+            page.route("https://**", lambda r: r.abort())
+            before_state = page.evaluate(STATE)
+            before_week = before_state["EDA"]
+            before_owned = before_state["owned"]
+
+            # Paste with BOTH text/plain and image/png into #quick (like Excel cells) must NOT start scanning.
+            paste_prevented = page.evaluate("""() => {
+              window.__scanCalled = false;
+              window.Scan.fromFile = async () => { window.__scanCalled = true; return { found: false }; };
+              const dt = new DataTransfer();
+              dt.setData('text/plain', 'Dante, Rhino');
+              dt.items.add(new File(['png'], 'cell.png', { type: 'image/png' }));
+              const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt });
+              document.getElementById('quick').dispatchEvent(ev);
+              return ev.defaultPrevented || window.__scanCalled;
+            }""")
+            assert not paste_prevented, "paste into #quick with text/plain must not be intercepted"
+            assert page.locator(".scan-panel").count() == 0
 
             # Stub Scan.fromFile with a promise we resolve manually so we can assert the busy text.
             page.evaluate("""() => {
@@ -79,16 +104,27 @@ def main():
             preview_text = page.text_content("#scan-preview")
             assert "Screenshot preview for EDA" in preview_text
             assert "Please check" in preview_text
+            assert "Not in your arsenal" in preview_text
             assert "2 items need a quick check." in preview_text
             assert page.locator(".scan-tile").count() == 12
             # Nothing changes in the week before "Use these items" is pressed.
             assert page.evaluate(STATE)["EDA"] == before_week
+            assert page.evaluate(STATE)["owned"] == before_owned
+
+            # Sign belongs to the place: changing F1 (Revenant -> Loki) keeps "Not in your arsenal" active.
+            assert page.locator('[data-act="scanSign"][data-arg="F1"]').get_attribute("aria-pressed") == "true"
+            page.locator('[data-act="scanEdit"][data-arg="F1"]').click()
+            page.locator('[data-act="scanPick"][data-arg="F1"][data-name="Loki"]').click()
+            assert page.locator('[data-act="scanSign"][data-arg="F1"]').get_attribute("aria-pressed") == "true"
 
             # Pick an alternative from "others" on the unsure Warframe tile (F2: Banshee -> Frost).
             page.locator('[data-act="scanPick"][data-arg="F2"][data-name="Frost"]').click()
             assert "1 item needs a quick check." in page.text_content("#scan-preview")
 
-            # Use search on the unsure Melee tile (M1: Skana -> Praedos); Zaw is offered before typing.
+            # Switch OFF "Not in your arsenal" on M1, then replace Skana with Praedos via search (Zaw offered first).
+            assert page.locator('[data-act="scanSign"][data-arg="M1"]').get_attribute("aria-pressed") == "true"
+            page.locator('[data-act="scanSign"][data-arg="M1"]').click()
+            assert page.locator('[data-act="scanSign"][data-arg="M1"]').get_attribute("aria-pressed") == "false"
             page.locator('[data-act="scanEdit"][data-arg="M1"]').click()
             assert page.locator('#scan-matches [data-name="Zaw"]').count() == 1
             page.fill("#scan-search", "Praed")
@@ -101,20 +137,26 @@ def main():
             page.click('[data-act="setMode"][data-arg="EDA"]')
             assert "Screenshot preview for EDA" in page.text_content("#scan-preview")
 
-            # Apply items: clears sample week completely and sets all 12 items.
+            # Apply items: clears sample week, sets FLoki="x", keeps FDante="g", does NOT set MPraedos="x".
             page.click('[data-act="scanApply"]')
-            eda = page.evaluate(STATE)["EDA"]
+            after_state = page.evaluate(STATE)
+            eda = after_state["EDA"]
             assert not eda.get("sample"), eda
-            assert eda["F"] == ["Dante", "Revenant", "Frost"], eda["F"]
+            assert eda["F"] == ["Dante", "Loki", "Frost"], eda["F"]
             assert eda["P"] == ["Torid", "Phenmor", "Paris"], eda["P"]
             assert eda["S"] == ["Laetum", "Nukor", "Lex"], eda["S"]
             assert eda["M"] == ["Hate", "Praedos", "Glaive"], eda["M"]
             assert eda["mods"] == [] and all(not m["n"] for m in eda["missions"]), "sample missions/mods leaked"
+            assert after_state["owned"].get("FLoki") == "x", after_state["owned"]
+            assert after_state["owned"].get("FDante") == "g", after_state["owned"]
+            assert "MPraedos" not in after_state["owned"], after_state["owned"]
             assert page.locator(".scan-panel").count() == 0
 
-            # Undo restores the previous week cleanly.
+            # Undo restores BOTH the previous week and the previous item states.
             page.click('[data-act="undo"]')
-            assert page.evaluate(STATE)["EDA"] == before_week
+            restored = page.evaluate(STATE)
+            assert restored["EDA"] == before_week
+            assert restored["owned"] == before_owned
 
             # 2. Cancel leaves the week untouched.
             page.evaluate("res => { window.Scan.fromFile = async () => res; }", MOCK_RESULT)

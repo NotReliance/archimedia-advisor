@@ -88,7 +88,7 @@
   // - state: everything that IS saved (see initial() above)
   // - engine: the scoring tool built by Engine(...)
   // - result: the latest answer from engine.recommend(...)
-  // - undo: a copy of the previous week right after "New week" or "Load this week", so you can undo it
+  // - undo / undoOwned: snapshots right after "New week", "Load this week" or screenshot apply, so Undo restores them
   // - weeklyBusy / weeklyNote / weeklyReq: tracks the "Load this week" download so stale answers are ignored
   // - scan / scanReq: holds the temporary screenshot preview (never saved until "Use these items" is pressed)
   // - open: remembers which expandable <details> boxes and "?" help boxes are currently open
@@ -96,6 +96,7 @@
   let engine;
   let result;
   let undo = null;
+  let undoOwned = null;
   let weeklyBusy = false;
   let weeklyNote = "";
   let weeklyReq = 0;
@@ -567,6 +568,7 @@
     // Switch between EDA and ETA, cancelling any pending "Load this week" request and undo snapshot.
     setMode: d => {
       undo = null;
+      undoOwned = null;
       weeklyReq++;
       weeklyBusy = false;
       weeklyNote = "";
@@ -607,16 +609,19 @@
     // Clear the current mode's week and keep a copy in "undo" so you can restore it with one click.
     newWeek: () => {
       undo = week();
+      undoOwned = null;
       weeklyNote = "";
       $("message").textContent = "";
       update(() => { state[state.mode] = emptyWeek(); });
     },
-    // Restore the week saved before "New week" or "Load this week".
+    // Restore the week (and item states, if changed by a screenshot) saved before the last bulk action.
     undo: () => {
       weeklyNote = "";
       update(() => {
         state[state.mode] = undo;
+        if (undoOwned) state.owned = undoOwned;
         undo = null;
+        undoOwned = null;
       });
     },
     // Download this week's missions, deviations, risks and restrictions from warframestat.us.
@@ -647,6 +652,7 @@
         const prev = week();
         const fromSample = Boolean(prev.sample);
         undo = prev;
+        undoOwned = null;
         weeklyBusy = false;
         open.delete("missions-edit");
         const missionCount = entry.missions.filter(m => m.n).length;
@@ -682,6 +688,7 @@
       const messages = [];
       const unknown = [];
       undo = null;
+      undoOwned = null;
       const prefixRe = /^\s*(warframes?|frames?|primary|primaries|secondary|secondaries|melee|missions?|restrictions?)\s*:\s*/i;
       update(() => {
         const parts = $("quick").value
@@ -704,6 +711,7 @@
       const term = TERMS.find(x => x.k === d.arg && x.n === d.name && inMode(x));
       const text = $("quick").value;
       undo = null;
+      undoOwned = null;
       const cut = Math.max(text.lastIndexOf(","), text.lastIndexOf(";"), text.lastIndexOf("\n")) + 1;
       $("quick").value = text.slice(0, cut);
       update(() => { $("message").textContent = addTerm(term) || `${term.n} added.`; });
@@ -809,6 +817,7 @@
       if (box) box.focus();
     },
     // Replace one tile in the screenshot preview with a chosen item name and mark it checked.
+    // The "Not in your arsenal" sign belongs to the tile's place, so it stays unchanged here.
     scanPick: d => {
       if (!scan || !scan.items) return;
       const slot = d.arg[0];
@@ -821,6 +830,16 @@
       scan.query = "";
       render();
     },
+    // Toggle the "Not in your arsenal" mark on one tile in the screenshot preview.
+    scanSign: d => {
+      if (!scan || !scan.items) return;
+      const slot = d.arg[0];
+      const idx = +d.arg.slice(1);
+      const tile = scan.items[slot] && scan.items[slot][idx];
+      if (!tile) return;
+      tile.sign = !tile.sign;
+      render();
+    },
     // Close the screenshot preview or error message without changing anything in the week.
     scanCancel: () => {
       scanReq++;
@@ -828,7 +847,8 @@
       render();
     },
     // Copy all twelve items from the screenshot preview into the active mode's week (EDA or ETA).
-    // Clears the sample week first if it was still active, and saves an undo snapshot of the previous week.
+    // Clears the sample week first if it was still active, marks signed tiles as "x" (Don't own),
+    // leaves unsigned items' existing states untouched, and saves an Undo snapshot of both week and states.
     scanApply: () => {
       if (!scan || !scan.items) return;
       const items = scan.items;
@@ -843,6 +863,7 @@
         mods: [...prev.mods],
         missions: prev.missions.map(m => ({ ...m, risks: [...m.risks] }))
       };
+      undoOwned = { ...state.owned };
       scan = null;
       update(() => {
         startOwn();
@@ -851,7 +872,10 @@
           const picked = [];
           for (const tile of items[slot] || []) {
             const name = engine.family(tile.n, slot) || tile.n;
-            if (name && !picked.includes(name) && picked.length < 3) picked.push(name);
+            if (name && !picked.includes(name) && picked.length < 3) {
+              picked.push(name);
+              if (tile.sign) state.owned[slot + name] = "x";
+            }
           }
           w[slot] = picked;
         }
@@ -879,7 +903,7 @@
 
   // Passes one chosen, pasted or dropped image file to Scan.fromFile() and shows the preview.
   // Nothing in the week changes here; the user has to confirm with "Use these items".
-  // Ignores tile.sign (warning triangle) until its exact meaning in the game is confirmed.
+  // tile.sign (warning triangle in the game) marks an item as "Not in your arsenal" (toggleable in preview).
   async function readShot(file) {
     if (!file || !window.Scan) return;
     const req = ++scanReq;
@@ -898,11 +922,16 @@
       }
       const items = {};
       for (const slot of "FPSM") {
-        items[slot] = (Array.isArray(answer[slot]) ? answer[slot] : []).slice(0, 3).map(tile => ({
-          n: tile.n,
-          sure: Boolean(tile.sure),
-          others: Array.isArray(tile.others) ? tile.others.slice(0, 4) : []
-        }));
+        items[slot] = (Array.isArray(answer[slot]) ? answer[slot] : []).slice(0, 3).map(tile => {
+          const sign = Boolean(tile.sign);
+          return {
+            n: tile.n,
+            sure: Boolean(tile.sure),
+            sign,
+            hadSign: sign,
+            others: Array.isArray(tile.others) ? tile.others.slice(0, 4) : []
+          };
+        });
       }
       scan = { items, editing: null, query: "" };
       render();
@@ -1022,6 +1051,12 @@
   document.addEventListener("paste", event => {
     const data = event.clipboardData;
     if (!data) return;
+    // Leave the paste alone when pasting into a text field and the clipboard also carries plain text
+    // (for example cells copied from Excel include both text/plain and an image).
+    const inField = event.target && event.target.matches && event.target.matches("textarea, input");
+    const hasText = [...(data.types || [])].includes("text/plain")
+      || Boolean(data.getData && data.getData("text/plain"));
+    if (inField && hasText) return;
     const item = [...(data.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"));
     const file = (item && item.getAsFile()) || [...(data.files || [])].find(f => f.type.startsWith("image/"));
     if (file) {

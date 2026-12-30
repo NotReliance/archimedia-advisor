@@ -755,6 +755,12 @@
           + `<div id="scan-matches" class="chips">${ScanMatches(slot, index, h.scanMatches(slot, scan.query || ""))}</div>`
           + `</div>`
         : "";
+      const signRow = tile.sign || tile.hadSign
+        ? `<div class="scan-sign-row">`
+          + `<button type="button" class="chip scan-sign" data-act="scanSign" data-arg="${key}" `
+          + `aria-pressed="${Boolean(tile.sign)}">Not in your arsenal${tile.sign ? icon("missing") : ""}</button>`
+          + `</div>`
+        : "";
       const btnLabel = isEditing ? "Done" : tile.sure ? "Change" : "Search";
       return `<div class="scan-tile${tile.sure ? "" : " unsure"}">`
         + `${art(h, slot, tile.n, icon(slot))}`
@@ -762,7 +768,7 @@
         + `${tile.sure ? "" : `<span class="badge h">Please check</span>`}</div>`
         + `<button type="button" class="btn scan-edit-btn" data-act="scanEdit" data-arg="${key}" `
         + `aria-expanded="${isEditing}">${btnLabel}</button>`
-        + `${altChips}${searchBox}</div>`;
+        + `${signRow}${altChips}${searchBox}</div>`;
     };
     const groups = [..."FPSM"].map(slot => (
       `<div class="scan-group"><h4>${icon(slot)}${SLOT[slot]}</h4>`
