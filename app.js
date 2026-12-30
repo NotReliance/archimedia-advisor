@@ -1,6 +1,6 @@
 // State, persistence and events. All changes go through update(); components only read the state.
 {
-  const { RULES, ITEMS, RUNS, PROMPT, Engine, Weekly, UI } = window;
+  const { RULES, ITEMS, RUNS, PROMPT, HELP, Engine, Weekly, UI } = window;
   const $ = id => document.getElementById(id);
   const KEY = "archimedea-advisor-1", OLD_KEY = "archimedea-berater-1";
 
@@ -14,7 +14,7 @@
     missions: [{ n: "Mirror Defense", dev: "Glyph Trap", risks: ["Hostile Regeneration", "Vampyric Liminus"] }, { n: "Disruption", dev: "Double Demolishers", risks: ["Eximus Reinforcements", "Bold Venture"] }, { n: "Assassination (Fragmented)", dev: "Angelic Cohort", risks: ["Postmortal Surges", "Fortified Foes"] }],
     sample: 1
   });
-  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, backup: [], spare: emptySpare(), owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
+  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, guideClosed: false, backup: [], spare: emptySpare(), owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
 
   let state = initial(), engine, result, undo = null, weeklyBusy = false, weeklyNote = "", weeklyReq = 0;
   const open = new Set();
@@ -40,7 +40,7 @@
   // ---------- Lookups ----------
   const inMode = x => !x.m || x.m === "*" || x.m === state.mode;
   const helpers = () => ({
-    engine, rules: RULES, source: RUNS.source, week: week(), canUndo: Boolean(undo), weeklyBusy, weeklyNote, isOpen: k => open.has(k),
+    engine, rules: RULES, help: HELP, source: RUNS.source, week: week(), canUndo: Boolean(undo), weeklyBusy, weeklyNote, isOpen: k => open.has(k),
     missionNames: [...new Set(RULES.missions.filter(inMode).map(m => m.n))],
     deviationsFor: n => RULES.deviations.filter(d => inMode(d) && (d.z === "*" || !n || d.z === n)).map(d => d.n),
     riskNames: RULES.risks.filter(inMode).map(r => r.n),
@@ -61,8 +61,8 @@
     const tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#07151b";
     $("header").innerHTML = UI.Header(state);
-    $("run-settings").innerHTML = UI.TargetSelector(state) + UI.WeekNotice(state, h);
-    $("selection").innerHTML = UI.Equipment(state, h) + UI.MissionPanel(state, h) + UI.RestrictionPanel(state, h);
+    $("run-settings").innerHTML = UI.GuidePanel(state, h) + UI.MissionPanel(state, h) + UI.TargetSelector(state, h) + UI.WeekNotice(state, h);
+    $("selection").innerHTML = UI.Equipment(state, h) + UI.RestrictionPanel(state, h);
     $("result-panel").innerHTML = UI.ResultPanel(state, result, h);
     $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
     $("own-runs").innerHTML = UI.OwnRuns(state);
@@ -158,6 +158,15 @@
     setTheme: d => update(() => { state.theme = d.arg; }),
     setGoal: d => update(() => { state.goal = +d.arg; }),
     setSolo: d => update(() => { state.solo = +d.arg; }),
+    toggleGuide: () => {
+      const opening = state.guideClosed;
+      if (opening && view() === "result") location.hash = "#input";
+      update(() => { state.guideClosed = !state.guideClosed; });
+      if (opening) { $("input-panel").scrollTop = 0; scrollTo(0, 0); }
+    },
+    closeGuide: () => update(() => { state.guideClosed = true; }),
+    toggleTerm: d => { const k = "term:" + d.arg; open.has(k) ? open.delete(k) : open.add(k); render(); },
+    jumpBackup: () => { const el = $("backup-frames"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); },
     newWeek: () => { undo = week(); weeklyNote = ""; $("message").textContent = ""; update(() => { state[state.mode] = emptyWeek(); }); },
     undo: () => { weeklyNote = ""; update(() => { state[state.mode] = undo; undo = null; }); },
     loadWeek: async () => {
@@ -180,6 +189,7 @@
         const prev = week(), fromSample = Boolean(prev.sample);
         undo = prev;
         weeklyBusy = false;
+        open.delete("missions-edit");
         const mCount = entry.missions.filter(m => m.n).length, rCount = entry.mods.length;
         weeklyNote = `Loaded ${mCount} ${mCount === 1 ? "mission" : "missions"} and ${rCount} ${rCount === 1 ? "restriction" : "restrictions"} for ${mode}, valid until ${UI.date(entry.expiry.slice(0, 10))}.`
           + (fromSample ? " Now add the Warframes and weapons the game offers." : "")
@@ -286,7 +296,11 @@
   addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 
   function start(d) {
-    const saved = (d && d.state) || load(); if (saved) state = { ...initial(), ...saved };
+    const saved = (d && d.state) || load();
+    if (saved) {
+      state = { ...initial(), ...saved };
+      if (saved.guideClosed === undefined) state.guideClosed = true;
+    }
     for (const m of ["EDA", "ETA"]) if (state[m]) state[m].buffs = { ...emptyBuffs(), ...(state[m].buffs || {}) };
     state.spare = { ...emptySpare(), ...(state.spare || {}) };
     const cleanLinks = {};

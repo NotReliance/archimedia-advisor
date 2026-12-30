@@ -44,15 +44,45 @@
   const toggle = (act, arg, on, label, cls = "") => `<button data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${Boolean(on)}"${cls ? ` class="${cls}"` : ""}>${label}</button>`;
   const reasons = r => r.map(x => `<div class="reason"><span class="num ${x.v > 0 ? "plus" : "minus"}">${signed(x.v)}</span><span>${x.q ? esc(x.q) + ": " : ""}${esc(x.t)}</span></div>`).join("");
   const names = e => [e.frame && e.frame.n, ...[..."PSM"].map(s => e.weapons[s] && e.weapons[s].n)].filter(Boolean);
+  const term = (h, k) => ((h && h.help && h.help.terms) || []).find(t => t.k === k);
+  const note = (h, k) => (((h && h.help && h.help.notes) || []).find(x => x.k === k) || {}).t || "";
+  const helpLinks = u => {
+    const l = (u || []).filter(siteOf);
+    if (!l.length) return "";
+    return " " + l.map(x => link(x, l.length > 1 ? (/Temporal/.test(x) ? "ETA Wiki" : /Deep/.test(x) ? "EDA Wiki" : "Wiki") : "Wiki")).join(", ");
+  };
+  const termBtn = (h, k) => {
+    const t = term(h, k);
+    return t ? `<button type="button" class="info-btn" data-act="toggleTerm" data-arg="${esc(k)}" aria-expanded="${h.isOpen("term:" + k)}" aria-label="Explain ${esc(t.n)}"><i>?</i></button>` : "";
+  };
+  const termBox = (h, keys) => keys.map(k => {
+    const t = h.isOpen("term:" + k) && term(h, k);
+    return t ? `<p class="help-box" role="note"><strong>${esc(t.n)}:</strong> ${esc(t.t)}${helpLinks(t.u)}</p>` : "";
+  }).join("");
 
   // ---------- Header ----------
   const ModeSwitcher = st => `<div class="switch mode" role="group" aria-label="Mode">${["EDA", "ETA"].map(m => toggle("setMode", m, st.mode === m, m)).join("")}</div>`;
+  const HelpButton = st => `<button type="button" class="help-toggle" data-act="toggleGuide" aria-pressed="${!st.guideClosed}" aria-label="Guide and help">?</button>`;
   const ThemeSwitcher = st => `<div class="switch icons" role="group" aria-label="Theme">${[["light", "sun"], ["dark", "moon"]].map(([t, i]) => toggle("setTheme", t, st.theme === t, icon(i) + `<span class="sr">${t} theme</span>`)).join("")}</div>`;
-  const Header = st => `<svg class="ico logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM8 17l4-10 4 10M9.500 13.500h5"/></svg><h1>Archimedea Advisor</h1>${ModeSwitcher(st)}${ThemeSwitcher(st)}`;
+  const Header = st => `<svg class="ico logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM8 17l4-10 4 10M9.500 13.500h5"/></svg><h1>Archimedea Advisor</h1>${ModeSwitcher(st)}<div class="header-actions">${HelpButton(st)}${ThemeSwitcher(st)}</div>`;
+
+  // ---------- Guide ----------
+  function GuidePanel(st, h) {
+    if (st.guideClosed || !h.help) return "";
+    const steps = (h.help.guide || []).map((g, i) => `<li><span class="step-num num">${i + 1}</span><div><strong>${esc(g.h)}</strong><p>${esc(g.t)}</p></div></li>`).join("");
+    const ready = (h.help.ready || []).map(x => `<li><strong>${esc(x.h)}</strong><p>${esc(x.t)}${helpLinks(x.u)}</p></li>`).join("");
+    const terms = (h.help.terms || []).map(x => `<li><strong>${esc(x.n)}</strong><p>${esc(x.t)}${helpLinks(x.u)}</p></li>`).join("");
+    return `<section class="card guide" aria-label="Getting started">
+      <div class="head"><h2>Getting started</h2><button type="button" class="btn" data-act="closeGuide">Close</button></div>
+      <ol class="steps">${steps}</ol>
+      <details data-open="ready"${h.isOpen("ready") ? " open" : ""}><summary>Before you start (quests, ranks, unlock)</summary><ul class="list help-list">${ready}</ul></details>
+      <details data-open="glossary"${h.isOpen("glossary") ? " open" : ""}><summary>Terms explained (${(h.help.terms || []).length})</summary><ul class="list help-list">${terms}</ul></details>
+    </section>`;
+  }
 
   // ---------- Input ----------
-  const TargetSelector = st => `<section class="card goal"><div class="line"><span>Points goal: <b>${REWARD[st.goal]}</b></span><div class="switch points" role="group" aria-label="Points goal">${[37, 34, 31, 28].map(g => toggle("setGoal", g, st.goal === g, g)).join("")}</div>
-    <div class="switch squad" role="group" aria-label="Squad or solo">${toggle("setSolo", 0, !st.solo, icon("squad") + "Squad")}${toggle("setSolo", 1, st.solo, icon("solo") + "Solo")}</div></div></section>`;
+  const TargetSelector = (st, h) => `<section class="card goal"><div class="line"><span class="title-with-help"><span>Points goal: <b>${REWARD[st.goal]}</b></span>${termBtn(h, "goal")}${termBtn(h, "elite")}</span><div class="switch points" role="group" aria-label="Points goal">${[37, 34, 31, 28].map(g => toggle("setGoal", g, st.goal === g, g)).join("")}</div>
+    <div class="switch squad" role="group" aria-label="Squad or solo">${toggle("setSolo", 0, !st.solo, icon("squad") + "Squad")}${toggle("setSolo", 1, st.solo, icon("solo") + "Solo")}</div></div>${termBox(h, ["goal", "elite"])}</section>`;
   const Suggestions = list => !list.length ? "" : `<p class="muted">Tap to add</p><div class="chips">${list.map(x => `<button class="chip" data-act="addTerm" data-arg="${esc(x.k)}" data-name="${esc(x.n)}">${esc(x.n)}<span class="muted">${esc(x.label)}</span></button>`).join("")}</div>`;
   const WeekNotice = (st, h) => `<section class="card notice"><p>${h.week.sample ? "Sample week from the forum thread. Start a new week to enter your own." : "This is your week. States like “Built” are remembered for next time."}</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">${h.canUndo ? "Undo" : "New week"}</button></section>`;
 
@@ -71,35 +101,45 @@
     return `<label class="buff">Weekly buff<select id="buff-${s}">${opts}</select></label>`;
   };
   const EquipmentGroup = (st, h, s) => { const l = h.week[s]; return `<section class="card group"><h3>${icon(s)}${SLOT[s]}<span class="muted">${l.length}/3</span></h3>${BuffSelect(h, s)}${l.map(n => EquipmentItem(st, h, s, s, n)).join("") || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>'}</section>`; };
-  const BackupFrames = (st, h) => `<section class="card group"><h3>${icon("F")}Backup Warframes</h3><p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. A fourth Warframe you add lands here.</p>${st.backup.map(n => EquipmentItem(st, h, "F", "X", n)).join("")}</section>`;
+  const BackupFrames = (st, h) => `<section class="card group" id="backup-frames"><h3>${icon("F")}Backup Warframes${termBtn(h, "backup")}</h3>${termBox(h, ["backup"])}<p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. A fourth Warframe you add lands here.</p>${st.backup.map(n => EquipmentItem(st, h, "F", "X", n)).join("")}</section>`;
   const BackupWeapons = (st, h) => `<section class="card group"><h3>${icon("M")}Backup weapons</h3><p class="muted" style="margin:0 0 6px">Used when giving up the points of a weapon slot pays off. A fourth weapon you add to a slot lands here.</p>${[..."PSM"].flatMap(s => st.spare[s].map(n => EquipmentItem(st, h, s, "X" + s, n))).join("")}</section>`;
-  const Equipment = (st, h) => `<div><h2>Equipment</h2><div class="legend muted"><span class="g">${icon("built")}Built</span><span class="o">${icon("none")}No build</span><span class="x">${icon("missing")}Don't own</span></div></div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>${BackupFrames(st, h)}${BackupWeapons(st, h)}`;
+  const Equipment = (st, h) => {
+    const miss = note(h, "missing");
+    return `<div><div class="title-with-help"><h2>Equipment</h2>${termBtn(h, "rolled")}${termBtn(h, "buff")}</div>${termBox(h, ["rolled", "buff"])}<div class="legend muted"><span class="g">${icon("built")}Built</span><span class="o">${icon("none")}No build</span><span class="x">${icon("missing")}Don't own</span></div>${miss ? `<p class="muted newcomer-note">${esc(miss)} <button type="button" class="jump-link" data-act="jumpBackup">Backup Warframes</button></p>` : ""}</div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>${BackupFrames(st, h)}${BackupWeapons(st, h)}`;
+  };
 
   const options = (l, v) => `<option value="">Not set</option>` + l.map(n => `<option${n === v ? " selected" : ""}>${esc(n)}</option>`).join("");
   const MissionCard = (h, m, i) => `<div class="mission">
     <label>Mission ${i + 1}<select id="m${i}-n">${options(h.missionNames, m.n)}</select></label>
     <label>Deviation<select id="m${i}-dev">${options(h.deviationsFor(m.n), m.dev)}</select></label>
     ${[0, 1].map(j => `<label>Risk ${j + 1}<select id="m${i}-risk${j}">${options(h.riskNames, m.risks[j])}</select></label>`).join("")}</div>`;
-  const MissionPanel = (st, h) => `<section class="card missions"><div class="head"><h2>Missions</h2><button class="btn" data-act="loadWeek"${h.weeklyBusy ? " disabled" : ""}>${h.weeklyBusy ? "Loading…" : "Load this week"}</button></div>${h.weeklyNote ? `<p class="muted weekly-note" role="status">${esc(h.weeklyNote)}</p>` : ""}${h.week.missions.map((m, i) => MissionCard(h, m, i)).join("")}</section>`;
+  function MissionPanel(st, h) {
+    const has = h.week.missions.some(m => m.n || m.dev || m.risks.some(Boolean));
+    const summary = !has ? "" : `<ol class="mission-summary">${h.week.missions.map((m, i) => {
+      const extra = [m.dev, ...m.risks].filter(Boolean).join(" · ");
+      return `<li><strong>${i + 1}. ${esc(m.n || "Not set")}</strong>${extra ? `<span class="muted"> — ${esc(extra)}</span>` : ""}</li>`;
+    }).join("")}</ol>`;
+    return `<section class="card missions"><div class="head"><div class="title-with-help"><h2>Missions</h2>${termBtn(h, "deviation")}${termBtn(h, "risk")}</div><button class="btn primary" data-act="loadWeek"${h.weeklyBusy ? " disabled" : ""}>${h.weeklyBusy ? "Loading…" : "Load this week"}</button></div>${termBox(h, ["deviation", "risk"])}${h.weeklyNote ? `<p class="muted weekly-note" role="status">${esc(h.weeklyNote)}</p>` : ""}${summary}<details class="missions-edit" data-open="missions-edit"${h.isOpen("missions-edit") ? " open" : ""}><summary>${has ? "Edit missions, deviations and risks" : "Enter missions manually"}</summary>${h.week.missions.map((m, i) => MissionCard(h, m, i)).join("")}</details></section>`;
+  }
 
   const RestrictionChip = (m, on) => `<button class="chip" data-act="toggleMod" data-arg="${esc(m.n)}" aria-pressed="${on}" title="${esc(m.t)}">${esc(m.n)}${on ? icon("missing") : ""}</button>`;
   const RestrictionPanel = (st, h) => {
     const on = h.week.mods.map(n => h.rules.mods.find(m => m.n === n)).filter(Boolean);
-    return `<section class="card mods"><div class="head"><h2>Restrictions</h2><span class="muted num">${on.length}/4 active</span></div><div class="chips">${on.map(m => RestrictionChip(m, true)).join("")}</div>
+    return `<section class="card mods"><div class="head"><div class="title-with-help"><h2>Restrictions</h2>${termBtn(h, "restriction")}</div><span class="muted num">${on.length}/4 active</span></div>${termBox(h, ["restriction"])}<div class="chips">${on.map(m => RestrictionChip(m, true)).join("")}</div>
       ${on.map(m => `<p class="muted"><b>${esc(m.n)}:</b> ${esc(m.t)}. ${wikiMode(st.mode, "Personal_Modifiers")}</p>`).join("")}
       <details data-open="mods"${h.isOpen("mods") || on.length < 4 ? " open" : ""}><summary>All restrictions</summary>${[1, 2, 3, 4].map(g => `<div class="chips">${h.rules.mods.filter(m => m.g === g && !on.includes(m)).map(m => RestrictionChip(m, false)).join("")}</div>`).join("")}</details></section>`;
   };
 
   // ---------- Result ----------
-  const ScoreSegments = e => `<div class="score"><div class="segments" role="img" aria-label="${8 - e.skip.length} of 8 requirements met">${Array.from({ length: 8 }, (_, i) => `<i${i >= 8 - e.skip.length ? ' class="off"' : ""}></i>`).join("")}</div><span class="num">${e.points} of 37</span></div>`;
+  const ScoreSegments = (e, h) => `<div class="score"><div class="segments" role="img" aria-label="${8 - e.skip.length} of 8 requirements met">${Array.from({ length: 8 }, (_, i) => `<i${i >= 8 - e.skip.length ? ' class="off"' : ""}></i>`).join("")}</div><span class="num">${e.points} of 37</span>${termBtn(h, "points")}</div>`;
   function RecommendationCard(st, e, h) {
     const f = e.frame, skip = e.skip.map(requirement), backup = f && e.skip.some(x => x.s === "F");
     const weapon = s => { const w = e.weapons[s], main = w && !e.own && w === e.main; return `<div class="weapon${main ? " main" : ""}">${art(h, s, w && !w.free && w.n, `<svg viewBox="0 0 48 38" aria-hidden="true"><path d="${ART[s]}"/></svg>`)}<strong>${w ? esc(w.n) : "Open"}</strong><span class="muted">${main ? "Main weapon" : SLOT[s]}</span></div>`; };
     return `<section class="card hero"><h2 class="ribbon">Take this loadout</h2>${f ? art(h, "F", f.n, "") : ""}<p class="frame">${f ? esc(f.n) : "No Warframe yet"}</p>
       ${backup ? '<p class="muted">Backup Warframe instead of your rolled selection</p>' : ""}${[..."PSM"].filter(s => e.weapons[s] && e.weapons[s].spare).map(s => `<p class="muted">Backup ${SLOT[s].toLowerCase()} weapon instead of your rolled selection</p>`).join("")}${e.own ? `<p class="muted">Main damage from ${esc(f.n)}'s abilities</p>` : ""}
       <div class="loadout">${[..."PSM"].map(weapon).join("")}</div>
-      <div class="skip${skip.length ? "" : " none"}">${icon(skip.length ? "skip" : "built")}<span>${skip.length ? "Skip: " + esc(skip.join(", ")) : "Skip nothing"}</span></div>
-      ${ScoreSegments(e)}
+      <div class="skip${skip.length ? "" : " none"}">${icon(skip.length ? "skip" : "built")}<span>${skip.length ? "Skip: " + esc(skip.join(", ")) : "Skip nothing"}</span>${termBtn(h, "skip")}</div>
+      ${ScoreSegments(e, h)}${termBox(h, ["skip", "points"])}
       ${e.missed ? `<p>${st.goal} points are out of reach with what you own. This is the best you can get.</p>` : ""}
       ${h.todo.length ? `<p class="muted">Preliminary, still missing: ${esc(h.todo.join(", "))}.</p>` : ""}</section>`;
   }
@@ -142,9 +182,9 @@
     return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}><summary><h2>Compare all options (${Object.values(e.ranking).flat().length})</h2></summary>${[..."FPSM"].filter(s => e.ranking[s]).map(s => `<h3>${SLOT[s]}</h3>` + e.ranking[s].map(x => row(s, x)).join("")).join("")}</details></section>`;
   }
   function CommunityRuns(st, e, h) {
-    const l = h.engine.similar(e, st.mode);
+    const l = h.engine.similar(e, st.mode), srcNote = note(h, "source");
     const run = ({ c, r }) => `<li><span class="badge ${esc(c.e)}">${OUTCOME[c.e]}</span><strong>${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))}</strong>${c.note ? `<p>${esc(c.note)}.</p>` : ""}<p class="muted">${esc(c.m)}, ${esc(date(c.d))}${c.pt ? `, ${+c.pt} points` : ""}${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. ${c.own ? "Your own run" : source(c, h)}</p></li>`;
-    return `<section class="card"><h2>Similar runs by other players</h2>${l.length ? `<ul class="list">${l.map(run).join("")}</ul>` : '<p class="muted">Nobody in the thread used these items.</p>'}</section>`;
+    return `<section class="card"><h2>Similar runs by other players</h2>${srcNote ? `<p class="muted source-note">${esc(srcNote)}</p>` : ""}${l.length ? `<ul class="list">${l.map(run).join("")}</ul>` : '<p class="muted">Nobody in the thread used these items.</p>'}</section>`;
   }
   const FeedbackButtons = (st, h) => `<section class="card"><h2>How did it go?</h2><div class="feedback">${["g", "h", "f"].map(c => toggle("setFeedback", c, h.week.feedback === c, `<span>${OUTCOME[c]}</span>`, "btn " + c)).join("")}</div><p class="muted">${h.week.sample ? "This is the sample week, so nothing is saved." : "Saves this loadout as your own run. Own runs count twice."}</p></section>`;
   function ResultPanel(st, e, h) {
@@ -157,5 +197,5 @@
   }
   const OwnRuns = st => !st.ownRuns.length ? "" : `<h3>Your runs</h3><ul class="list">${st.ownRuns.map((c, i) => `<li class="item"><span>${esc(date(c.d))}, ${esc(c.m)}: ${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))} (${OUTCOME[c.e]})</span><span class="states"><button data-act="deleteRun" data-arg="${i}" aria-label="Delete run">${icon("trash")}</button></span></li>`).join("")}</ul>`;
 
-  root.UI = { esc, names, date, siteOf, parseHttps, SLOT, Header, TargetSelector, Suggestions, WeekNotice, Equipment, MissionPanel, RestrictionPanel, ResultPanel, MobileBottomBar, OwnRuns };
+  root.UI = { esc, names, date, siteOf, parseHttps, SLOT, Header, GuidePanel, TargetSelector, Suggestions, WeekNotice, Equipment, MissionPanel, RestrictionPanel, ResultPanel, MobileBottomBar, OwnRuns };
 })(window);
