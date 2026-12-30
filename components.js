@@ -716,6 +716,74 @@
         + `</ul>`
   );
 
+  // Search result chips shown while fixing one tile in the screenshot preview.
+  const ScanMatches = (slot, index, list) => (
+    list.map(name => (
+      `<button type="button" class="chip" data-act="scanPick" `
+      + `data-arg="${slot}${index}" data-name="${esc(name)}">${esc(name)}</button>`
+    )).join("")
+  );
+
+  // Screenshot reader status and 12-item preview. Nothing changes in the week until "Use these items" is pressed.
+  // Unsure tiles (sure: false) show "Please check", tappable alternatives from "others", and a search box.
+  function ScanPreview(st, scan, h) {
+    if (!scan) return "";
+    if (scan.busy) {
+      return `<div class="scan-panel" role="status"><p class="muted">Reading the screenshot...</p></div>`;
+    }
+    if (scan.error) {
+      return `<div class="scan-panel scan-error" role="status">`
+        + `<p>${esc(scan.error)}</p>`
+        + `<div class="row"><button type="button" class="btn" data-act="scanCancel">Close</button></div>`
+        + `</div>`;
+    }
+    const unsureCount = [..."FPSM"].flatMap(s => scan.items[s]).filter(tile => !tile.sure).length;
+    const tileRow = (slot, tile, index) => {
+      const key = slot + index;
+      const isEditing = scan.editing === key;
+      const alts = (tile.others || []).filter(name => name && name !== tile.n);
+      const altChips = (!tile.sure || isEditing) && alts.length
+        ? `<div class="scan-alts"><span class="muted">Or:</span>`
+          + `<div class="chips">${ScanMatches(slot, index, alts)}</div></div>`
+        : "";
+      const searchBox = isEditing
+        ? `<div class="scan-search-wrap">`
+          + `<label for="scan-search" class="sr">Search ${esc(SLOT[slot])}</label>`
+          + `<input type="text" id="scan-search" data-slot="${slot}" data-index="${index}" `
+          + `value="${esc(scan.query || "")}" placeholder="Search ${esc(SLOT[slot].toLowerCase())}..." `
+          + `autocomplete="off" spellcheck="false">`
+          + `<div id="scan-matches" class="chips">${ScanMatches(slot, index, h.scanMatches(slot, scan.query || ""))}</div>`
+          + `</div>`
+        : "";
+      const btnLabel = isEditing ? "Done" : tile.sure ? "Change" : "Search";
+      return `<div class="scan-tile${tile.sure ? "" : " unsure"}">`
+        + `${art(h, slot, tile.n, icon(slot))}`
+        + `<div class="scan-name"><strong>${esc(tile.n)}</strong>`
+        + `${tile.sure ? "" : `<span class="badge h">Please check</span>`}</div>`
+        + `<button type="button" class="btn scan-edit-btn" data-act="scanEdit" data-arg="${key}" `
+        + `aria-expanded="${isEditing}">${btnLabel}</button>`
+        + `${altChips}${searchBox}</div>`;
+    };
+    const groups = [..."FPSM"].map(slot => (
+      `<div class="scan-group"><h4>${icon(slot)}${SLOT[slot]}</h4>`
+      + scan.items[slot].map((tile, index) => tileRow(slot, tile, index)).join("")
+      + `</div>`
+    )).join("");
+    return `<div class="scan-panel" aria-label="Screenshot preview">`
+      + `<h3>Screenshot preview for ${esc(st.mode)}</h3>`
+      + `<p class="muted">These items will be used for <b>${esc(st.mode)}</b>. `
+      + `Switch between EDA and ETA at the top if needed. Kitguns and Zaws cannot be recognized `
+      + `automatically — use Search or Change to pick one.</p>`
+      + (unsureCount
+        ? `<p class="scan-warn">${unsureCount} ${unsureCount === 1 ? "item needs" : "items need"} a quick check.</p>`
+        : "")
+      + `<div class="scan-groups">${groups}</div>`
+      + `<div class="row">`
+      + `<button type="button" class="btn primary" data-act="scanApply">Use these items</button>`
+      + `<button type="button" class="btn" data-act="scanCancel">Cancel</button>`
+      + `</div></div>`;
+  }
+
   // Expose the screen builders and shared helpers as window.UI for app.js.
   root.UI = {
     esc,
@@ -734,6 +802,8 @@
     RestrictionPanel,
     ResultPanel,
     MobileBottomBar,
-    OwnRuns
+    OwnRuns,
+    ScanMatches,
+    ScanPreview
   };
 })(window);
