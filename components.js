@@ -601,25 +601,32 @@
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
 
-  // "Tips and arcanes" card: shows tips and helpful arcanes for the restrictions you keep, followed by general
-  // tips that help every week. engine.tips hides what does not work with your restrictions or your Warframe.
-  // A tip about an arcane starts with its name in bold, for example "Molt Reconstruct: Heals you by ...".
+  // "Tips, mods and arcanes" card: for each restriction you keep it shows the tips, and below them a folded list of
+  // mods, arcanes and companions that help. General tips for every week come last. engine.tips hides what does not
+  // work with your restrictions or your Warframe. An entry in the folded list starts with its name in bold, for
+  // example "Molt Reconstruct: Heals you by ...".
   function PlayerTips(st, e, h) {
     const tipSources = tip => tip.u.filter(siteOf).map(url => link(url, siteOf(url))).join(", ");
-    const groupRow = (title, list) => (
-      list.length
-        ? `<li><strong>${esc(title)}</strong>`
-          + list.map(t => `<p>${t.a ? `<b>${esc(t.a)}:</b> ` : ""}${esc(t.t)} <span class="muted sources">${tipSources(t)}</span></p>`).join("")
-          + `</li>`
-        : ""
-    );
+    const line = t => `<p>${t.a ? `<b>${esc(t.a)}:</b> ` : ""}${esc(t.t)} <span class="muted sources">${tipSources(t)}</span></p>`;
     const frame = e.frame && e.frame.n;
-    // The same arcane can help against two restrictions of the week. It is only shown once, at the first one.
+    // The same mod or arcane can help against two restrictions of the week. It is only shown once, at the first one.
     const shown = new Set();
-    const once = list => list.filter(t => !t.a || (!shown.has(t.a) && shown.add(t.a)));
-    const rows = e.mods.map(name => groupRow(name, once(h.engine.tips.of(name, e.mods, frame)))).join("")
-      + groupRow("Every week", h.engine.tips.of("", e.mods, frame));
-    return rows ? `<section class="card"><h2>Tips and arcanes</h2><ul class="list tips">${rows}</ul></section>` : "";
+    const groupRow = (title, name) => {
+      const list = h.engine.tips.of(name, e.mods, frame).filter(t => !t.a || (!shown.has(t.a) && shown.add(t.a)));
+      const items = name ? list.filter(t => t.a) : [];
+      const key = "tips-" + name;
+      return list.length
+        ? `<li><strong>${esc(title)}</strong>`
+          + list.filter(t => !items.includes(t)).map(line).join("")
+          + (items.length
+            ? `<details data-open="${esc(key)}"${h.isOpen(key) ? " open" : ""}>`
+              + `<summary>Mods and arcanes that help (${items.length})</summary>${items.map(line).join("")}</details>`
+            : "")
+          + `</li>`
+        : "";
+    };
+    const rows = e.mods.map(name => groupRow(name, name)).join("") + groupRow("Every week", "");
+    return rows ? `<section class="card"><h2>Tips, mods and arcanes</h2><ul class="list tips">${rows}</ul></section>` : "";
   }
 
   // Collapsible "Compare all options" card: lists every offered item per slot with its score, expandable
