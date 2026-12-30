@@ -329,7 +329,7 @@
   // Returns {found, F, P, S, M}. "found" is false when this is probably not a picture of the Archimedea screen.
   // Every slot has three tiles: {n: name, sure, sign, others: [the next best names]}.
   //   sure  false: show it as "please check". The right name can be missing completely.
-  //   sign  true: the game marks this item with a warning triangle.
+  //   sign  true: the item is not in the arsenal of the player (warning triangle in the game).
   function read(image, prints) {
     const { width, height } = image, gray = toGray(image.data, width * height), items = known(prints);
     const sure = tiles => tiles.flat().filter(isSure).length;

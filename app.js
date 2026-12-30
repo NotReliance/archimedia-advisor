@@ -88,16 +88,20 @@
   // - state: everything that IS saved (see initial() above)
   // - engine: the scoring tool built by Engine(...)
   // - result: the latest answer from engine.recommend(...)
-  // - undo: a copy of the previous week right after "New week" or "Load this week", so you can undo it
+  // - undo / undoOwned: snapshots right after "New week", "Load this week" or screenshot apply, so Undo restores them
   // - weeklyBusy / weeklyNote / weeklyReq: tracks the "Load this week" download so stale answers are ignored
+  // - scan / scanReq: holds the temporary screenshot preview (never saved until "Use these items" is pressed)
   // - open: remembers which expandable <details> boxes and "?" help boxes are currently open
   let state = initial();
   let engine;
   let result;
   let undo = null;
+  let undoOwned = null;
   let weeklyBusy = false;
   let weeklyNote = "";
   let weeklyReq = 0;
+  let scan = null;
+  let scanReq = 0;
   const open = new Set();
   // Shortcut for the currently active mode's week (either state.EDA or state.ETA).
   const week = () => state[state.mode];
@@ -203,6 +207,7 @@
       .filter(d => inMode(d) && (d.z === "*" || !missionName || d.z === missionName))
       .map(d => d.n),
     riskNames: RULES.risks.filter(inMode).map(r => r.n),
+    scanMatches: (slot, query) => scanMatches(slot, query),
     todo: [
       ...(result.open || []).map(slot => UI.SLOT[slot]),
       ...(week().mods.length < 4
@@ -278,6 +283,10 @@
       + UI.MissionPanel(state, h)
       + UI.TargetSelector(state, h)
       + UI.WeekNotice(state, h);
+    const scanBtn = $("scan-btn");
+    if (scanBtn) scanBtn.disabled = Boolean(scan && scan.busy);
+    const scanBox = $("scan-preview");
+    if (scanBox) scanBox.innerHTML = UI.ScanPreview(state, scan, h);
     $("selection").innerHTML = UI.Equipment(state, h) + UI.RestrictionPanel(state, h);
     $("result-panel").innerHTML = UI.ResultPanel(state, result, h);
     $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
@@ -559,6 +568,7 @@
     // Switch between EDA and ETA, cancelling any pending "Load this week" request and undo snapshot.
     setMode: d => {
       undo = null;
+      undoOwned = null;
       weeklyReq++;
       weeklyBusy = false;
       weeklyNote = "";
@@ -599,16 +609,26 @@
     // Clear the current mode's week and keep a copy in "undo" so you can restore it with one click.
     newWeek: () => {
       undo = week();
+      undoOwned = null;
       weeklyNote = "";
       $("message").textContent = "";
       update(() => { state[state.mode] = emptyWeek(); });
     },
-    // Restore the week saved before "New week" or "Load this week".
+    // Restore the week saved before the last bulk action, plus only the item states that a screenshot set to "x"
+    // (if they are still "x", so states set by hand afterwards are kept).
     undo: () => {
       weeklyNote = "";
       update(() => {
         state[state.mode] = undo;
+        if (undoOwned) {
+          for (const [key, prevState] of undoOwned) {
+            if (state.owned[key] !== "x") continue;
+            if (prevState === undefined) delete state.owned[key];
+            else state.owned[key] = prevState;
+          }
+        }
         undo = null;
+        undoOwned = null;
       });
     },
     // Download this week's missions, deviations, risks and restrictions from warframestat.us.
@@ -639,6 +659,7 @@
         const prev = week();
         const fromSample = Boolean(prev.sample);
         undo = prev;
+        undoOwned = null;
         weeklyBusy = false;
         open.delete("missions-edit");
         const missionCount = entry.missions.filter(m => m.n).length;
@@ -674,6 +695,7 @@
       const messages = [];
       const unknown = [];
       undo = null;
+      undoOwned = null;
       const prefixRe = /^\s*(warframes?|frames?|primary|primaries|secondary|secondaries|melee|missions?|restrictions?)\s*:\s*/i;
       update(() => {
         const parts = $("quick").value
@@ -696,6 +718,7 @@
       const term = TERMS.find(x => x.k === d.arg && x.n === d.name && inMode(x));
       const text = $("quick").value;
       undo = null;
+      undoOwned = null;
       const cut = Math.max(text.lastIndexOf(","), text.lastIndexOf(";"), text.lastIndexOf("\n")) + 1;
       $("quick").value = text.slice(0, cut);
       update(() => { $("message").textContent = addTerm(term) || `${term.n} added.`; });
@@ -782,8 +805,153 @@
       } catch (e) {
         $("data-message").textContent = "This is not valid JSON with a list called “runs”.";
       }
+    },
+    // Open the device file picker to choose a screenshot image.
+    pickShot: () => {
+      if (scan && scan.busy) return;
+      const input = $("shot");
+      if (!input) return;
+      input.value = "";
+      input.click();
+    },
+    // Open or close the search box for one tile in the screenshot preview (for example "F0" or "M2").
+    scanEdit: d => {
+      if (!scan || !scan.items) return;
+      scan.editing = scan.editing === d.arg ? null : d.arg;
+      scan.query = "";
+      render();
+      const box = $("scan-search");
+      if (box) box.focus();
+    },
+    // Replace one tile in the screenshot preview with a chosen item name and mark it checked.
+    // The "Not in your arsenal" sign belongs to the tile's place, so it stays unchanged here.
+    scanPick: d => {
+      if (!scan || !scan.items) return;
+      const slot = d.arg[0];
+      const idx = +d.arg.slice(1);
+      const tile = scan.items[slot] && scan.items[slot][idx];
+      if (!tile) return;
+      tile.n = d.name;
+      tile.sure = true;
+      scan.editing = null;
+      scan.query = "";
+      render();
+    },
+    // Toggle the "Not in your arsenal" mark on one tile in the screenshot preview.
+    scanSign: d => {
+      if (!scan || !scan.items) return;
+      const slot = d.arg[0];
+      const idx = +d.arg.slice(1);
+      const tile = scan.items[slot] && scan.items[slot][idx];
+      if (!tile) return;
+      tile.sign = !tile.sign;
+      render();
+    },
+    // Close the screenshot preview or error message without changing anything in the week.
+    scanCancel: () => {
+      scanReq++;
+      scan = null;
+      render();
+    },
+    // Copy all twelve items from the screenshot preview into the active mode's week (EDA or ETA).
+    // Clears the sample week first if it was still active, marks signed tiles as "x" (Don't own),
+    // leaves unsigned items' existing states untouched, and saves an Undo snapshot of both week and states.
+    scanApply: () => {
+      if (!scan || !scan.items) return;
+      const items = scan.items;
+      const prev = week();
+      undo = {
+        ...prev,
+        F: [...prev.F],
+        P: [...prev.P],
+        S: [...prev.S],
+        M: [...prev.M],
+        buffs: { ...emptyBuffs(), ...(prev.buffs || {}) },
+        mods: [...prev.mods],
+        missions: prev.missions.map(m => ({ ...m, risks: [...m.risks] }))
+      };
+      undoOwned = [];
+      scan = null;
+      update(() => {
+        startOwn();
+        const w = week();
+        for (const slot of "FPSM") {
+          const picked = [];
+          for (const tile of items[slot] || []) {
+            const name = engine.family(tile.n, slot) || tile.n;
+            if (name && !picked.includes(name) && picked.length < 3) {
+              picked.push(name);
+              if (tile.sign) {
+                const key = slot + name;
+                undoOwned.push([key, state.owned[key]]);
+                state.owned[key] = "x";
+              }
+            }
+          }
+          w[slot] = picked;
+        }
+        edited();
+      });
+      $("message").textContent = `Loaded items from the screenshot for ${state.mode}.`;
     }
   };
+
+  // Finds up to 6 matching item names in one slot for the screenshot preview's tile search box.
+  // When nothing is typed yet, offers Kitgun / Zaw on weapon slots since they have no visual fingerprint.
+  const CUSTOM_WEAPON = { P: ["Kitgun (Primary)"], S: ["Kitgun (Secondary)"], M: ["Zaw"] };
+  function scanMatches(slot, query) {
+    const q = engine.norm(query);
+    if (!q) return CUSTOM_WEAPON[slot] || [];
+    return unique(
+      TERMS
+        .filter(x => x.k === slot && engine.norm(x.v).includes(q))
+        .sort((a, b) => (
+          engine.norm(b.n).startsWith(q) - engine.norm(a.n).startsWith(q)
+          || a.n.length - b.n.length
+        ))
+    ).slice(0, 6).map(x => x.n);
+  }
+
+  // Passes one chosen, pasted or dropped image file to Scan.fromFile() and shows the preview.
+  // Nothing in the week changes here; the user has to confirm with "Use these items".
+  // tile.sign (warning triangle in the game) marks an item as "Not in your arsenal" (toggleable in preview).
+  async function readShot(file) {
+    if (!file || !window.Scan) return;
+    const req = ++scanReq;
+    scan = { busy: true };
+    render();
+    try {
+      const answer = await window.Scan.fromFile(file);
+      if (req !== scanReq) return;
+      if (!answer || !answer.found) {
+        scan = {
+          error: "This does not look like the Archimedea screen. "
+            + "Try a screenshot that shows all twelve offered items."
+        };
+        render();
+        return;
+      }
+      const items = {};
+      for (const slot of "FPSM") {
+        items[slot] = (Array.isArray(answer[slot]) ? answer[slot] : []).slice(0, 3).map(tile => {
+          const sign = Boolean(tile.sign);
+          return {
+            n: tile.n,
+            sure: Boolean(tile.sure),
+            sign,
+            hadSign: sign,
+            others: Array.isArray(tile.others) ? tile.others.slice(0, 4) : []
+          };
+        });
+      }
+      scan = { items, editing: null, query: "" };
+      render();
+    } catch (e) {
+      if (req !== scanReq) return;
+      scan = { error: "Could not read that file as a picture. Choose a PNG, JPG or WebP screenshot." };
+      render();
+    }
+  }
 
   // ---------------------------------------------------------------------------------------------------------
   // SECTION 8: Browser events.
@@ -866,6 +1034,67 @@
     }
     event.target.remove();
   }, true);
+
+  // Live search inside one tile of the screenshot preview without redrawing the input box itself.
+  document.addEventListener("input", event => {
+    if (event.target.id !== "scan-search" || !scan || !scan.items) return;
+    scan.query = event.target.value;
+    const slot = event.target.dataset.slot;
+    const idx = +event.target.dataset.index;
+    const box = $("scan-matches");
+    if (box) box.innerHTML = UI.ScanMatches(slot, idx, scanMatches(slot, scan.query));
+  });
+  document.addEventListener("keydown", event => {
+    if (event.target.id !== "scan-search" || event.key !== "Enter") return;
+    event.preventDefault();
+    const slot = event.target.dataset.slot;
+    const idx = +event.target.dataset.index;
+    const first = scanMatches(slot, scan.query)[0];
+    if (first) actions.scanPick({ arg: slot + idx, name: first });
+  });
+
+  // Screenshot file picker, PC Ctrl+V image paste, and drag-and-drop onto the Quick entry card.
+  $("shot").addEventListener("change", event => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (file) readShot(file);
+  });
+  document.addEventListener("paste", event => {
+    const data = event.clipboardData;
+    if (!data) return;
+    // Leave the paste alone when pasting into a text field and the clipboard also carries plain text
+    // (for example cells copied from Excel include both text/plain and an image).
+    const inField = event.target && event.target.matches && event.target.matches("textarea, input");
+    const hasText = [...(data.types || [])].includes("text/plain")
+      || Boolean(data.getData && data.getData("text/plain"));
+    if (inField && hasText) return;
+    const item = [...(data.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"));
+    const file = (item && item.getAsFile()) || [...(data.files || [])].find(f => f.type.startsWith("image/"));
+    if (file) {
+      event.preventDefault();
+      readShot(file);
+    }
+  });
+  const quickCard = $("quick-card");
+  if (quickCard) {
+    quickCard.addEventListener("dragover", event => {
+      if (event.dataTransfer && [...event.dataTransfer.types].includes("Files")) {
+        event.preventDefault();
+        quickCard.classList.add("drop-over");
+      }
+    });
+    quickCard.addEventListener("dragleave", event => {
+      if (!quickCard.contains(event.relatedTarget)) quickCard.classList.remove("drop-over");
+    });
+    quickCard.addEventListener("drop", event => {
+      quickCard.classList.remove("drop-over");
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      if (file) {
+        event.preventDefault();
+        readShot(file);
+      }
+    });
+  }
 
   // Quick-entry box: update suggestions as you type, and press Enter (without Shift) to add the typed items.
   $("quick").addEventListener("input", renderSuggestions);

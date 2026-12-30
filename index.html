@@ -58,7 +58,7 @@
     <div id="run-settings"></div>
 
     <!-- Quick entry stays in index.html so typing in the box does not lose focus when the page redraws. -->
-    <section class="card" aria-label="Quick entry">
+    <section class="card quick-card" id="quick-card" aria-label="Quick entry">
       <label for="quick" class="sr">Type Warframes, weapons, missions and restrictions</label>
       <textarea
         id="quick"
@@ -68,9 +68,17 @@
         spellcheck="false"
         placeholder="Type Warframes, weapons, missions and restrictions …"
       ></textarea>
-      <button class="btn primary wide" data-act="quickAdd">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add
-      </button>
+      <div class="row quick-actions">
+        <button class="btn primary" data-act="quickAdd">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add
+        </button>
+        <button type="button" class="btn" id="scan-btn" data-act="pickShot">Read a screenshot</button>
+      </div>
+      <!-- Hidden file picker triggered by "Read a screenshot". Accepts any image file. -->
+      <input type="file" id="shot" accept="image/*" class="sr" tabindex="-1">
+      <p class="muted scan-note">The picture stays on your device.</p>
+      <!-- Status and preview while/after reading a screenshot (filled by app.js). -->
+      <div id="scan-preview"></div>
       <!-- Clickable suggestion chips appear here while you type. -->
       <div id="suggestions"></div>
       <!-- Status feedback after adding items, for example "Not recognized: ..." -->
@@ -113,7 +121,8 @@
 <!--
   Scripts are loaded in strict order so each file can use the ones above it:
   1. data/*.js provide the lists of items, rules, past runs, AI prompt and newcomer help texts.
-  2. engine.js (scoring) and weekly.js (weekly API parser) prepare the logic.
+     (data/prints.js is NOT loaded here; scan.js loads it only when you read a screenshot.)
+  2. engine.js (scoring), weekly.js (weekly API parser) and scan.js (screenshot reader) prepare the logic.
   3. components.js provides the HTML builders (window.UI).
   4. app.js wires everything together and draws the page.
 -->
@@ -124,6 +133,7 @@
 <script src="data/help.js"></script>
 <script src="engine.js"></script>
 <script src="weekly.js"></script>
+<script src="scan.js"></script>
 <script src="components.js"></script>
 <script src="app.js"></script>
 </body>

@@ -307,6 +307,56 @@ textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
 .chip .ico { width: 16px; height: 16px; }
 #suggestions p { margin: 12px 0 8px; }
 #message:empty, #data-message:empty { display: none; }
+
+/* Screenshot button, drop highlight and 12-item preview inside Quick entry. */
+.quick-card.drop-over { border-color: var(--strong); box-shadow: 0 0 0 2px var(--strong) inset; }
+.quick-actions { margin-top: 0; }
+.scan-note { margin: 8px 0 0; }
+.scan-panel {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.scan-panel h3 { margin: 0; }
+.scan-panel > p { margin: 6px 0 0; }
+.scan-error { border-color: var(--bad); }
+.scan-warn { color: var(--warn); font-size: 14px; font-weight: 600; }
+.scan-groups { display: grid; gap: 12px; margin: 12px 0; }
+.scan-group h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-family: Rajdhani, Inter, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+.scan-group h4 .ico { width: 20px; height: 20px; color: var(--strong); }
+.scan-tile {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.scan-tile + .scan-tile { margin-top: 6px; }
+.scan-tile.unsure { border-color: var(--warn); }
+.scan-tile .art { width: 44px; height: 44px; color: var(--muted); }
+.scan-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.scan-name strong { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.scan-name .badge { margin: 0; }
+.scan-edit-btn { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.scan-sign-row { grid-column: 1 / -1; }
+.scan-sign { font-size: 14px; color: var(--muted); }
+.scan-sign[aria-pressed=true] { background: transparent; border-color: var(--bad); color: var(--bad); }
+.scan-alts, .scan-search-wrap { grid-column: 1 / -1; display: grid; gap: 6px; }
+.scan-alts { padding-top: 4px; border-top: 1px solid var(--line); }
+.scan-search-wrap input { font-size: 16px; }
 .notice { display: flex; gap: 10px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .notice p { margin: 0; flex: 1 1 200px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
