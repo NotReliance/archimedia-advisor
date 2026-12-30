@@ -135,7 +135,7 @@
     const sources = t => t.u.filter(siteOf).map(u => link(u, siteOf(u))).join(", ");
     const row = (title, l) => l.length ? `<li><strong>${esc(title)}</strong>${l.map(t => `<p>${esc(t.t)} <span class="muted sources">${sources(t)}</span></p>`).join("")}</li>` : "";
     const rows = e.mods.map(n => row(n, h.engine.tips.of(n, e.mods))).join("") + row("Every week", h.engine.tips.of("", e.mods));
-    return rows ? `<section class="card"><h2>Tips from players</h2><ul class="list">${rows}</ul></section>` : "";
+    return rows ? `<section class="card"><h2>Tips from players</h2><ul class="list tips">${rows}</ul></section>` : "";
   }
   function OptionComparison(st, e, h) {
     const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(st, h, s, x.n)}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
