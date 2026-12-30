@@ -412,14 +412,26 @@
 
     // ---------------------------------------------------------------------------------------------------------
     // SECTION 7: Pick the tips that fit.
-    // Tips from players are only shown, they do not change any score. A tip can stop working under a restriction
-    // ("off"). Example: "call your on-call crew" is "off" under Gear Embargo, because that restriction blocks the
-    // crew. "mods" are the restrictions you keep.
-    // tips.fits(tip, mods) answers yes or no for one tip. tips.of(name, mods) gives the fitting tips of one
-    // restriction, and with an empty name the tips that are good every week.
+    // Tips are only shown, they do not change any score. A tip can be wrong for some weeks or some Warframes:
+    //   off  it stops working under a restriction. Example: "call your on-call crew" is "off" under Gear Embargo,
+    //        because that restriction blocks the crew.
+    //   f    it needs a Warframe with this trait letter. Example: Arcane Persistence needs a lot of armor ("A").
+    //   no   it does nothing for a Warframe with this trait letter. Example: energy arcanes and Hildryn ("n").
+    // "mods" are the restrictions you keep, "frame" is the name of the Warframe you take (it can be left out).
+    // tips.fits(tip, mods, frame) answers yes or no for one tip. tips.of(name, mods, frame) gives the fitting tips of
+    // one restriction, and with an empty name the tips that are good every week. Tips about an arcane come last.
     // ---------------------------------------------------------------------------------------------------------
-    const fits = (tip, mods) => !(tip.off || []).some(name => mods.includes(name));
-    const tips = { fits, of: (name, mods) => (rules.tips || []).filter(tip => tip.r === name && fits(tip, mods)) };
+    const fits = (tip, mods, frame) => {
+      const traits = (info.get("F" + frame) || {}).t;
+      return !(tip.off || []).some(name => mods.includes(name))
+        && (traits === undefined || ((!tip.f || traits.includes(tip.f)) && !(tip.no && traits.includes(tip.no))));
+    };
+    const tips = {
+      fits,
+      of: (name, mods, frame) => (rules.tips || [])
+        .filter(tip => tip.r === name && fits(tip, mods, frame))
+        .sort((x, y) => Boolean(x.a) - Boolean(y.a)),
+    };
 
     // The tools other files may use.
     return { norm, find, family, info, score, recommend, similar, evidence, tips, counts, skipped };

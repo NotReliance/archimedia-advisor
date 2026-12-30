@@ -207,10 +207,11 @@ A row can ask for several letters at once. `["cs",-2.5,"relies on shields and on
 Warframe that has `c` and `s`. Channeled Greed shrinks the shields while a channeled ability is active, so it hurts
 Hildryn (`c` and `s`) a lot, but not Harrow (`s` without `c`).
 
-### tips: advice from players
+### tips: advice from players, and arcanes
 
-Advice that players wrote down or said in a guide or a video, in our own words. Tips are only shown. They do not
-change any score.
+Advice that players wrote down or said in a guide or a video, in our own words. Also arcanes (small upgrades with a
+special effect) that help against a restriction, with the numbers at the highest rank from the wiki. Tips are only
+shown. They do not change any score, and the app does not calculate which combination of arcanes is best.
 
 | Field | Meaning | Example |
 |---|---|---|
@@ -218,6 +219,9 @@ change any score.
 | `t` | The tip | `"No energy pads, so the mod Preparation helps: you start with full energy."` |
 | `u` | Where it comes from, one or more links. A wiki link means that the numbers were looked up there | `["https://wiki.warframe.com/w/Preparation"]` |
 | `off` | The tip is hidden while you keep one of these restrictions, because they block it. Only there if needed | `["Gear Embargo"]` |
+| `a` | The name of the arcane, if the tip is about one. The app shows it in bold in front of the text | `"Molt Reconstruct"` |
+| `f` | The tip is only shown for a Warframe with this trait letter | `"A"` (a lot of armor) |
+| `no` | The tip is hidden for a Warframe with this trait letter | `"n"` (uses no energy) |
 
 ### buffs: the weekly buffs
 
