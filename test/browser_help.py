@@ -90,7 +90,7 @@ def main():
             assert page.locator(".help-box").count() == 0
 
         # Newcomer missing-items note & backup jump button on its own line below it
-        assert "Do you miss many items?" in page.text_content("#selection")
+        assert "Missing many items?" in page.text_content("#selection")
         layout = page.evaluate("""() => ({
           noteBottom: document.querySelector('.newcomer-note').getBoundingClientRect().bottom,
           jumpTop: document.querySelector('button[data-act="jumpBackup"]').getBoundingClientRect().top,
