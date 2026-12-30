@@ -16,6 +16,7 @@ const ASSETS = [
   "./data/rules.js",
   "./data/runs.js",
   "./data/prompt.js",
+  "./data/help.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
