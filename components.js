@@ -33,7 +33,7 @@
   const WeekNotice = (st, h) => `<section class="card notice"><p>${h.week.sample ? "Sample week from the forum thread. Start a new week to enter your own." : "This is your week. States like “Built” are remembered for next time."}</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">${h.canUndo ? "Undo" : "New week"}</button></section>`;
 
   function EquipmentItem(st, h, slot, group, n) {
-    const i = h.engine.info.get(slot + n), s = st.owned[slot + n], variants = i.v.filter(v => v !== n);
+    const i = h.engine.info.get(slot + n) || { v: [], i: 0 }, s = st.owned[slot + n], variants = i.v.filter(v => v !== n);
     const extra = slot === "F" ? "" : [i.i ? "Incarnon" : "", variants.join(", ")].filter(Boolean).join(" · ");
     const state = (c, ic, label) => `<button class="${c}" data-act="setState" data-arg="${esc(slot + n)}" data-state="${c}" aria-pressed="${s === c}" aria-label="${esc(n)}: ${label}" title="${label}"><i>${icon(ic)}</i></button>`;
     return `<div class="item${s === "x" ? " missing" : ""}"><div><strong>${esc(n)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div><div class="states">${state("g", "built", "Built")}${state("o", "none", "No build")}${state("x", "missing", "Don't own")}<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${icon("trash")}</button></div></div>`;
@@ -51,7 +51,7 @@
 
   const RestrictionChip = (m, on) => `<button class="chip" data-act="toggleMod" data-arg="${esc(m.n)}" aria-pressed="${on}" title="${esc(m.t)}">${esc(m.n)}${on ? icon("missing") : ""}</button>`;
   const RestrictionPanel = (st, h) => {
-    const on = h.week.mods.map(n => h.rules.mods.find(m => m.n === n));
+    const on = h.week.mods.map(n => h.rules.mods.find(m => m.n === n)).filter(Boolean);
     return `<section class="card mods"><div class="head"><h2>Restrictions</h2><span class="muted num">${on.length}/4 active</span></div><div class="chips">${on.map(m => RestrictionChip(m, true)).join("")}</div>
       ${on.map(m => `<p class="muted"><b>${esc(m.n)}:</b> ${esc(m.t)}</p>`).join("")}
       <details data-open="mods"${h.isOpen("mods") || on.length < 4 ? " open" : ""}><summary>All restrictions</summary>${[1, 2, 3, 4].map(g => `<div class="chips">${h.rules.mods.filter(m => m.g === g && !on.includes(m)).map(m => RestrictionChip(m, false)).join("")}</div>`).join("")}</details></section>`;
@@ -85,19 +85,19 @@
   }
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
-      const cond = [m.dev, ...m.risks].filter(Boolean).map(n => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === n));
+      const cond = [m.dev, ...m.risks].filter(Boolean).map(n => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === n)).filter(Boolean);
       const tips = h.rules.missions.filter(x => x.m === st.mode && x.n === m.n && x.tip);
       return `<li><strong>${esc(m.n)}</strong>${cond.map(x => `<p><b>${esc(x.n)}:</b> ${esc(x.t)}.${x.tip ? " " + esc(x.tip) : ""}</p>`).join("")}${tips.map(x => `<p class="muted">${esc(x.tip)} <a href="${esc(h.source)}page/${+x.p}/">Thread</a></p>`).join("")}</li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
   function OptionComparison(st, e, h) {
-    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary>${esc(x.n)}<span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}<p style="margin-bottom:12px"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
+    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
     return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}><summary><h2>Compare all options (${Object.values(e.ranking).flat().length})</h2></summary>${[..."FPSM"].filter(s => e.ranking[s]).map(s => `<h3>${SLOT[s]}</h3>` + e.ranking[s].map(x => row(s, x)).join("")).join("")}</details></section>`;
   }
   function CommunityRuns(st, e, h) {
     const l = h.engine.similar(e, st.mode);
-    const run = ({ c, r }) => `<li><span class="badge ${esc(c.e)}">${OUTCOME[c.e]}</span><strong>${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))}</strong>${c.note ? `<p>${esc(c.note)}.</p>` : ""}<p class="muted">${esc(c.m)}, ${esc(date(c.d))}${c.pt ? `, ${+c.pt} points` : ""}${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. ${c.own ? "Your own run" : c.p ? `<a href="${esc(h.source)}page/${+c.p}/">Thread, page ${+c.p}</a>` : ""}</p></li>`;
+    const run = ({ c, r }) => `<li><span class="badge ${esc(c.e)}">${OUTCOME[c.e]}</span><strong>${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))}</strong>${c.note ? `<p>${esc(c.note)}.</p>` : ""}<p class="muted">${esc(c.m)}, ${esc(date(c.d))}${c.pt ? `, ${+c.pt} points` : ""}${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. ${c.own ? "Your own run" : c.p ? `<a href="${esc(h.source)}page/${+c.p}/">Thread,&nbsp;page&nbsp;${+c.p}</a>` : ""}</p></li>`;
     return `<section class="card"><h2>Similar runs by other players</h2>${l.length ? `<ul class="list">${l.map(run).join("")}</ul>` : '<p class="muted">Nobody in the thread used these items.</p>'}</section>`;
   }
   const FeedbackButtons = (st, h) => `<section class="card"><h2>How did it go?</h2><div class="feedback">${["g", "h", "f"].map(c => toggle("setFeedback", c, h.week.feedback === c, `<span>${OUTCOME[c]}</span>`, "btn " + c)).join("")}</div><p class="muted">${h.week.sample ? "This is the sample week, so nothing is saved." : "Saves this loadout as your own run. Own runs count twice."}</p></section>`;

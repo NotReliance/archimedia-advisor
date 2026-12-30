@@ -12,3 +12,4 @@ Status: open, in progress (who, branch), review, done.
 | 6 | Read the weekly selection from a screenshot | open | open | |
 | 7 | Sync item states between PC and phone | open | open | Needs a small database |
 | 8 | Stop the Dark Reader extension from recoloring the app | Claude | review | `claude/darkreader-lock`: one meta tag in `index.html` |
+| 9 | Check and fix UI across viewports, modes, themes and long names | Antigravity | review | `antigravity/ui-check`: fixed mission select truncation, narrow weapon card wrapping/alignment, bar label width, item/chevron overflow, bottom bar clearance and safe lookups in `styles.css` and `components.js` |
