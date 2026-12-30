@@ -150,6 +150,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `z` | crowd control |
 | `i` | status effect protection |
 | `u` | invulnerability or stealth |
+| `p` | can halve the damage it takes, or better, with its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
 
 Four more letters are never written by hand. `engine.js` adds them from the numbers in `items.js`:
 
@@ -158,7 +159,7 @@ Four more letters are never written by hand. `engine.js` adds them from the numb
 | `n` | uses no energy | `en` is 0 |
 | `0` | has no shields | `sh` is 0 |
 | `A` | high armor | `ar` is 400 or more |
-| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u` is there |
+| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u`, `p` is there |
 
 Weapons have letters too, also added by `engine.js`: the slot letter (`P`, `S`, `M`), `G` for guns (not melee) and
 `A` for area damage.
@@ -180,12 +181,16 @@ week of 28 December 2026. So the app must not rely on that rule.
 | `g` | Group 1 to 4 in which the game offers it. The app shows the chips in these groups | `1` |
 | `t` | What it does in the game | `"75% less Overguard"` |
 | `l` | Load: how much it costs to keep it instead of skipping it | `0.4` |
-| `w` | Effect on Warframes: a list of `[trait letter, score, reason]` | `[["o",-2.5,"relies on Overguard"]]` |
+| `w` | Effect on Warframes: a list of `[trait letters, score, reason]` | `[["o",-2.5,"relies on Overguard"]]` |
 | `wf` | The same for weapons (letters `G`, `A`, `M`, ...) | `[["G",-0.8,"only a quarter of the ammo"]]` |
 
 How a row works: `["o",-2.5,"relies on Overguard"]` means that every Warframe with the letter `o` loses 2.5 points
 when this restriction is kept. This is how Dropped Guard (75% less Overguard) pushes Dante below a frame like
 Revenant. The reason text is what the app shows under "Why ...?".
+
+A row can ask for several letters at once. `["cs",-2.5,"relies on shields and on channeled abilities"]` only counts for a
+Warframe that has `c` and `s`. Channeled Greed shrinks the shields while a channeled ability is active, so it hurts
+Hildryn (`c` and `s`) a lot, but not Harrow (`s` without `c`).
 
 ### tips: advice from players
 

@@ -46,6 +46,21 @@ assert.equal(R.recommend({ ...carry, goal: 37, owned: {}, spare: { M: ["Magistar
 assert.equal(R.recommend({ ...carry, goal: 34, owned: {}, spare: { M: ["Magistar"] } }).gains.find(x => x.s === "M").backup, "Magistar");
 assert.ok(!R.recommend({ ...carry, M: ["Magistar"], owned: {}, goal: 34, spare: { M: ["Magistar"] } }).weapons.M.spare);
 
+// A row with several letters needs all of them: Channeled Greed hurts shields only together with channeled abilities.
+const cost = (name, mod) => R.score("F", name, { mods: [mod] }).v - R.score("F", name).v;
+assert.equal(cost("Harrow", "Channeled Greed"), 0);
+assert.ok(cost("Hildryn", "Channeled Greed") < cost("Titania", "Channeled Greed") && cost("Titania", "Channeled Greed") < 0);
+// Overguard keeps status effects away, and strong damage reduction counts as protection.
+assert.ok(cost("Rhino", "Hypersensitive") > 0 && cost("Rhino", "Infected Wounds") > 0);
+assert.ok(!R.info.get("FNova").t.includes("G") && R.info.get("FBanshee").t.includes("G"));
+// Every letter used in a rule must be explained in "traits" or be one that engine.js adds itself.
+const rules = read("rules.js"), letters = new Set([...Object.keys(rules.traits), ..."n0AG"]);
+for (const word of Object.values(rules.frames)) assert.ok([...word].every(x => rules.traits[x]) && new Set(word).size === word.length, word);
+for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
+  for (const row of rule.w) assert.ok(row[0] && [...row[0]].every(x => letters.has(x)), `${rule.n}: ${row[0]}`);
+  for (const row of rule.wf) assert.ok(row[0] && [...row[0]].every(x => "PSMGA".includes(x)), `${rule.n}: ${row[0]}`);
+}
+
 // Tips: blocked ones disappear.
 const tips = (n, mods) => R.tips.of(n, mods).map(x => x.t).join(" ");
 assert.ok(/on-call crew/.test(tips("Powerless", ["Powerless"])));
