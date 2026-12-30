@@ -169,7 +169,9 @@ heals himself (`l`), casts a lot (`e`) and has his own damage source (`x`). Name
 
 ### mods: the restrictions
 
-The restrictions a player can get. There are 25, in four groups.
+The restrictions a player can get. There are 25, in four groups. The patch notes of Update 44 say that each week gets
+one restriction from every group. The real weeks since then differ: group 1 often comes twice, for example in EDA in the
+week of 28 December 2026. So the app must not rely on that rule.
 
 | Field | Meaning | Example |
 |---|---|---|
@@ -195,7 +197,6 @@ change any score.
 | `t` | The tip | `"No energy pads, so the mod Preparation helps: you start with full energy."` |
 | `u` | Where it comes from, one or more links. A wiki link means that the numbers were looked up there | `["https://wiki.warframe.com/w/Preparation"]` |
 | `off` | The tip is hidden while you keep one of these restrictions, because they block it. Only there if needed | `["Gear Embargo"]` |
-| `with` | The tip is shown only if you keep all of these restrictions too. Only there if needed | `["Gear Embargo","Transference Distortion"]` |
 
 ### buffs: the weekly buffs
 

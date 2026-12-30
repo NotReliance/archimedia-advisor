@@ -224,7 +224,7 @@ def check_tips(rules, mods):
         text = tip.get("t") or tip.get("tip") or ""
         links = tip.get("u") or []
         links = [links] if isinstance(links, str) else links
-        for name in [tip.get("r"), *tip.get("off", []), *tip.get("with", [])]:
+        for name in [tip.get("r"), *tip.get("off", [])]:
             if name and name not in mods:
                 messages.append("tip with an unknown restriction (%s): %s" % (name, text))
         if "t" in tip and not links:
