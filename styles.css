@@ -524,7 +524,11 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .hero > .art:empty { display: none; }
 .weapon .art { width: min(120px, 90%); height: 76px; }
 .weapon svg { width: min(76px, 80%); fill: var(--card2); stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; }
-.weapon strong { font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+.weapon-name { display: grid; gap: 2px; width: 100%; }
+.weapon strong { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+/* Close-second hints: kept quiet and >= 14 px, wrapping cleanly even for long names on 390 px phones. */
+.near-frame { overflow-wrap: anywhere; }
+.near-alt { display: block; color: var(--muted); font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
 .weapon .muted { line-height: 1.25; align-self: end; }
 /* Highlights the main weapon with a glowing active border. */
 .weapon.main { border: 2px solid var(--active); box-shadow: 0 0 18px -4px var(--active); }

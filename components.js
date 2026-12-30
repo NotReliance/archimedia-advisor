@@ -492,17 +492,22 @@
   );
 
   // Top "Take this loadout" hero card: winning Warframe, 3 weapon boxes (highlighting the main weapon),
-  // what to skip, the point bar, and warnings if the goal is out of reach or inputs are still missing.
+  // close second choices (when the engine returns them in e.near), what to skip, the point bar, and warnings
+  // if the goal is out of reach or inputs are still missing.
   function RecommendationCard(st, e, h) {
     const frame = e.frame;
     const skipped = e.skip.map(requirement);
     const usingBackupFrame = frame && e.skip.some(x => x.s === "F");
+    // Only show a close second on a rolled slot — never on a backup Warframe or a free/backup weapon choice.
+    const nearFrame = frame && !usingBackupFrame && e.near && e.near.F;
     const weaponBox = slot => {
       const w = e.weapons[slot];
       const isMain = w && !e.own && w === e.main;
+      const nearWeapon = w && !w.free && !w.spare && e.near && e.near[slot];
       return `<div class="weapon${isMain ? " main" : ""}">`
         + art(h, slot, w && !w.free && w.n, `<svg viewBox="0 0 48 38" aria-hidden="true"><path d="${ART[slot]}"/></svg>`)
-        + `<strong>${w ? esc(w.n) : "Open"}</strong>`
+        + `<div class="weapon-name"><strong>${w ? esc(w.n) : "Open"}</strong>`
+        + `${nearWeapon ? `<span class="near-alt">or ${esc(nearWeapon)}</span>` : ""}</div>`
         + `<span class="muted">${isMain ? "Main weapon" : SLOT[slot]}</span></div>`;
     };
     const backupWeaponNotes = [..."PSM"]
@@ -510,6 +515,7 @@
       .map(s => `<p class="muted">Backup ${SLOT[s].toLowerCase()} weapon instead of your rolled selection</p>`)
       .join("");
     return `<section class="card hero"><h2 class="ribbon">Take this loadout</h2>${frame ? art(h, "F", frame.n, "") : ""}<p class="frame">${frame ? esc(frame.n) : "No Warframe yet"}</p>
+      ${nearFrame ? `<p class="muted near-frame">Nearly as good: <strong>${esc(nearFrame)}</strong>. Take the one you have built better or like more.</p>` : ""}
       ${usingBackupFrame ? '<p class="muted">Backup Warframe instead of your rolled selection</p>' : ""}${backupWeaponNotes}${e.own ? `<p class="muted">Main damage from ${esc(frame.n)}'s abilities</p>` : ""}
       <div class="loadout">${[..."PSM"].map(weaponBox).join("")}</div>
       <div class="skip${skipped.length ? "" : " none"}">${icon(skipped.length ? "skip" : "built")}<span>${skipped.length ? "Skip: " + esc(skipped.join(", ")) : "Skip nothing"}</span>${termBtn(h, "skip")}</div>
