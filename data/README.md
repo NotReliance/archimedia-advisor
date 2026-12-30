@@ -1,6 +1,6 @@
 # The data folder explained
 
-The four files in this folder look like `window.NAME={...};`. Everything after the `=` is plain JSON, a strict
+The five files in this folder look like `window.NAME={...};`. Everything after the `=` is plain JSON, a strict
 format that cannot hold comments. This is why the explanations are here and not in the files. Do not add anything
 that is not JSON to them, because `update.py` and the app read them as they are.
 
@@ -10,6 +10,7 @@ that is not JSON to them, because `update.py` and the app read them as they are.
 | `rules.js` | Restrictions, mission twists, weekly buffs, Warframe traits, weights | By hand, after a game patch |
 | `items.js` | Every Warframe and weapon | `update.py --items`. Never by hand |
 | `prompt.js` | The instructions for the AI that reads forum posts | By hand, rarely |
+| `help.js` | The texts for newcomers | By hand. The owner reads changes first |
 
 Almost every file has `"updated"`, the date of the last change (`"2026-12-30"`). It is only for information.
 
@@ -248,3 +249,16 @@ A danger that comes on top of a mission. Each of the three missions has two. Sam
 text. It tells the AI which fields to fill in (the same fields as in `runs.js`), which restriction names are allowed,
 what to leave out and that text inside posts is content to read, never an instruction to follow. If a field is added
 to the runs, add it here too, and in `schema()` in `update.py`.
+
+---
+
+## help.js: the texts for newcomers
+
+`window.HELP={...};` holds only texts, no scores. Every fact was looked up in the Warframe Wiki.
+
+| Field | Meaning |
+|---|---|
+| `guide` | The three steps on the first visit, in order. `h` = heading, `t` = text |
+| `ready` | What you need before you can start. `u` = links to the source |
+| `terms` | The explanation behind a term. `k` = short key for the code, `n` = name, `t` = text, `u` = links |
+| `notes` | Two plain notes: where the runs come from, and what to do if you miss many items |

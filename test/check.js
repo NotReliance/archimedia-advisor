@@ -53,5 +53,9 @@ assert.ok(!/on-call crew/.test(tips("Powerless", ["Powerless", "Gear Embargo"]))
 assert.ok(!/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
 assert.ok(/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo", "Transference Distortion"])));
 assert.ok(/Protective Sling/.test(tips("", [])) && !/Protective Sling/.test(tips("", ["Transference Distortion"])));
+// Texts for newcomers: every entry has a text, every term a key of its own.
+const help = read("help.js");
+for (const list of ["guide", "ready", "terms", "notes"]) assert.ok(help[list].length && help[list].every(x => x.t));
+assert.equal(new Set(help.terms.map(x => x.k)).size, help.terms.length);
 require("./weekly.js"); // loading the missions of the week from the API
 console.log("ok");
