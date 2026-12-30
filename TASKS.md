@@ -5,9 +5,10 @@ Status: open, in progress (who, branch), review, done.
 | # | Task | Lead | Status | Handover |
 |---|---|---|---|---|
 | 1 | English app with the new design | Claude | done | Sample week, phone, tablet and desktop checked |
-| 2 | Turn on GitHub Pages (`main`, `/ (root)`) | Owner | open | |
+| 2 | Turn on GitHub Pages (`main`, `/ (root)`) | Owner | done | Live at https://notreliance.github.io/archimedia-advisor/ |
 | 3 | Score the buff of each rolled item, e.g. +300% damage | Claude, then Antigravity for the input field | open | Check in the wiki first whether the buff belongs to the slot or the item |
 | 4 | Store Overframe builds per item | Antigravity | open | So far the app only links to a search |
 | 5 | Load missions and restrictions of the week automatically | Claude | open | Check whether a community API provides them |
 | 6 | Read the weekly selection from a screenshot | open | open | |
 | 7 | Sync item states between PC and phone | open | open | Needs a small database |
+| 8 | Stop the Dark Reader extension from recoloring the app | Claude | review | `claude/darkreader-lock`: one meta tag in `index.html` |
