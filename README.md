@@ -22,5 +22,8 @@ Sources: a run or a mission tip can carry `u`, a link to the forum post, Reddit 
 New Warframes and weapons after a patch:
 
     python update.py --items
+    node tools/prints.js
+
+The second line makes the fingerprints that `scan.js` needs to recognise the new items on a screenshot of the game.
 
 Fan project, not affiliated with Digital Extremes. Item data and images: [WFCD](https://github.com/WFCD/warframe-items). Game images © Digital Extremes, linked and not stored here.

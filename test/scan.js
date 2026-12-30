@@ -1,0 +1,89 @@
+// WHAT THIS FILE IS FOR
+// It checks that scan.js finds the right items on a screenshot. Real screenshots and the pictures of the game are not
+// part of this project. So the test draws its own items (random lines), makes their fingerprints, paints a dark
+// screen with them, just like the game does, and lets scan.js read it.
+//
+// WHEN IT RUNS
+// With all other checks: node test/check.js
+const fs = require("fs"), path = require("path"), assert = require("assert");
+const Scan = require("../scan.js"), { LAYOUT } = Scan, SLOTS = ["F", "P", "S", "M"];
+
+// Random numbers that are the same in every run, so that a failing test fails again.
+let seed = 7;
+const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+// Draws one item: a few thick lines on a see-through ground, 128 x 128 pixels with red, green, blue and alpha.
+const SIZE = 128;
+function draw() {
+  const rgba = new Uint8Array(SIZE * SIZE * 4);
+  for (let n = 0; n < 9; n++) {
+    const [x1, y1, x2, y2] = [0, 0, 0, 0].map(() => 14 + random() * 100), thick = 2 + random() * 6, light = 60 + random() * 190;
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const along = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2)));
+      if (Math.hypot(x - x1 - along * (x2 - x1), y - y1 - along * (y2 - y1)) < thick) rgba.set([light, light, light, 255], (y * SIZE + x) * 4);
+    }
+  }
+  return rgba;
+}
+
+const pictures = {}, prints = {};
+for (const slot of SLOTS) {
+  prints[slot] = {};
+  for (let n = 0; n < 40; n++) {
+    const name = slot + n;
+    pictures[name] = draw();
+    prints[slot][name] = Scan.fingerprint(pictures[name], SIZE, SIZE);
+  }
+}
+
+// Paints a screen. "unit" is the size of the menu, (left, top) moves it, "sign" lists tiles with a warning sign.
+// The colors of the menu are blue and yellow here and the picture is a bit noisy, as after saving it as JPG.
+function screen(width, height, offered, { unit = height / LAYOUT.height, left = 0, top = 0, sign = [] } = {}) {
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const put = (x, y, v) => { const k = (y * width + x) * 4; data[k] = v * .8; data[k + 1] = v; data[k + 2] = v * 1.3; };
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) put(x, y, 50 + 4 * random());
+  offered.forEach((name, n) => {
+    const size = LAYOUT.picture * unit, row = n / 3 | 0;
+    const x0 = left + (LAYOUT.x + n % 3 * LAYOUT.right) * unit - size / 2, y0 = top + (LAYOUT.y + row * LAYOUT.down) * unit - size / 2;
+    for (let y = Math.ceil(y0); y < y0 + size; y++) for (let x = Math.ceil(x0); x < x0 + size; x++) {
+      const u = (x - x0) / size, v = (y - y0) / size, k = ((v * SIZE | 0) * SIZE + (u * SIZE | 0)) * 4, p = pictures[name];
+      const px = (u - .5) * LAYOUT.picture, py = (v - .5) * LAYOUT.picture;
+      // The sign: a triangle, 87 units wide and 78 units high, with an exclamation mark cut out.
+      const mark = (px > -3 && px < 6 && py > -16 && py < 12) || Math.hypot(px - 1.5, py - 22) < 5;
+      const ground = sign.includes(name) && !mark && py > -41 && py < 37 && Math.abs(px - 1.5) < (py + 41) * .558 ? 75 : 52;
+      put(x, y, (p[k + 3] ? p[k] * .45 + 20 : ground) + 4 * random());
+    }
+    // The thin line above and below every row.
+    for (const y of [y0 - 4 * unit, y0 + size + 4 * unit]) for (let x = Math.max(0, x0 | 0); x < x0 + size; x++) if (y > 0 && y < height) put(x, y | 0, 110);
+  });
+  return { data, width, height };
+}
+const offered = SLOTS.flatMap(slot => [3, 17, 31].map(n => slot + n));
+const names = result => SLOTS.flatMap(slot => result[slot].map(x => x.n));
+function reads(text, image, signs = []) {
+  const result = Scan.read(image, prints);
+  assert.ok(result.found, text);
+  assert.deepEqual(names(result), offered, text);
+  assert.deepEqual(SLOTS.flatMap(slot => result[slot]).filter(x => x.sign).map(x => x.n), signs, text + ": signs");
+}
+reads("21:9", screen(3440, 1440, offered));
+reads("16:9 with 1080 pixels", screen(1920, 1080, offered));
+reads("small screenshot", screen(1280, 720, offered));
+reads("two warning signs", screen(1920, 1080, offered, { sign: ["F17", "S31"] }), ["F17", "S31"]);
+// The search: a cropped screenshot and a smaller menu at another place.
+reads("only the tiles", screen(560, 520, offered, { unit: 1, left: -100, top: -180 }));
+reads("smaller menu", screen(1920, 1080, offered, { unit: .55, left: 140, top: 90 }));
+
+// A picture of something else must not be taken for the Archimedea screen.
+assert.equal(Scan.read(screen(1280, 720, []), prints).found, false);
+// An item we do not know must not be reported as sure.
+const less = { ...prints, P: { ...prints.P } };
+delete less.P.P17;
+assert.equal(Scan.read(screen(1920, 1080, offered), less).P[1].sure, false);
+
+// Every item with a picture needs a fingerprint. If this fails: node tools/prints.js
+const read = name => { const t = fs.readFileSync(path.join(__dirname, "../data", name), "utf8"); return JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;$/, "")); };
+const items = read("items.js"), real = read("prints.js");
+for (const item of [...items.frames.map(x => ({ ...x, s: "F" })), ...items.weapons])
+  if (item.img) assert.ok(real[item.s][item.n], "no fingerprint for " + item.n + ", run: node tools/prints.js");
+console.log("scan ok");
