@@ -666,6 +666,8 @@ main { padding: 0 16px calc(116px + env(safe-area-inset-bottom)); }
 /* Desktop (1000 px and wider): show Input and Result side by side, each scrolling independently, and hide
    the mobile bottom bar. */
 @media (min-width: 1000px) {
+  /* The contact card stands at the end of the result, one is enough when both columns are visible. */
+  #contact { display: none; }
   body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
   #header { padding: 14px 24px; }
   main {

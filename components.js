@@ -687,13 +687,22 @@
 
   // Full right-hand Result panel: shows an empty-state prompt when no loadout is possible, otherwise stacks
   // all eight result cards in order.
+  // "Contact" card: who to write to with questions, ideas or mistakes. Discord has no link for a user name, so the
+  // button copies the name instead (see copyName in app.js).
+  const CONTACT = "reliance";
+  function Contact() {
+    return `<section class="card contact"><h2>Questions or feedback?</h2>`
+      + `<p>Something wrong, missing or unclear? Tell me on Discord, my name there is <strong>${CONTACT}</strong>.</p>`
+      + `<button type="button" class="btn" data-act="copyName" data-arg="${CONTACT}">Copy Discord name</button></section>`;
+  }
+
   function ResultPanel(st, e, h) {
     if (e.empty) {
       const msg = e.forced && e.forced.includes("F")
         ? "You own none of the rolled Warframes. Add a backup Warframe."
         : "Enter your weekly selection and the result shows up here right away.";
       return `<section class="card hero"><h2 class="ribbon">No loadout yet</h2>`
-        + `<p style="margin-top:16px">${msg}</p></section>`;
+        + `<p style="margin-top:16px">${msg}</p></section>` + Contact();
     }
     return RecommendationCard(st, e, h)
       + ImpactChart(st, e)
@@ -702,7 +711,8 @@
       + PlayerTips(st, e, h)
       + OptionComparison(st, e, h)
       + CommunityRuns(st, e, h)
-      + FeedbackButtons(st, h);
+      + FeedbackButtons(st, h)
+      + Contact();
   }
 
   // Sticky bottom bar shown on phones/tablets: previews the current loadout and toggles #input <-> #result.
@@ -819,6 +829,7 @@
     MissionPanel,
     RestrictionPanel,
     ResultPanel,
+    Contact,
     MobileBottomBar,
     OwnRuns,
     ScanMatches,
