@@ -85,7 +85,8 @@ window.RULES={"updated":"2026-12-30",
 {"r":"Permanent Injury","a":"Arcane Barrier","t":"Every hit on your shields has a 6% chance to fill them up at once, every 6 seconds at most. Full shields keep the hits away from your health.","no":"0","u":["https://wiki.warframe.com/w/Arcane_Barrier","https://wiki.warframe.com/w/Deep_Archimedea#Personal_Modifiers"]},
 {"r":"Untreatable","a":"Arcane Grace","t":"When you lose health, there is a 9% chance to get back 6% of your maximum health per second for 9 seconds. Good with a lot of health.","u":["https://wiki.warframe.com/w/Arcane_Grace"]},
 {"r":"Untreatable","a":"Arcane Victory","t":"A headshot kill has a 75% chance to give you 3% of your maximum health per second for 9 seconds. Kills of your companion count too.","u":["https://wiki.warframe.com/w/Arcane_Victory"]},
-{"r":"Untreatable","a":"Arcane Reaper","t":"A melee kill gives you 24 health per second and 660 armor for 10 seconds. Good with little health.","u":["https://wiki.warframe.com/w/Arcane_Reaper"]}
+{"r":"Untreatable","a":"Arcane Reaper","t":"A melee kill gives you 24 health per second and 660 armor for 10 seconds. Good with little health.","u":["https://wiki.warframe.com/w/Arcane_Reaper"]},
+{"r":"","a":"Melee Exposure and Arcane Fury","t":"The player with the Magistar uses these two for more melee damage, whatever Warframe is rolled. Melee Exposure on the weapon gives 60% Corrosive damage for every ability you cast, up to 240%, for 25 seconds. Arcane Fury on the Warframe gives 180% melee damage for 18 seconds, with a 60% chance on every critical hit.","u":["https://www.youtube.com/watch?v=shVmfbRyiF4&t=132s","https://www.youtube.com/watch?v=shVmfbRyiF4&t=372s"]}
 ],
 "buffs":[
 {"k":"health","s":"F","n":"+1000 Health","v":0.8,"w":[["h",0.5,"adds to a health tank"],["0",0.3,"has no shields to fall back on"],["G",0.6,"gives a fragile frame a buffer"]],"c":[]},
