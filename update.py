@@ -19,7 +19,7 @@ WFCD = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/"
 NATIVE_INCARNON = {"Felarx", "Innodem", "Laetum", "Phenmor", "Praedos", "Onos", "Ruvox", "Thalys"}
 PREFIX = re.compile(r"^(Kuva|Tenet|Coda|Prisma|Dex|Mara|Rakta|Sancti|Secura|Synoid|Telos|Vaykor|Carmine|Ceti) ")
 SUFFIX = re.compile(r" (Prime|Vandal|Wraith|Umbra)$")
-NOT_FRAMES = {"Helminth", "Voidrig", "Bonewidow", "Brysko"}
+FRAME_CATEGORIES = {"Suits", "SpecialItems"}  # leaves out Necramechs and Helminth
 # Links the app shows as a source. components.js has the same list.
 SOURCE = re.compile(r"https://(forums\.warframe\.com|wiki\.warframe\.com|(www\.|old\.)?reddit\.com)/[^\s\"'<>]+")
 
@@ -62,7 +62,7 @@ def build_items(source=None):
                if x.get("name", "").endswith(" Incarnon Genesis")} | NATIVE_INCARNON
     frames, frame_entries = {}, {}
     for x in load_wfcd("Warframes.json", source):
-        if x["name"] in NOT_FRAMES:
+        if x.get("productCategory") not in FRAME_CATEGORIES:
             continue
         base = SUFFIX.sub("", x["name"])
         base = "Sirius & Orion" if base == "Orion & Sirius" else base
