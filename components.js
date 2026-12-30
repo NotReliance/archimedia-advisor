@@ -48,7 +48,12 @@
     const state = (c, ic, label) => `<button class="${c}" data-act="setState" data-arg="${esc(slot + n)}" data-state="${c}" aria-pressed="${s === c}" aria-label="${esc(n)}: ${label}" title="${label}"><i>${icon(ic)}</i></button>`;
     return `<div class="item${s === "x" ? " missing" : ""}">${art(h, slot, n, icon(slot))}<div><strong>${esc(n)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div><div class="states">${state("g", "built", "Built")}${state("o", "none", "No build")}${state("x", "missing", "Don't own")}<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${icon("trash")}</button></div></div>`;
   }
-  const EquipmentGroup = (st, h, s) => { const l = h.week[s]; return `<section class="card group"><h3>${icon(s)}${SLOT[s]}<span class="muted">${l.length}/3</span></h3>${l.map(n => EquipmentItem(st, h, s, s, n)).join("") || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>'}</section>`; };
+  const BuffSelect = (h, s) => {
+    const cur = (h.week.buffs || {})[s] || "";
+    const opts = `<option value="">Not set</option>` + (h.rules.buffs || []).filter(b => b.s.includes(s)).map(b => `<option value="${esc(b.k)}"${b.k === cur ? " selected" : ""}>${esc(b.n)}</option>`).join("");
+    return `<label class="buff">Weekly buff<select id="buff-${s}">${opts}</select></label>`;
+  };
+  const EquipmentGroup = (st, h, s) => { const l = h.week[s]; return `<section class="card group"><h3>${icon(s)}${SLOT[s]}<span class="muted">${l.length}/3</span></h3>${BuffSelect(h, s)}${l.map(n => EquipmentItem(st, h, s, s, n)).join("") || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>'}</section>`; };
   const BackupFrames = (st, h) => `<section class="card group"><h3>${icon("F")}Backup Warframes</h3><p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. A fourth Warframe you add lands here.</p>${st.backup.map(n => EquipmentItem(st, h, "F", "X", n)).join("")}</section>`;
   const Equipment = (st, h) => `<div><h2>Equipment</h2><div class="legend muted"><span class="g">${icon("built")}Built</span><span class="o">${icon("none")}No build</span><span class="x">${icon("missing")}Don't own</span></div></div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>${BackupFrames(st, h)}`;
 

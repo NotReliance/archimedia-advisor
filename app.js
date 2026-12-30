@@ -4,9 +4,11 @@
   const $ = id => document.getElementById(id);
   const KEY = "archimedea-advisor-1", OLD_KEY = "archimedea-berater-1";
 
-  const emptyWeek = () => ({ F: [], P: [], S: [], M: [], mods: [], missions: [0, 1, 2].map(() => ({ n: "", dev: "", risks: ["", ""] })) });
+  const emptyBuffs = () => ({ F: "", P: "", S: "", M: "" });
+  const emptyWeek = () => ({ F: [], P: [], S: [], M: [], buffs: emptyBuffs(), mods: [], missions: [0, 1, 2].map(() => ({ n: "", dev: "", risks: ["", ""] })) });
   const sampleWeek = () => ({
     F: ["Saryn", "Koumei", "Excalibur"], P: ["Cernos", "Latron", "Grinlok"], S: ["Nukor", "Afuris", "Zakti"], M: ["Galatine", "Tekko", "Sydon"],
+    buffs: emptyBuffs(),
     mods: ["Hypersensitive", "Framecurse Syndrome", "Dropped Guard", "Untreatable"],
     missions: [{ n: "Mirror Defense", dev: "Glyph Trap", risks: ["Hostile Regeneration", "Vampyric Liminus"] }, { n: "Disruption", dev: "Double Demolishers", risks: ["Eximus Reinforcements", "Bold Venture"] }, { n: "Assassination (Fragmented)", dev: "Angelic Cohort", risks: ["Postmortal Surges", "Fortified Foes"] }],
     sample: 1
@@ -21,7 +23,7 @@
   function migrate(o) { // data saved by the earlier German version
     const name = n => n.replace("(Primär)", "(Primary)").replace("(Sekundär)", "(Secondary)"), list = l => (l || []).map(name);
     const run = c => { const { weg, x, eigen, e, ...r } = c, n = { ...r, e: e === "z" ? "h" : e }; for (const k of ["P", "S", "M"]) if (n[k]) n[k] = name(n[k]); for (const k of ["oP", "oS", "oM"]) if (n[k]) n[k] = list(n[k]); if (weg) n.skip = weg; if (x) n.note = x; if (eigen) n.own = 1; return n; };
-    const wk = w => ({ F: w.F, P: list(w.P), S: list(w.S), M: w.M, mods: w.mods, missions: w.mis.map(m => ({ n: m.n, dev: m.a, risks: m.r })) });
+    const wk = w => ({ F: w.F, P: list(w.P), S: list(w.S), M: w.M, buffs: emptyBuffs(), mods: w.mods, missions: w.mis.map(m => ({ n: m.n, dev: m.a, risks: m.r })) });
     return { ...initial(), mode: o.modus, goal: o.ziel, solo: o.solo, backup: o.X || [], owned: Object.fromEntries(Object.entries(o.bestand || {}).map(([k, v]) => [name(k), v])), ownRuns: (o.eigene || []).map(run), addedRuns: (o.extra || []).map(run), EDA: o.EDA.bsp ? sampleWeek() : wk(o.EDA), ETA: wk(o.ETA) };
   }
   function load() {
@@ -47,7 +49,7 @@
   // ---------- Update and render ----------
   function compute() {
     const w = week();
-    result = engine.recommend({ F: w.F, P: w.P, S: w.S, M: w.M, X: state.backup, mods: w.mods, conditions: w.missions.flatMap(m => [m.dev, ...m.risks]).filter(Boolean), owned: state.owned, goal: state.goal, solo: state.solo });
+    result = engine.recommend({ F: w.F, P: w.P, S: w.S, M: w.M, X: state.backup, buffs: w.buffs, mods: w.mods, conditions: w.missions.flatMap(m => [m.dev, ...m.risks]).filter(Boolean), owned: state.owned, goal: state.goal, solo: state.solo });
   }
   function update(change) { change && change(); compute(); save(); render(); }
   const view = () => location.hash === "#result" ? "result" : "input";
@@ -197,6 +199,16 @@
   // ---------- Events ----------
   document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) actions[b.dataset.act](b.dataset); });
   document.addEventListener("change", e => {
+    const b = e.target.id.match(/^buff-([FPSM])$/);
+    if (b) {
+      update(() => {
+        const w = week();
+        if (!w.buffs) w.buffs = emptyBuffs();
+        w.buffs[b[1]] = e.target.value;
+        edited();
+      });
+      return;
+    }
     const t = e.target.id.match(/^m(\d)-(n|dev|risk)(\d?)$/); if (!t) return;
     update(() => {
       const m = week().missions[t[1]], v = e.target.value;
@@ -213,6 +225,7 @@
 
   function start(d) {
     const saved = (d && d.state) || load(); if (saved) state = { ...initial(), ...saved };
+    for (const m of ["EDA", "ETA"]) if (state[m]) state[m].buffs = { ...emptyBuffs(), ...(state[m].buffs || {}) };
     rebuildEngine(); update();
   }
   const hot = window.claude && window.claude.hot; // keeps the state when the artifact reloads with a new version
