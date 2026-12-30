@@ -1,50 +1,122 @@
 <!DOCTYPE html>
+<!--
+  WHAT THIS FILE IS FOR
+  This is the skeleton of the whole app. Opening this single file in a browser is enough to run
+  Archimedea Advisor — there is no build step and no server needed. Most boxes start empty here;
+  app.js and components.js fill them in as soon as the page loads.
+
+  WHEN IT RUNS
+  Whenever you open the app in your browser (from GitHub Pages or directly from disk).
+
+  WHAT GOES IN
+  The stylesheet (styles.css), the data files in data/, and the four JavaScript files at the bottom.
+
+  WHAT COMES OUT
+  The visible web page: header, Input panel on the left, Result panel on the right, and the sticky
+  bottom bar on phones.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Archimedea Advisor</title>
-<meta name="claude:search" content="Archimedea Advisor for Warframe: enter the weekly selection, missions and restrictions for Elite Temporal Archimedea (ETA) and Elite Deep Archimedea (EDA) and get a recommended loadout, including which requirement to skip. Scores come from player runs in a forum thread. Calm dark sci-fi look, teal for EDA and red for ETA, input and result side by side on desktop. Also known as a loadout calculator or build advisor.">
+<!-- Short description of the app for search tools. -->
+<meta
+  name="claude:search"
+  content="Archimedea Advisor for Warframe: enter the weekly selection, missions and restrictions for Elite Temporal Archimedea (ETA) and Elite Deep Archimedea (EDA) and get a recommended loadout, including which requirement to skip. Scores come from player runs in a forum thread. Calm dark sci-fi look, teal for EDA and red for ETA, input and result side by side on desktop. Also known as a loadout calculator or build advisor."
+>
+<!-- Makes the page fit phone screens instead of zooming out to a tiny desktop page. -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Tells the Dark Reader browser extension not to recolor the app, since we already have a dark theme. -->
 <meta name="darkreader-lock">
+<!-- Colors the browser's top bar on phones. app.js updates this when you switch mode or theme. -->
 <meta name="theme-color" content="#07151b">
+
+<!-- Files that let you install the app on Android/iOS as a home-screen app (PWA). -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;600&family=Rajdhani:wght@600;700&display=swap">
+
+<!-- Fonts (Inter for body text, Rajdhani for headings, IBM Plex Mono for numbers) and our own styles. -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;600&family=Rajdhani:wght@600;700&display=swap"
+>
 <link rel="stylesheet" href="styles.css">
 </head>
+
+<!-- data-mode, data-theme and data-view tell styles.css which colors and mobile tab to show. -->
 <body data-mode="EDA" data-theme="dark" data-view="input">
+
+<!-- Top bar: app title, EDA/ETA switch, help "?" button and dark/light theme switch (filled by app.js). -->
 <header id="header"></header>
+
+<!-- Main area: on desktop, Input sits on the left and Result sits on the right. -->
 <main>
+  <!-- Left panel: everything you enter for the week. -->
   <div class="panel" id="input-panel" aria-label="Input">
+    <!-- Guide, Missions ("Load this week"), Points goal / Squad-Solo, and the New week notice. -->
     <div id="run-settings"></div>
+
+    <!-- Quick entry stays in index.html so typing in the box does not lose focus when the page redraws. -->
     <section class="card" aria-label="Quick entry">
       <label for="quick" class="sr">Type Warframes, weapons, missions and restrictions</label>
-      <textarea id="quick" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Type Warframes, weapons, missions and restrictions …"></textarea>
-      <button class="btn primary wide" data-act="quickAdd"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+      <textarea
+        id="quick"
+        rows="2"
+        autocapitalize="off"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Type Warframes, weapons, missions and restrictions …"
+      ></textarea>
+      <button class="btn primary wide" data-act="quickAdd">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add
+      </button>
+      <!-- Clickable suggestion chips appear here while you type. -->
       <div id="suggestions"></div>
+      <!-- Status feedback after adding items, for example "Not recognized: ..." -->
       <p id="message" role="status"></p>
     </section>
+
+    <!-- Rolled Warframes/weapons, Backup Warframes/weapons, and Restrictions (filled by app.js). -->
     <div id="selection"></div>
+
+    <!-- Collapsible box at the bottom: how scoring works, importing/exporting JSON runs, and your own runs. -->
     <section class="card">
-      <details><summary><h2>Data and method</h2></summary>
+      <details>
+        <summary><h2>Data and method</h2></summary>
         <p id="method"></p>
         <h3>Feed new runs</h3>
         <p>Copy the prompt, give it to any LLM together with new forum posts, and paste the answer here.</p>
         <div class="row"><button class="btn" data-act="copyPrompt">Copy prompt</button></div>
         <label for="json" style="margin-top:12px">JSON answer from the LLM</label>
         <textarea id="json" rows="4" spellcheck="false" placeholder='{"runs":[ ... ]}'></textarea>
-        <div class="row"><button class="btn" data-act="importRuns">Import</button><button class="btn" data-act="exportRuns">Copy my and imported runs</button></div>
+        <div class="row">
+          <button class="btn" data-act="importRuns">Import</button>
+          <button class="btn" data-act="exportRuns">Copy my and imported runs</button>
+        </div>
         <p id="data-message" role="status"></p>
         <div id="own-runs"></div>
       </details>
     </section>
   </div>
+
+  <!-- Right panel: recommended loadout, skip chart, reasons, mission tips, all options and feedback. -->
   <div class="panel" id="result-panel" aria-label="Result"></div>
 </main>
+
+<!-- Sticky bottom bar shown only on phones/tablets to jump between Input and Result. -->
 <nav id="bottom-bar" aria-label="Current loadout"></nav>
+
+<!-- Invisible text box read aloud by screen readers whenever the recommended loadout changes. -->
 <p id="live" class="sr" aria-live="polite"></p>
 
+<!--
+  Scripts are loaded in strict order so each file can use the ones above it:
+  1. data/*.js provide the lists of items, rules, past runs, AI prompt and newcomer help texts.
+  2. engine.js (scoring) and weekly.js (weekly API parser) prepare the logic.
+  3. components.js provides the HTML builders (window.UI).
+  4. app.js wires everything together and draws the page.
+-->
 <script src="data/items.js"></script>
 <script src="data/rules.js"></script>
 <script src="data/runs.js"></script>
