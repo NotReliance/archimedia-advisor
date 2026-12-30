@@ -74,22 +74,29 @@ def main():
         page.click('button[data-act="toggleGuide"]')
         assert page.locator(".guide").count() == 1
 
-        # Tap-to-open inline term explanation (no hover required)
-        page.click('button[data-act="toggleTerm"][data-arg="goal"]')
-        assert "Legendary reward" in page.text_content(".goal .help-box")
-        page.click('button[data-act="toggleTerm"][data-arg="goal"]')
-        assert page.locator(".goal .help-box").count() == 0
+        # Tap-to-open grouped inline term explanations (one ? per heading, no hover required)
+        assert page.evaluate("""() => [...document.querySelectorAll('.title-with-help')].every(el => el.querySelectorAll('.info-btn').length === 1)""")
+        for arg, expected in [
+            ("goal,elite", ["Points goal:", "Elite:"]),
+            ("deviation,risk", ["Deviation:", "Risk:"]),
+            ("rolled,buff", ["Rolled items:", "Weekly buff:"]),
+        ]:
+            btn = f'button[data-act="toggleTerm"][data-arg="{arg}"]'
+            page.click(btn)
+            box_text = page.locator(".help-box").last.text_content()
+            for part in expected:
+                assert part in box_text, f"Expected {part} in {box_text}"
+            page.click(btn)
+            assert page.locator(".help-box").count() == 0
 
-        # Newcomer missing-items note & backup jump button exist
+        # Newcomer missing-items note & backup jump button on its own line below it
         assert "Do you miss many items?" in page.text_content("#selection")
-        assert page.locator('button[data-act="jumpBackup"]').count() == 1
-
-        # Forum source note is visible in Result view (undo first so sample loadout is shown)
-        page.click('button[data-act="toggleGuide"]')  # close guide
-        page.click('button[data-act="newWeek"]')
-        page.click('button[data-act="undo"]')
-        page.goto(url + "#result", wait_until="domcontentloaded")
-        # Ensure we have a loadout by loading sample week cleanly via reload with fresh storage in next check
+        layout = page.evaluate("""() => ({
+          noteBottom: document.querySelector('.newcomer-note').getBoundingClientRect().bottom,
+          jumpTop: document.querySelector('button[data-act="jumpBackup"]').getBoundingClientRect().top,
+          insideNote: document.querySelector('.newcomer-note').contains(document.querySelector('button[data-act="jumpBackup"]'))
+        })""")
+        assert not layout["insideNote"] and layout["jumpTop"] >= layout["noteBottom"] - 1, layout
 
         # 2. Returning user with old saved data (no guideClosed key) does NOT see guide
         ctx2 = browser.new_context(viewport={"width": 390, "height": 844})
@@ -112,7 +119,7 @@ def main():
 
         # 3. Viewport x mode x theme checks (390x844, 768x1024, 1440x900)
         p2.click('button[data-act="toggleGuide"]')  # open guide so all new UI is measured
-        p2.click('button[data-act="toggleTerm"][data-arg="goal"]')
+        p2.click('button[data-act="toggleTerm"][data-arg="goal,elite"]')
         for w, h in [(390, 844), (768, 1024), (1440, 900)]:
             p2.set_viewport_size({"width": w, "height": h})
             for mode in ["EDA", "ETA"]:

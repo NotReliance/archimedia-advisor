@@ -63,9 +63,10 @@ textarea::placeholder,input::placeholder{color:var(--muted);opacity:1}
 .info-btn i{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:600 14px/1 Inter,system-ui,sans-serif;font-style:normal}
 .info-btn[aria-expanded=true] i{background:var(--accent);border-color:var(--accent);color:#fff}
 .help-box{margin:6px 0 8px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:14px;line-height:1.45;text-align:left}
-.help-box strong{color:var(--text)}
+.help-box p{margin:0}.help-box p+p{margin-top:8px}.help-box strong{color:var(--text)}
 .newcomer-note{margin:6px 0 0;line-height:1.4}
-.jump-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:var(--strong);text-decoration:underline;font:inherit;font-size:14px}
+.jump-row{margin:0}
+.jump-link{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--strong);text-decoration:underline;font:inherit;font-size:14px}
 .mission-summary{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
 .mission-summary li{font-size:14px;line-height:1.35}
 .missions-edit{border-top:1px solid var(--line);margin-top:6px}
