@@ -20,6 +20,9 @@
   // Sources: an exact link (u) beats the page of the forum thread (p). Only these sites are linked, see SOURCE in update.py.
   const SITES = [[/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"], [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"], [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"], [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"]];
   const siteOf = u => (SITES.find(x => x[0].test(u)) || [])[1];
+  const parseHttps = raw => { try { const u = new URL(String(raw || "").trim()); return u.protocol === "https:" && u.hostname ? u.href : null; } catch (e) { return null; } };
+  const linkLabel = l => (l.t && l.t.trim()) || (() => { try { return new URL(l.u).hostname.replace(/^www\./, ""); } catch (e) { return "Build"; } })();
+  const itemLinks = (st, key) => ((st.links || {})[key] || []).filter(l => l && parseHttps(l.u));
   const link = (url, label) => `<a href="${esc(url)}">${esc(label)}</a>`;
   const wikiPage = (page, part) => "https://wiki.warframe.com/w/" + encodeURIComponent(page.replace(/ /g, "_")) + (part ? "#" + part : "");
   const wikiMode = (mode, part) => link(wikiPage(mode === "ETA" ? "Temporal Archimedea" : "Deep Archimedea", part), "Wiki");
@@ -43,10 +46,13 @@
   const WeekNotice = (st, h) => `<section class="card notice"><p>${h.week.sample ? "Sample week from the forum thread. Start a new week to enter your own." : "This is your week. States like “Built” are remembered for next time."}</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">${h.canUndo ? "Undo" : "New week"}</button></section>`;
 
   function EquipmentItem(st, h, slot, group, n) {
-    const i = h.engine.info.get(slot + n) || { v: [], i: 0 }, s = st.owned[slot + n], variants = i.v.filter(v => v !== n);
+    const key = slot + n, i = h.engine.info.get(key) || { v: [], i: 0 }, s = st.owned[key], variants = i.v.filter(v => v !== n);
     const extra = slot === "F" ? "" : [i.i ? "Incarnon" : "", variants.join(", ")].filter(Boolean).join(" · ");
-    const state = (c, ic, label) => `<button class="${c}" data-act="setState" data-arg="${esc(slot + n)}" data-state="${c}" aria-pressed="${s === c}" aria-label="${esc(n)}: ${label}" title="${label}"><i>${icon(ic)}</i></button>`;
-    return `<div class="item${s === "x" ? " missing" : ""}">${art(h, slot, n, icon(slot))}<div><strong>${esc(n)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div><div class="states">${state("g", "built", "Built")}${state("o", "none", "No build")}${state("x", "missing", "Don't own")}<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${icon("trash")}</button></div></div>`;
+    const state = (c, ic, label) => `<button class="${c}" data-act="setState" data-arg="${esc(key)}" data-state="${c}" aria-pressed="${s === c}" aria-label="${esc(n)}: ${label}" title="${label}"><i>${icon(ic)}</i></button>`;
+    const links = itemLinks(st, key), openKey = "link:" + group + n;
+    const savedList = !links.length ? "" : `<ul class="build-list">${links.map((l, idx) => `<li class="build-item"><a href="${esc(l.u)}">${esc(linkLabel(l))}</a><button type="button" class="del-link" data-act="removeLink" data-arg="${esc(key)}" data-index="${idx}" aria-label="Remove link ${esc(linkLabel(l))}">${icon("missing")}</button></li>`).join("")}</ul>`;
+    const addForm = `<details class="add-link" data-open="${esc(openKey)}"${h.isOpen(openKey) ? " open" : ""}><summary>Add build link</summary><form class="link-form" data-link-key="${esc(key)}" data-open-key="${esc(openKey)}" novalidate><label>Link (https://)<input type="url" name="u" placeholder="https://overframe.gg/..." autocomplete="off"></label><label>Title (optional)<input type="text" name="t" placeholder="e.g. Steel Path EDA" maxlength="120" autocomplete="off"></label><button type="submit" class="btn">Save link</button><p class="link-error" role="status"></p></form></details>`;
+    return `<div class="item${s === "x" ? " missing" : ""}">${art(h, slot, n, icon(slot))}<div><strong>${esc(n)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div><div class="states">${state("g", "built", "Built")}${state("o", "none", "No build")}${state("x", "missing", "Don't own")}<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${icon("trash")}</button></div><div class="item-links">${savedList}${addForm}</div></div>`;
   }
   const BuffSelect = (h, s) => {
     const cur = (h.week.buffs || {})[s] || "";
@@ -93,15 +99,16 @@
       return `<div class="bar${on ? " on" : ""}"><span>${esc(requirement(x))}${x.backup ? ` (${esc(x.backup)} instead)` : ""}</span><i><b style="width:${p}%"></b></i><span class="num">${p}%</span></div>`;
     }).join("")}</div><p class="muted">Relative to the best single skip.</p></section>`;
   }
-  function Sources(h, s, n) {
+  function Sources(st, h, s, n) {
     const runs = h.engine.evidence(s, n).filter(c => !c.own), posts = [...new Map(runs.filter(c => c.u && siteOf(c.u)).map(c => [c.u, c])).values()].slice(-6);
     const pages = [...new Set(runs.filter(c => !(c.u && siteOf(c.u)) && +c.p).map(c => +c.p))].sort((a, b) => a - b);
-    return `<p class="muted sources">Sources: ${[wikiItem(h, s, n), ...posts.map(c => source(c, h)), ...(pages.length ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")] : [])].join(", ")}</p>`;
+    const own = itemLinks(st, s + n).map(l => link(l.u, linkLabel(l)));
+    return `<p class="muted sources">Sources: ${[wikiItem(h, s, n), ...own, ...posts.map(c => source(c, h)), ...(pages.length ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")] : [])].join(", ")}</p>`;
   }
-  function ReasoningPanel(e, h) {
+  function ReasoningPanel(st, e, h) {
     const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter((x, i, a) => x && !x.free && x.r.length && a.indexOf(x) === i);
     if (e.own) parts.sort((a, b) => (b === e.frame) - (a === e.frame));
-    return !parts.length ? "" : `<section class="card">${parts.map((x, i) => `${i ? "<h3>" : "<h2>"}Why ${esc(x.n)}?${i ? "</h3>" : "</h2>"}<div style="margin-top:6px">${reasons(x.r)}</div>${Sources(h, x.s, x.n)}`).join("")}</section>`;
+    return !parts.length ? "" : `<section class="card">${parts.map((x, i) => `${i ? "<h3>" : "<h2>"}Why ${esc(x.n)}?${i ? "</h3>" : "</h2>"}<div style="margin-top:6px">${reasons(x.r)}</div>${Sources(st, h, x.s, x.n)}`).join("")}</section>`;
   }
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
@@ -112,7 +119,7 @@
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
   function OptionComparison(st, e, h) {
-    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(h, s, x.n)}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
+    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(st, h, s, x.n)}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
     return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}><summary><h2>Compare all options (${Object.values(e.ranking).flat().length})</h2></summary>${[..."FPSM"].filter(s => e.ranking[s]).map(s => `<h3>${SLOT[s]}</h3>` + e.ranking[s].map(x => row(s, x)).join("")).join("")}</details></section>`;
   }
   function CommunityRuns(st, e, h) {
@@ -123,7 +130,7 @@
   const FeedbackButtons = (st, h) => `<section class="card"><h2>How did it go?</h2><div class="feedback">${["g", "h", "f"].map(c => toggle("setFeedback", c, h.week.feedback === c, `<span>${OUTCOME[c]}</span>`, "btn " + c)).join("")}</div><p class="muted">${h.week.sample ? "This is the sample week, so nothing is saved." : "Saves this loadout as your own run. Own runs count twice."}</p></section>`;
   function ResultPanel(st, e, h) {
     if (e.empty) return `<section class="card hero"><h2 class="ribbon">No loadout yet</h2><p style="margin-top:16px">${e.forced && e.forced.includes("F") ? "You own none of the rolled Warframes. Add a backup Warframe." : "Enter your weekly selection and the result shows up here right away."}</p></section>`;
-    return RecommendationCard(st, e, h) + ImpactChart(st, e) + ReasoningPanel(e, h) + MissionHints(st, e, h) + OptionComparison(st, e, h) + CommunityRuns(st, e, h) + FeedbackButtons(st, h);
+    return RecommendationCard(st, e, h) + ImpactChart(st, e) + ReasoningPanel(st, e, h) + MissionHints(st, e, h) + OptionComparison(st, e, h) + CommunityRuns(st, e, h) + FeedbackButtons(st, h);
   }
   function MobileBottomBar(e, view) {
     const body = `<span class="names">${esc(e.empty ? "No loadout yet" : names(e).join(" · "))}</span><span class="num">${e.empty ? "" : e.points + "/37"}</span>`;
@@ -131,5 +138,5 @@
   }
   const OwnRuns = st => !st.ownRuns.length ? "" : `<h3>Your runs</h3><ul class="list">${st.ownRuns.map((c, i) => `<li class="item"><span>${esc(date(c.d))}, ${esc(c.m)}: ${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))} (${OUTCOME[c.e]})</span><span class="states"><button data-act="deleteRun" data-arg="${i}" aria-label="Delete run">${icon("trash")}</button></span></li>`).join("")}</ul>`;
 
-  root.UI = { esc, names, date, siteOf, SLOT, Header, TargetSelector, Suggestions, WeekNotice, Equipment, MissionPanel, RestrictionPanel, ResultPanel, MobileBottomBar, OwnRuns };
+  root.UI = { esc, names, date, siteOf, parseHttps, SLOT, Header, TargetSelector, Suggestions, WeekNotice, Equipment, MissionPanel, RestrictionPanel, ResultPanel, MobileBottomBar, OwnRuns };
 })(window);
