@@ -138,7 +138,7 @@ Result on 30 December 2026:
 
 | | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
 |---|---|---|---|---|---|
-| Warframe | 76 | 32% | 56% | 57% | 40% |
+| Warframe | 76 | 32% | 56% | 57% | 39% |
 | Weapons | 158 | 34% | 58% | 57% | 52% |
 
 What this says: the runs of other players help the most. The scores for the restrictions neither help nor hurt here,
@@ -165,7 +165,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `z` | crowd control |
 | `i` | status effect protection |
 | `u` | invulnerability or stealth |
-| `p` | takes at least half less damage through its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
+| `p` | can halve the damage it takes, or better, with its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
 
 Four more letters are never written by hand. `engine.js` adds them from the numbers in `items.js`:
 
