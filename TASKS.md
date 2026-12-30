@@ -7,7 +7,7 @@ Status: open, in progress (who, branch), review, done.
 | 1 | English app with the new design | Claude | done | Sample week, phone, tablet and desktop checked |
 | 2 | Turn on GitHub Pages (`main`, `/ (root)`) | Owner | done | Live at https://notreliance.github.io/archimedia-advisor/ |
 | 3 | Score the weekly buffs, e.g. +300% damage | Claude, then Antigravity for the input field | done | Scoring merged (`claude/slot-buffs`); input selects done in `antigravity/buff-input` (`EquipmentGroup` select per slot, saved in `week.buffs`, passed to `engine.recommend()`, clears on New week, loads old saved weeks without `buffs`, no select on Backup Warframes) |
-| 4 | Own build links per item | Antigravity | review | `antigravity/overframe-links`: manual `https://` build links with optional title per Warframe/weapon, saved under `links` (`{"FBrysko":[{"u":"https://...","t":"..."}]}`) in `localStorage`, add/delete at each item and shown next to Wiki under "Why ...?" (and "Compare all options"). Never fetches linked pages, escapes titles, loads saved data without `links`, no links in repo |
+| 4 | Own build links per item | Antigravity | review | `antigravity/overframe-links` merged (#9); follow-up in `antigravity/links-in-result`: show items under "Why ...?" when they have reasons or own links (e.g. Brysko with no runs yet), and give untitled links a readable label from host + last path segment (e.g. `overframe.gg: brysko`) |
 | 5 | Load missions and restrictions of the week automatically | Claude | open | Check whether a community API provides them |
 | 6 | Read the weekly selection from a screenshot | open | open | |
 | 7 | Sync item states between PC and phone | open | open | Needs a small database |
