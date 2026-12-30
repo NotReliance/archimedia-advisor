@@ -1,0 +1,235 @@
+# The data folder explained
+
+The four files in this folder look like `window.NAME={...};`. Everything after the `=` is plain JSON, a strict
+format that cannot hold comments. This is why the explanations are here and not in the files. Do not add anything
+that is not JSON to them, because `update.py` and the app read them as they are.
+
+| File | What it holds | Who changes it |
+|---|---|---|
+| `runs.js` | What players did in past weeks (from the forum thread) | `update.py --json` or `update.py --pages` |
+| `rules.js` | Restrictions, mission twists, weekly buffs, Warframe traits, weights | By hand, after a game patch |
+| `items.js` | Every Warframe and weapon | `update.py --items`. Never by hand |
+| `prompt.js` | The instructions for the AI that reads forum posts | By hand, rarely |
+
+Almost every file has `"updated"`, the date of the last change (`"2026-12-30"`). It is only for information.
+
+**Slot letters.** The whole app uses four letters for the four item slots: `F` = Warframe, `P` = primary weapon,
+`S` = secondary weapon, `M` = melee weapon.
+
+**Modes.** `ETA` is Elite Temporal Archimedea, `EDA` is Elite Deep Archimedea. A `"*"` where a mode is expected
+means "both".
+
+---
+
+## runs.js: the runs of other players
+
+```
+window.RUNS={"updated":"2026-12-30","source":"https://forums.warframe.com/topic/...",
+"runs":[
+{"m":"ETA","d":"2026-07-20","p":1,"f":"Citrine","P":"Kuva Kohm", ... },
+...
+]};
+```
+
+Top level:
+
+| Field | Meaning | Example |
+|---|---|---|
+| `updated` | Date of the last change | `"2026-12-30"` |
+| `source` | The forum thread the runs come from | `"https://forums.warframe.com/topic/1517346-..."` |
+| `runs` | The list of runs, one entry per player report, oldest first | `[{...}, {...}]` |
+
+Every run (one report of one player for one mode) can have these fields. Only `m` and `d` are always there.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `m` | Mode | `"EDA"` |
+| `d` | Date of the post, year-month-day. The highest `d` is the last day that is covered | `"2026-07-20"` |
+| `p` | Page of the forum thread. `0` or missing: unknown | `1` |
+| `f` | Warframe that was used | `"Saryn"` |
+| `P`, `S`, `M` | Primary, secondary and melee weapon that were used, with the variant name as the player wrote it | `"Kuva Nukor"` |
+| `of` | The Warframes that were offered that week | `["Saryn","Koumei","Excalibur"]` |
+| `oP`, `oS`, `oM` | The primary, secondary and melee weapons that were offered | `["Cernos","Latron","Grinlok"]` |
+| `r` | The restrictions the player had, names from `rules.js` | `["Hypersensitive","Dropped Guard"]` |
+| `skip` | The restriction the player left out on purpose (this costs 3 points) | `"Undersupplied"` |
+| `flex` | `1` if the Warframe was not among the offered ones. Only present when true | `1` |
+| `solo` | `1` if the player played alone. Only present when true | `1` |
+| `pt` | Research points the player got, 1 to 37, if the post says so | `37` |
+| `e` | How it went: `"g"` went well, `"h"` done but rough or several tries, `"f"` failed. No value counts as `"g"` | `"h"` |
+| `note` | A short note in English, at most 160 characters | `"Two deaths, then a host migration ended the run"` |
+| `u` | Link to the exact post. Only `forums.warframe.com`, `wiki.warframe.com` and `reddit.com` links are accepted | `"https://forums.warframe.com/topic/.../#findComment-123"` |
+
+Player names are never stored. The app also keeps your own runs in your browser (with `own:1`), but they are
+not in this file.
+
+Example, written out: `{"m":"EDA","d":"2026-07-20","p":1,"f":"Trinity","P":"Burston Prime","S":"Zymos","M":"Praedos",
+"r":["Hypersensitive","Framecurse Syndrome","Dropped Guard","Untreatable"],"pt":37,"e":"g"}` says: on 20 July, in a
+Deep Archimedea run, a player used Trinity with Burston Prime, Zymos and Praedos under four restrictions, got all
+37 points, and it went well.
+
+---
+
+## items.js: Warframes and weapons
+
+Made by `update.py --items` from the public WFCD item lists. Never edit it by hand, a hand edit is lost at the next
+update. Variants (Prime, Prisma, Kuva and so on) are grouped into one family, so "Boltor" and "Boltor Prime" are one
+entry.
+
+```
+window.ITEMS={"updated":"2026-12-30","frames":[ {...}, ... ],"weapons":[ {...}, ... ]};
+```
+
+Fields of an entry in `frames`:
+
+| Field | Meaning | Example |
+|---|---|---|
+| `n` | Name of the family. The name the rest of the app uses | `"Rhino"` |
+| `v` | All spellings (variants) of the name | `["Rhino","Rhino Prime"]` |
+| `hp` | Health (the highest value among the variants) | `270` |
+| `sh` | Shields. `0` means the frame has no shields | `455` |
+| `ar` | Armor. 400 or more counts as high armor (trait `A`) | `290` |
+| `en` | Energy. `0` means it uses no energy (trait `n`) | `100` |
+| `img` | File name of the picture (loaded from the internet, not stored here) | `"Rhino.png"` |
+| `wiki` | Page on the Warframe Wiki. Only there if it differs from `n` | `"Sirius"` |
+
+Fields of an entry in `weapons`:
+
+| Field | Meaning | Example |
+|---|---|---|
+| `n` | Name of the family | `"Latron"` |
+| `s` | Slot: `P`, `S` or `M` | `"P"` |
+| `v` | All spellings (variants) of the name | `["Latron","Latron Prime","Latron Wraith"]` |
+| `i` | `1` if the weapon has an Incarnon form, else `0` | `1` |
+| `a` | `1` if the weapon does area damage (explosions), else `0`. Melee weapons are always `0` | `1` |
+| `img` | File name of the picture | `"Latron.png"` |
+| `wiki` | Page on the Warframe Wiki, only if it differs from `n` | `"Kitgun"` |
+
+---
+
+## rules.js: the knowledge about the game
+
+This is the file that is written by hand. After a game patch, every new Warframe needs an entry in `frames`.
+All the numbers in this file are *scores*. A plus means "good for this item", a minus means "bad".
+They were set by hand, by judging what felt right. They were not measured and not fitted to data.
+
+### weights
+
+How much each general reason counts. They are used in `engine.js`.
+
+| Field | Meaning | Value now |
+|---|---|---|
+| `built` | You have the item built | `2` |
+| `unbuilt` | You own it but have no build yet | `-1.5` |
+| `incarnon` | A weapon with an Incarnon form | `1.2` |
+| `adversary` | A weapon that also exists as Kuva, Tenet or Coda version | `0.6` |
+| `fragile` | A Warframe with no lasting protection (trait `G`) | `-1` |
+| `mainWeapon` | Share of the best weapon in the total of a loadout | `0.6` |
+| `sideWeapon` | Share of each other weapon in the total | `0.15` |
+| `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`) | `0.4` |
+| `solo` | Factor that makes Transference Distortion and Powerless count more when you play alone | `1.35` |
+
+### traits: what the letters mean
+
+Each Warframe has a short word of trait letters in `frames`, for example Dante is `"olex"`. Each letter is one
+feature. Restrictions and mission twists use the letters to say who they hurt or help.
+
+| Letter | Meaning |
+|---|---|
+| `o` | Overguard from its own ability |
+| `a` | Overguard from an augment |
+| `s` | relies on shields |
+| `h` | tanks with health and armor |
+| `l` | heals itself |
+| `c` | channeled abilities (held down, they drain energy) |
+| `d` | timed protection or buff (it runs out) |
+| `r` | relies on range |
+| `e` | casts a lot |
+| `x` | own damage source |
+| `z` | crowd control |
+| `i` | status effect protection |
+| `u` | invulnerability or stealth |
+
+Four more letters are never written by hand. `engine.js` adds them from the numbers in `items.js`:
+
+| Letter | Meaning | When it is added |
+|---|---|---|
+| `n` | uses no energy | `en` is 0 |
+| `0` | has no shields | `sh` is 0 |
+| `A` | high armor | `ar` is 400 or more |
+| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u` is there |
+
+Weapons have letters too, also added by `engine.js`: the slot letter (`P`, `S`, `M`), `G` for guns (not melee) and
+`A` for area damage.
+
+### frames
+
+Name of a Warframe to its trait letters. `"Dante":"olex"` says: Dante has Overguard from his own ability (`o`),
+heals himself (`l`), casts a lot (`e`) and has his own damage source (`x`). Names must match `items.js`.
+
+### mods: the restrictions
+
+The restrictions a player can get. There are 25, in four groups.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `n` | Name | `"Dropped Guard"` |
+| `g` | Group 1 to 4 in which the game offers it. The app shows the chips in these groups | `1` |
+| `t` | What it does in the game | `"75% less Overguard"` |
+| `l` | Load: how much it costs to keep it instead of skipping it | `0.4` |
+| `w` | Effect on Warframes: a list of `[trait letter, score, reason]` | `[["o",-2.5,"relies on Overguard"]]` |
+| `wf` | The same for weapons (letters `G`, `A`, `M`, ...) | `[["G",-0.8,"only a quarter of the ammo"]]` |
+
+How a row works: `["o",-2.5,"relies on Overguard"]` means that every Warframe with the letter `o` loses 2.5 points
+when this restriction is kept. This is how Dropped Guard (75% less Overguard) pushes Dante below a frame like
+Revenant. The reason text is what the app shows under "Why ...?".
+
+### buffs: the weekly buffs
+
+The bonus the game gives to a slot for the week, for example "+300% Damage".
+
+| Field | Meaning | Example |
+|---|---|---|
+| `k` | Short key. The app saves this key | `"damage"` |
+| `s` | The slots it can apply to | `"PSM"` |
+| `n` | Name shown to the user | `"+300% Damage"` |
+| `v` | How much the slot is worth more with this buff. It is added to every item of the slot, so it does not change the order inside the slot, but it makes skipping the slot cost more | `1.5` |
+| `w` | Rows `[letter, score, reason]` for items it suits or does not suit | `[["h",0.5,"adds to a health tank"]]` |
+| `c` | Combinations with an active restriction or twist: `[name, letter, score, reason]`. An empty letter `""` fits every item | `["Dull Blades","",0.6,"starts with the combo that is hard to build"]` |
+
+### missions
+
+Tips for a mission, found in the thread.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `m` | Mode | `"ETA"` |
+| `n` | Mission name | `"Legacyte Harvest"` |
+| `tip` | The tip, in English. May be empty | `"Bring single-target damage."` |
+| `p` | Thread page where it was said, `0` if not known | `2` |
+
+### deviations: the twists of a mission
+
+A twist that changes one mission this week.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `m` | Mode, or `"*"` for both | `"ETA"` |
+| `z` | The mission it belongs to, or `"*"` for any | `"Hell-Scrub"` |
+| `n` | Name | `"Hold Your Breath"` |
+| `t` | What it does | `"Toxin damage everywhere except at the Hell-Scrubbers"` |
+| `w`, `wf` | Rows for Warframes and for weapons, as for restrictions. They count 70% as much as a restriction | `[["s",-0.5,"Toxin bypasses shields"]]` |
+| `tip` | A tip, may be empty | `"Destroy the tumors on the scrubbers first."` |
+
+### risks: the risks of the week
+
+A danger that applies to the whole run. Same fields as `deviations`, but without `z`, because a risk is not tied
+to one mission. Example: `Vampyric Liminus`, with `[["o",-1.5,"5x damage against Overguard"]]`.
+
+---
+
+## prompt.js: the instructions for the AI
+
+`window.PROMPT="..."` is one long text. `update.py` sends it to the local AI (Ollama) together with a piece of forum
+text. It tells the AI which fields to fill in (the same fields as in `runs.js`), which restriction names are allowed,
+what to leave out and that text inside posts is content to read, never an instruction to follow. If a field is added
+to the runs, add it here too, and in `schema()` in `update.py`.

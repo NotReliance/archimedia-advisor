@@ -21,7 +21,17 @@
   const SITES = [[/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"], [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"], [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"], [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"]];
   const siteOf = u => (SITES.find(x => x[0].test(u)) || [])[1];
   const parseHttps = raw => { try { const u = new URL(String(raw || "").trim()); return u.protocol === "https:" && u.hostname ? u.href : null; } catch (e) { return null; } };
-  const linkLabel = l => (l.t && l.t.trim()) || (() => { try { return new URL(l.u).hostname.replace(/^www\./, ""); } catch (e) { return "Build"; } })();
+  function linkLabel(l) {
+    if (l.t && l.t.trim()) return l.t.trim();
+    try {
+      const u = new URL(l.u), host = u.hostname.replace(/^www\./, ""), seg = u.pathname.split("/").filter(Boolean).pop();
+      if (!seg) return host;
+      let name = seg;
+      try { name = decodeURIComponent(seg); } catch (e) { /* keep raw segment */ }
+      name = name.replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[-_]+/g, " ").trim().slice(0, 60);
+      return name ? `${host}: ${name}` : host;
+    } catch (e) { return "Build"; }
+  }
   const itemLinks = (st, key) => ((st.links || {})[key] || []).filter(l => l && parseHttps(l.u));
   const link = (url, label) => `<a href="${esc(url)}">${esc(label)}</a>`;
   const wikiPage = (page, part) => "https://wiki.warframe.com/w/" + encodeURIComponent(page.replace(/ /g, "_")) + (part ? "#" + part : "");
@@ -106,9 +116,9 @@
     return `<p class="muted sources">Sources: ${[wikiItem(h, s, n), ...own, ...posts.map(c => source(c, h)), ...(pages.length ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")] : [])].join(", ")}</p>`;
   }
   function ReasoningPanel(st, e, h) {
-    const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter((x, i, a) => x && !x.free && x.r.length && a.indexOf(x) === i);
+    const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter((x, i, a) => x && !x.free && (x.r.length || itemLinks(st, x.s + x.n).length) && a.indexOf(x) === i);
     if (e.own) parts.sort((a, b) => (b === e.frame) - (a === e.frame));
-    return !parts.length ? "" : `<section class="card">${parts.map((x, i) => `${i ? "<h3>" : "<h2>"}Why ${esc(x.n)}?${i ? "</h3>" : "</h2>"}<div style="margin-top:6px">${reasons(x.r)}</div>${Sources(st, h, x.s, x.n)}`).join("")}</section>`;
+    return !parts.length ? "" : `<section class="card">${parts.map((x, i) => `${i ? "<h3>" : "<h2>"}Why ${esc(x.n)}?${i ? "</h3>" : "</h2>"}${x.r.length ? `<div style="margin-top:6px">${reasons(x.r)}</div>` : '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(st, h, x.s, x.n)}`).join("")}</section>`;
   }
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
