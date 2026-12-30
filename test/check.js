@@ -34,7 +34,9 @@ assert.ok(loss("duration") < loss(undefined));
 assert.equal(R.score("P", "Latron", { buff: "combo" }).v, R.score("P", "Latron").v);
 
 // A backup Warframe does not get the buff of the rolled selection.
-e = R.recommend({ F: ["Excalibur"], X: ["Revenant"], P: ["Latron"], S: ["Lex"], M: ["War"], mods: [], goal: 34, buffs: { F: "health" } });
+// Excalibur is marked as not owned, so that the Warframe slot is skipped whatever the runs in the thread say.
+e = R.recommend({ F: ["Excalibur"], X: ["Revenant"], P: ["Latron"], S: ["Lex"], M: ["War"], mods: [], goal: 34, owned: { FExcalibur: "x" }, buffs: { F: "health" } });
+assert.equal(e.frame.n, "Revenant");
 assert.ok(e.skip.some(x => x.s === "F") && !e.frame.r.some(x => /weekly buff/.test(x.t)));
 // Backup weapons: used only when their slot is skipped, never worth less than a free choice, not when "x" or offered.
 const carry = { F: ["Excalibur"], P: ["Latron"], S: ["Lex"], M: ["Skana"], mods: [], owned: { MMagistar: "g", MSkana: "x" } };
@@ -83,6 +85,8 @@ for (const tip of read("rules.js").tips) for (const letter of (tip.f || "") + (t
 const stage = (...active) => read("rules.js").missions.filter(x => x.n === "Stage Defense" && R.tips.fits(x, active)).map(x => x.tip).join(" ");
 assert.ok(/Protective Sling/.test(stage()) && !/Protective Sling/.test(stage("Vamp Rock")) && !/Protective Sling/.test(stage("Transference Distortion")));
 assert.ok(!/Arcane Grace/.test(stage("Vamp Rock")) && /Arcane Grace/.test(stage("Vamp Rock", "Vampyric Liminus")));
+// Runs: the game offers three items per slot, so a fourth one is the own pick of the player and belongs into "flex".
+for (const run of read("runs.js").runs) assert.ok(!run.of || (run.of.length <= 3 && !(run.flex && run.of.includes(run.f))), JSON.stringify(run));
 // Texts for newcomers: every entry has a text, every term a key of its own.
 const help = read("help.js");
 for (const list of ["guide", "ready", "terms", "notes"]) assert.ok(help[list].length && help[list].every(x => x.t));

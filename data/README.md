@@ -134,16 +134,22 @@ How much each general reason counts. They are used in `engine.js`.
 
 `node test/backtest.js` asks the engine about every run in which the offered items are known, without telling it what the
 player took, and counts how often its first place is the item the player took. Run it before and after you change a score.
-Result on 30 December 2026:
+Result on 31 December 2026:
 
 | | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
 |---|---|---|---|---|---|
-| Warframe | 76 | 32% | 56% | 57% | 39% |
-| Weapons | 158 | 34% | 58% | 57% | 52% |
+| Warframe | 71 | 34% | 41% | 45% | 40% |
+| Weapons | 196 | 34% | 61% | 60% | 53% |
 
-What this says: the runs of other players help the most. The scores for the restrictions neither help nor hurt here,
-the difference is much smaller than what luck does with so few runs. They rest on what the game does, not on these
-numbers. Players also take what they own and like, so 100% is not the goal.
+What this says: for weapons the engine is clearly better than guessing, and the runs of other players help. For
+Warframes it is hardly better than guessing: with 71 choices the true value lies somewhere between 30% and 52%. The
+scores for the restrictions neither help nor hurt here, the difference is much smaller than what luck does with so few
+runs. They rest on what the game does, not on these numbers. Players also take what they own and like, so 100% is not
+the goal.
+
+The result of 30 December said 56% for Warframes. That was too good: in 14 runs the player's own pick stood among the
+offered Warframes by mistake, 9 times it was Frost, who came up nearly every week. The engine only had to repeat that
+habit. Now an own pick is marked with `flex`, and `test/check.js` finds this mistake.
 
 ### traits: what the letters mean
 
