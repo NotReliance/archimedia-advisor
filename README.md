@@ -17,8 +17,10 @@ If the forum blocks the download, copy the page text into `thread.txt` and run `
 
 With Claude or Antigravity: open the repo and ask for "update the runs". The steps are in `AGENTS.md`.
 
+Sources: a run or a mission tip can carry `u`, a link to the forum post, Reddit post, Reddit comment or wiki page it comes from. The app then links there instead of to the thread page.
+
 New Warframes and weapons after a patch:
 
     python update.py --items
 
-Fan project, not affiliated with Digital Extremes. Item data: [WFCD](https://github.com/WFCD/warframe-items).
+Fan project, not affiliated with Digital Extremes. Item data and images: [WFCD](https://github.com/WFCD/warframe-items). Game images © Digital Extremes, linked and not stored here.

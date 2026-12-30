@@ -61,7 +61,7 @@
     $("result-panel").innerHTML = UI.ResultPanel(state, result, h);
     $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
     $("own-runs").innerHTML = UI.OwnRuns(state);
-    $("method").innerHTML = `Based on ${RUNS.runs.length + state.addedRuns.length} runs from the <a href="${UI.esc(RUNS.source)}">forum thread “Your EDA/ETA Experience this week?”</a> (updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara and Frost rank high. Which Warframes fit which restrictions is derived from ability texts. The weights are set by hand, not measured, and live in data/rules.js. Damage is not calculated. Restrictions and missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. Items: WFCD data set.`;
+    $("method").innerHTML = `Based on ${RUNS.runs.length + state.addedRuns.length} runs from the <a href="${UI.esc(RUNS.source)}">forum thread “Your EDA/ETA Experience this week?”</a> (updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara and Frost rank high. Which Warframes fit which restrictions is derived from ability texts. The weights are set by hand, not measured, and live in data/rules.js. Damage is not calculated. Restrictions and missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. Items and images: <a href="https://github.com/WFCD/warframe-items">WFCD</a>. Game images © Digital Extremes. Fan project, not affiliated with Digital Extremes.`;
     $("live").textContent = result.empty ? "" : `${UI.names(result).join(", ")}, ${result.points} of 37`;
     if (back) { const el = document.querySelector(back); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
   }
@@ -128,6 +128,7 @@
       if (Array.isArray(c.r)) s.r = c.r.filter(x => RULES.mods.some(m => m.n === x));
       if (c.flex) s.flex = 1; if (c.solo) s.solo = 1; if (Number.isInteger(c.pt) && c.pt > 0 && c.pt < 38) s.pt = c.pt;
       for (const k of ["skip", "note"]) if (c[k]) s[k] = String(c[k]).slice(0, 160);
+      if (c.u && UI.siteOf(String(c.u))) s.u = String(c.u);
       if ((s.f || s.P || s.S || s.M || s.of) && !seen.has(id(s))) { state.addedRuns.push(s); seen.add(id(s)); n++; }
     }
     return `${n} new ${n === 1 ? "run" : "runs"} imported.` + (unknown.size ? ` Unknown names left out: ${[...unknown].join(", ")}` : "");
@@ -203,6 +204,7 @@
     });
   });
   document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.open; if (k) e.target.open ? open.add(k) : open.delete(k); }, true);
+  document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".art img")) e.target.remove(); }, true);
   $("quick").addEventListener("input", renderSuggestions);
   $("quick").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); actions.quickAdd(); } });
   addEventListener("hashchange", () => { render(); scrollTo(0, 0); });

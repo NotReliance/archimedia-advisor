@@ -49,6 +49,11 @@
       }
       return r;
     }
+    // The runs behind fromThread(): used, or offered next to other items.
+    const evidence = (s, n) => runs.filter(c => {
+      const used = c[s === "F" ? "f" : s], offer = c[s === "F" ? "of" : "o" + s] || [];
+      return used && family(used, s) && (family(used, s) === n || (offer.length > 1 && offer.some(o => family(o, s) === n)));
+    });
     const hits = (list, t, q, f = 1) => (list || []).filter(w => t.includes(w[0])).map(w => ({ v: w[1] * f, t: w[2], q }));
     const conditionRules = list => (list || []).map(n => [...rules.deviations, ...rules.risks].find(x => x.n === n)).filter(Boolean);
 
@@ -121,7 +126,7 @@
         return { c, r, p: p + r.length * .6 + (c.m === mode ? .5 : 0) + (c.note ? .2 : 0) };
       }).filter(Boolean).sort((x, y) => y.p - x.p || (y.c.d > x.c.d ? 1 : -1)).slice(0, max);
     }
-    return { norm, find, family, info, score, recommend, similar, counts, skipped };
+    return { norm, find, family, info, score, recommend, similar, evidence, counts, skipped };
   }
   root.Engine = Engine;
   if (typeof module !== "undefined") module.exports = Engine;
