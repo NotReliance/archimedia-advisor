@@ -129,6 +129,8 @@ How much each general reason counts. They are used in `engine.js`.
 | `sideWeapon` | Share of each other weapon in the total | `0.15` |
 | `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`) | `0.4` |
 | `solo` | Factor that makes Transference Distortion and Powerless count more when you play alone | `1.35` |
+| `closeFrame` | A second Warframe that is at most this far behind counts as nearly as good (`near` in the result) | `1.5` |
+| `closeWeapon` | The same for a second weapon | `0.3` |
 
 ### How well do the scores fit?
 
@@ -150,6 +152,18 @@ the goal.
 The result of 30 December said 56% for Warframes. That was too good: in 14 runs the player's own pick stood among the
 offered Warframes by mistake, 9 times it was Frost, who came up nearly every week. The engine only had to repeat that
 habit. Now an own pick is marked with `flex`, and `test/check.js` finds this mistake.
+
+A closer look at the choices with three offered items:
+
+| Players took | the first of the engine | the second | the third |
+|---|---|---|---|
+| Warframe | 41% | 43% | 16% |
+| Weapons | 61% | 24% | 15% |
+
+So the engine is good at telling what to leave at home, but it cannot decide between the best two Warframes. Up to a
+lead of 1.5 players took the first one 21 times and the second one 23 times. For weapons that is so up to a lead of 0.3
+(25 times and 20 times), with a larger lead the first one wins clearly (93 times and 26 times). That is where `closeFrame`
+and `closeWeapon` come from.
 
 ### traits: what the letters mean
 

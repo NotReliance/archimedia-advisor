@@ -377,7 +377,17 @@
           }))
           .sort((x, y) => x.missing - y.missing || y.v - x.v);
       }
-      return { ...best, open, forced, missed, gains, ranking };
+      // "near" names the second best item of a slot when it is almost as good as the first one, for example
+      // { F: "Valkyr" }. The scores are not exact enough to tell two such items apart: in the runs of the thread players
+      // took the second one about as often (see "How well do the scores fit?" in data/README.md). A slot that is
+      // skipped, or whose second item you do not own, is left out.
+      const near = {};
+      for (const slot of slots) {
+        const [first, second] = ranking[slot];
+        if (!second || second.missing || first.missing || best.skip.some(x => x.s === slot)) continue;
+        if (first.v - second.v <= (slot === "F" ? weights.closeFrame : weights.closeWeapon)) near[slot] = second.n;
+      }
+      return { ...best, open, forced, missed, gains, ranking, near };
     }
 
     // ---------------------------------------------------------------------------------------------------------
