@@ -16,7 +16,7 @@
 
   WHAT COMES OUT
   An object called Engine with these tools: norm, find, family, info, score, recommend, similar, evidence,
-  counts and skipped. Each one is explained where it is defined below.
+  tips, counts and skipped. Each one is explained where it is defined below.
 
   HOW THE SCORING WORKS IN ONE PICTURE
   Every item gets a number. Reasons add to it or take from it: "you have it built" adds, "its protection stops
@@ -391,8 +391,20 @@
         .slice(0, max);
     }
 
+    // ---------------------------------------------------------------------------------------------------------
+    // SECTION 7: Pick the tips that fit.
+    // Tips from players are only shown, they do not change any score. A tip can stop working under a restriction
+    // ("off") or make sense only together with others ("with"). Example: "call your on-call crew" is "off" under
+    // Gear Embargo, because that restriction blocks the crew. "mods" are the restrictions you keep.
+    // tips.fits(tip, mods) answers yes or no for one tip. tips.of(name, mods) gives the fitting tips of one
+    // restriction, and with an empty name the tips that are good every week.
+    // ---------------------------------------------------------------------------------------------------------
+    const fits = (tip, mods) =>
+      !(tip.off || []).some(name => mods.includes(name)) && (tip.with || []).every(name => mods.includes(name));
+    const tips = { fits, of: (name, mods) => (rules.tips || []).filter(tip => tip.r === name && fits(tip, mods)) };
+
     // The tools other files may use.
-    return { norm, find, family, info, score, recommend, similar, evidence, counts, skipped };
+    return { norm, find, family, info, score, recommend, similar, evidence, tips, counts, skipped };
   }
   // In the browser the tool is available as window.Engine. In Node, require("./engine.js") gives it.
   root.Engine = Engine;

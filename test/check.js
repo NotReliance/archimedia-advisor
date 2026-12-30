@@ -36,5 +36,12 @@ assert.equal(R.score("P", "Latron", { buff: "combo" }).v, R.score("P", "Latron")
 // A backup Warframe does not get the buff of the rolled selection.
 e = R.recommend({ F: ["Excalibur"], X: ["Revenant"], P: ["Latron"], S: ["Lex"], M: ["War"], mods: [], goal: 34, buffs: { F: "health" } });
 assert.ok(e.skip.some(x => x.s === "F") && !e.frame.r.some(x => /weekly buff/.test(x.t)));
+// Tips: blocked ones disappear, combined ones need all their restrictions.
+const tips = (n, mods) => R.tips.of(n, mods).map(x => x.t).join(" ");
+assert.ok(/on-call crew/.test(tips("Powerless", ["Powerless"])));
+assert.ok(!/on-call crew/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
+assert.ok(!/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
+assert.ok(/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo", "Transference Distortion"])));
+assert.ok(/Protective Sling/.test(tips("", [])) && !/Protective Sling/.test(tips("", ["Transference Distortion"])));
 require("./weekly.js"); // loading the missions of the week from the API
 console.log("ok");

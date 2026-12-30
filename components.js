@@ -19,7 +19,7 @@
   const requirement = x => x.m || (x.s === "F" ? "Rolled Warframe" : SLOT[x.s]);
   const overframe = n => "https://www.google.com/search?q=" + encodeURIComponent(`site:overframe.gg ${n} build`);
   // Sources: an exact link (u) beats the page of the forum thread (p). Only these sites are linked, see SOURCE in update.py.
-  const SITES = [[/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"], [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"], [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"], [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"]];
+  const SITES = [[/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"], [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"], [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"], [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"], [/^https:\/\/overframe\.gg\/build\/\d+\/\S*$/, "Overframe guide"], [/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/, "Video"]];
   const siteOf = u => (SITES.find(x => x[0].test(u)) || [])[1];
   const parseHttps = raw => { try { const u = new URL(String(raw || "").trim()); return u.protocol === "https:" && u.hostname ? u.href : null; } catch (e) { return null; } };
   function linkLabel(l) {
@@ -124,10 +124,17 @@
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
       const cond = [m.dev, ...m.risks].filter(Boolean).map(n => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === n)).filter(Boolean);
-      const tips = h.rules.missions.filter(x => x.m === st.mode && x.n === m.n && x.tip);
+      const tips = h.rules.missions.filter(x => x.m === st.mode && x.n === m.n && x.tip && h.engine.tips.fits(x, e.mods));
       return `<li><strong>${esc(m.n)}</strong>${cond.map(x => `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. ${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}${x.tip ? "<br>" + esc(x.tip) : ""}</p>`).join("")}${tips.map(x => `<p class="muted">${esc(x.tip)} ${source(x, h)}</p>`).join("")}</li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
+  }
+  // Tips from players for the restrictions you keep, then the ones that are good every week.
+  function PlayerTips(st, e, h) {
+    const sources = t => t.u.filter(siteOf).map(u => link(u, siteOf(u))).join(", ");
+    const row = (title, l) => l.length ? `<li><strong>${esc(title)}</strong>${l.map(t => `<p>${esc(t.t)} <span class="muted sources">${sources(t)}</span></p>`).join("")}</li>` : "";
+    const rows = e.mods.map(n => row(n, h.engine.tips.of(n, e.mods))).join("") + row("Every week", h.engine.tips.of("", e.mods));
+    return rows ? `<section class="card"><h2>Tips from players</h2><ul class="list tips">${rows}</ul></section>` : "";
   }
   function OptionComparison(st, e, h) {
     const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(st, h, s, x.n)}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
@@ -141,7 +148,7 @@
   const FeedbackButtons = (st, h) => `<section class="card"><h2>How did it go?</h2><div class="feedback">${["g", "h", "f"].map(c => toggle("setFeedback", c, h.week.feedback === c, `<span>${OUTCOME[c]}</span>`, "btn " + c)).join("")}</div><p class="muted">${h.week.sample ? "This is the sample week, so nothing is saved." : "Saves this loadout as your own run. Own runs count twice."}</p></section>`;
   function ResultPanel(st, e, h) {
     if (e.empty) return `<section class="card hero"><h2 class="ribbon">No loadout yet</h2><p style="margin-top:16px">${e.forced && e.forced.includes("F") ? "You own none of the rolled Warframes. Add a backup Warframe." : "Enter your weekly selection and the result shows up here right away."}</p></section>`;
-    return RecommendationCard(st, e, h) + ImpactChart(st, e) + ReasoningPanel(st, e, h) + MissionHints(st, e, h) + OptionComparison(st, e, h) + CommunityRuns(st, e, h) + FeedbackButtons(st, h);
+    return RecommendationCard(st, e, h) + ImpactChart(st, e) + ReasoningPanel(st, e, h) + MissionHints(st, e, h) + PlayerTips(st, e, h) + OptionComparison(st, e, h) + CommunityRuns(st, e, h) + FeedbackButtons(st, h);
   }
   function MobileBottomBar(e, view) {
     const body = `<span class="names">${esc(e.empty ? "No loadout yet" : names(e).join(" · "))}</span><span class="num">${e.empty ? "" : e.points + "/37"}</span>`;

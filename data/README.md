@@ -57,7 +57,7 @@ Every run (one report of one player for one mode) can have these fields. Only `m
 | `pt` | Research points the player got, 1 to 37, if the post says so | `37` |
 | `e` | How it went: `"g"` went well, `"h"` done but rough or several tries, `"f"` failed. No value counts as `"g"` | `"h"` |
 | `note` | A short note in English, at most 160 characters | `"Two deaths, then a host migration ended the run"` |
-| `u` | Link to the exact post. Only `forums.warframe.com`, `wiki.warframe.com` and `reddit.com` links are accepted | `"https://forums.warframe.com/topic/.../#findComment-123"` |
+| `u` | Link to the exact post. Only links to `forums.warframe.com`, `wiki.warframe.com`, `reddit.com`, builds on `overframe.gg` and videos on `www.youtube.com` are accepted | `"https://forums.warframe.com/topic/.../#findComment-123"` |
 
 Player names are never stored. The app also keeps your own runs in your browser (with `own:1`), but they are
 not in this file.
@@ -183,6 +183,19 @@ How a row works: `["o",-2.5,"relies on Overguard"]` means that every Warframe wi
 when this restriction is kept. This is how Dropped Guard (75% less Overguard) pushes Dante below a frame like
 Revenant. The reason text is what the app shows under "Why ...?".
 
+### tips: advice from players
+
+Advice that players wrote down or said in a guide or a video, in our own words. Tips are only shown. They do not
+change any score.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `r` | The restriction it helps against. Empty: good every week | `"Powerless"` |
+| `t` | The tip | `"No energy pads, so the mod Preparation helps: you start with full energy."` |
+| `u` | Where it comes from, one or more links. A wiki link means that the numbers were looked up there | `["https://wiki.warframe.com/w/Preparation"]` |
+| `off` | The tip is hidden while you keep one of these restrictions, because they block it. Only there if needed | `["Gear Embargo"]` |
+| `with` | The tip is shown only if you keep all of these restrictions too. Only there if needed | `["Gear Embargo","Transference Distortion"]` |
+
 ### buffs: the weekly buffs
 
 The bonus the game gives to a slot for the week, for example "+300% Damage".
@@ -198,7 +211,7 @@ The bonus the game gives to a slot for the week, for example "+300% Damage".
 
 ### missions
 
-Tips for a mission, found in the thread.
+Tips for a mission, most of them from the thread.
 
 | Field | Meaning | Example |
 |---|---|---|
@@ -206,6 +219,8 @@ Tips for a mission, found in the thread.
 | `n` | Mission name | `"Legacyte Harvest"` |
 | `tip` | The tip, in English. May be empty | `"Bring single-target damage."` |
 | `p` | Thread page where it was said, `0` if not known | `2` |
+| `u` | Link to the source, if it is not the thread | `"https://overframe.gg/build/..."` |
+| `off` | Hidden while you keep one of these restrictions, as for `tips` | `["Gear Embargo"]` |
 
 ### deviations: the twists of a mission
 

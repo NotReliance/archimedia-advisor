@@ -49,7 +49,9 @@ SUFFIX = re.compile(r" (Prime|Vandal|Wraith|Umbra)$")
 FRAME_CATEGORIES = {"Suits", "SpecialItems"}  # leaves out Necramechs and Helminth
 # Links the app shows as a source. components.js has the same list. Only these sites are accepted, so that no
 # other address ends up in the data by mistake.
-SOURCE = re.compile(r"https://(forums\.warframe\.com|wiki\.warframe\.com|(www\.|old\.)?reddit\.com)/[^\s\"'<>]+")
+SOURCE = re.compile(r"https://(forums\.warframe\.com|wiki\.warframe\.com|(www\.|old\.)?reddit\.com)/[^\s\"'<>]+"
+                    r"|https://overframe\.gg/build/\d+/[^\s\"'<>]*"
+                    r"|https://www\.youtube\.com/watch\?v=[\w-]{11}(&t=\d+s)?")
 
 
 # ---------- Reading and writing the data files ----------
@@ -214,6 +216,23 @@ def run_key(run):
     return tuple(run.get(k, "") for k in ("m", "d", "f", "P", "S", "M"))
 
 
+def check_tips(rules, mods):
+    """Checks the tips from players in rules.js. Returns one message per problem.
+    Every restriction a tip names must exist, and every link must lead to one of the known sites."""
+    messages = []
+    for tip in rules["tips"] + rules["missions"]:
+        text = tip.get("t") or tip.get("tip") or ""
+        links = tip.get("u") or []
+        links = [links] if isinstance(links, str) else links
+        for name in [tip.get("r"), *tip.get("off", []), *tip.get("with", [])]:
+            if name and name not in mods:
+                messages.append("tip with an unknown restriction (%s): %s" % (name, text))
+        if "t" in tip and not links:
+            messages.append("tip without a source: %s" % text)
+        messages += ["tip with an unknown source (%s): %s" % (u, text) for u in links if not SOURCE.fullmatch(u)]
+    return messages
+
+
 def add_runs(candidates):
     """Checks each candidate run and adds the good new ones to data/runs.js (sorted by date).
     Duplicates are skipped. Problems are printed. The file is only rewritten if something was added."""
@@ -316,14 +335,17 @@ def main():
     rules = read_js("rules.js")
     mods = {x["n"] for x in rules["mods"]}
     if args.check:
-        # The check: every Warframe needs trait letters in rules.js, and every stored run must pass check_run
-        # without a message. Any problem is printed and makes the exit code fail.
+        # The check: every Warframe needs trait letters in rules.js, every tip needs known names and links, and
+        # every stored run must pass check_run without a message. Any problem is printed and makes the exit code fail.
         items, errors = read_js("items.js"), 0
         index = name_index(items)
         for frame in items["frames"]:
             if frame["n"] not in rules["frames"]:
                 print("no traits in rules.js:", frame["n"])
                 errors += 1
+        for text in check_tips(rules, mods):
+            print(text)
+            errors += 1
         for run in read_js("runs.js")["runs"]:
             for text in check_run(run, index, mods)[1]:
                 print(run["d"], text)
