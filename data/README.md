@@ -140,7 +140,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `s` | relies on shields |
 | `h` | tanks with health and armor |
 | `l` | heals itself |
-| `c` | channeled abilities (held down, they drain energy) |
+| `c` | channeled abilities (they stay switched on and drain energy until they are switched off) |
 | `d` | timed protection or buff (it runs out) |
 | `r` | relies on range |
 | `e` | casts a lot |
@@ -222,8 +222,8 @@ A twist that changes one mission this week.
 
 ### risks: the risks of the week
 
-A danger that applies to the whole run. Same fields as `deviations`, but without `z`, because a risk is not tied
-to one mission. Example: `Vampyric Liminus`, with `[["o",-1.5,"5x damage against Overguard"]]`.
+A danger that comes on top of a mission. Each of the three missions has two. Same fields as `deviations`, but without
+`z`, because any mission can get any risk of its mode. Example: `Vampyric Liminus`, with `[["o",-1.5,"5x damage against Overguard"]]`.
 
 ---
 
