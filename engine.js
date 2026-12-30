@@ -408,13 +408,12 @@
     // ---------------------------------------------------------------------------------------------------------
     // SECTION 7: Pick the tips that fit.
     // Tips from players are only shown, they do not change any score. A tip can stop working under a restriction
-    // ("off") or make sense only together with others ("with"). Example: "call your on-call crew" is "off" under
-    // Gear Embargo, because that restriction blocks the crew. "mods" are the restrictions you keep.
+    // ("off"). Example: "call your on-call crew" is "off" under Gear Embargo, because that restriction blocks the
+    // crew. "mods" are the restrictions you keep.
     // tips.fits(tip, mods) answers yes or no for one tip. tips.of(name, mods) gives the fitting tips of one
     // restriction, and with an empty name the tips that are good every week.
     // ---------------------------------------------------------------------------------------------------------
-    const fits = (tip, mods) =>
-      !(tip.off || []).some(name => mods.includes(name)) && (tip.with || []).every(name => mods.includes(name));
+    const fits = (tip, mods) => !(tip.off || []).some(name => mods.includes(name));
     const tips = { fits, of: (name, mods) => (rules.tips || []).filter(tip => tip.r === name && fits(tip, mods)) };
 
     // The tools other files may use.

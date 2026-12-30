@@ -46,12 +46,10 @@ assert.equal(R.recommend({ ...carry, goal: 37, owned: {}, spare: { M: ["Magistar
 assert.equal(R.recommend({ ...carry, goal: 34, owned: {}, spare: { M: ["Magistar"] } }).gains.find(x => x.s === "M").backup, "Magistar");
 assert.ok(!R.recommend({ ...carry, M: ["Magistar"], owned: {}, goal: 34, spare: { M: ["Magistar"] } }).weapons.M.spare);
 
-// Tips: blocked ones disappear, combined ones need all their restrictions.
+// Tips: blocked ones disappear.
 const tips = (n, mods) => R.tips.of(n, mods).map(x => x.t).join(" ");
 assert.ok(/on-call crew/.test(tips("Powerless", ["Powerless"])));
 assert.ok(!/on-call crew/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
-assert.ok(!/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
-assert.ok(/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo", "Transference Distortion"])));
 assert.ok(/Protective Sling/.test(tips("", [])) && !/Protective Sling/.test(tips("", ["Transference Distortion"])));
 require("./weekly.js"); // loading the missions of the week from the API
 console.log("ok");
