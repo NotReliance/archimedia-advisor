@@ -65,6 +65,7 @@ textarea::placeholder{color:var(--muted);opacity:1}
 .art{display:grid;place-items:center;position:relative}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.art:has(img) svg{display:none}
 .item .art{width:44px;height:44px;color:var(--muted)}.item.missing .art{opacity:.45}
 .item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+li.item{grid-template-columns:minmax(0,1fr) auto}
 .item strong{font-weight:600;line-height:1.25;display:block}.item .muted{display:block;line-height:1.3}
 .item.missing strong{color:var(--muted);text-decoration:line-through}
 .states{display:flex}
