@@ -566,7 +566,7 @@
     setGoal: d => update(() => { state.goal = +d.arg; }),
     // Toggle between Squad (0) and Solo (1).
     setSolo: d => update(() => { state.solo = +d.arg; }),
-    // Open or close the newcomer "How it works" guide; when opening on mobile, jump back to the Input tab.
+    // Open or close the newcomer "Getting started" guide; when opening on mobile, jump back to the Input tab.
     toggleGuide: () => {
       const opening = state.guideClosed;
       if (opening && view() === "result") location.hash = "#input";
@@ -576,7 +576,7 @@
         scrollTo(0, 0);
       }
     },
-    // Dismiss the newcomer guide ("Got it").
+    // Dismiss the newcomer guide ("Close").
     closeGuide: () => update(() => { state.guideClosed = true; }),
     // Open or close one of the inline "?" help explanations without saving to localStorage.
     toggleTerm: d => {
@@ -585,7 +585,7 @@
       else open.add(key);
       render();
     },
-    // Smoothly scroll to the Backup Warframes section (used by the helper link in the goal panel).
+    // Smoothly scroll to the Backup Warframes section (used by the helper link in the Equipment section).
     jumpBackup: () => {
       const el = $("backup-frames");
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });

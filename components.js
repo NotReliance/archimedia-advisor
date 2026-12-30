@@ -1,80 +1,287 @@
-// Pure components: (state, result, helpers) -> HTML. No component touches the DOM or another component.
+/*
+  WHAT THIS FILE IS FOR
+  This file builds every piece of HTML that you see on the screen: the header, the newcomer guide, the
+  equipment cards, the mission and restriction panels, the recommended loadout card, the skip chart, the
+  reasons ("Why ...?"), similar player runs, and the mobile bottom bar.
+  Every function here is "pure": it only takes data in and returns an HTML string out. It never touches
+  the page directly and never changes your saved state.
+
+  WHEN IT RUNS
+  In the browser, whenever app.js calls render() after you load the page or click something.
+
+  WHAT GOES IN
+  - st (state): everything you have entered and saved (mode, theme, goal, owned items, backup items, links)
+  - e (result): the recommendation calculated by engine.recommend()
+  - h (helpers): lookups bundled by app.js (engine, rules, help texts, current week, open panels)
+
+  WHAT COMES OUT
+  An object called window.UI containing all screen-builder functions plus small formatting helpers (esc,
+  names, date, siteOf, parseHttps, SLOT) that app.js also uses.
+*/
 (function (root) {
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 1: Safety, icons, labels and formatting helpers.
+  // Small tools shared by the screen builders below: escaping text so item names or notes can never break
+  // the HTML, drawing crisp SVG icons, formatting scores/dates, and checking allowed source links.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Escapes special HTML characters (&, <, >, ", ') so text from notes, links or titles is always shown as
+  // plain text and can never turn into unintended HTML tags.
+  const esc = text => String(text ?? "").replace(
+    /[&<>"']/g,
+    ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])
+  );
+
+  // Simple line drawings (SVG paths on a 24x24 grid) for small icons: checkmark, dash, X, trash bin,
+  // sun/moon theme icons, squad/solo icons, skip sign, arrows, and the four slot icons (F, P, S, M).
   const PATH = {
-    built: "M5 12.5l4.5 4.5L19 7", none: "M8 12h8", missing: "M7 7l10 10M17 7L7 17", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
-    sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5", moon: "M20 14A8.500 8.500 0 0110 4a8.500 8.500 0 1010 10z",
-    squad: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-4 2.500-6 6-6s6 2 6 6M16 5.500a3 3 0 010 5M17.500 14.500c2.300.7 3.500 2.500 3.500 5.500", solo: "M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c0-4 3-6 7-6s7 2 7 6",
-    skip: "M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12", next: "M9 5l7 7-7 7", back: "M15 5l-7 7 7 7",
-    F: "M12 2l8 4v6c0 5-3.500 8-8 10-4.500-2-8-5-8-10V6zM8 11l4 2 4-2M12 13v5", P: "M2 13h13l1-2h6v3h-5l-1 2h-5l-1 4H7l1-4H4l-2 2z", S: "M3 7h18v5h-9l-1 2H9l-1 6H4l1-8H3z", M: "M4 20L15 7l6-4-3 7L6 21zM5 15l5 5"
+    built: "M5 12.5l4.5 4.5L19 7",
+    none: "M8 12h8",
+    missing: "M7 7l10 10M17 7L7 17",
+    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+    sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2"
+      + "M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5",
+    moon: "M20 14A8.500 8.500 0 0110 4a8.500 8.500 0 1010 10z",
+    squad: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-4 2.500-6 6-6s6 2 6 6"
+      + "M16 5.500a3 3 0 010 5M17.500 14.500c2.300.7 3.500 2.500 3.500 5.500",
+    solo: "M12 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM5 20c0-4 3-6 7-6s7 2 7 6",
+    skip: "M12 3a9 9 0 100 18 9 9 0 000-18zM6 6l12 12",
+    next: "M9 5l7 7-7 7",
+    back: "M15 5l-7 7 7 7",
+    F: "M12 2l8 4v6c0 5-3.500 8-8 10-4.500-2-8-5-8-10V6zM8 11l4 2 4-2M12 13v5",
+    P: "M2 13h13l1-2h6v3h-5l-1 2h-5l-1 4H7l1-4H4l-2 2z",
+    S: "M3 7h18v5h-9l-1 2H9l-1 6H4l1-8H3z",
+    M: "M4 20L15 7l6-4-3 7L6 21zM5 15l5 5"
   };
-  const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATH[n]}"/></svg>`;
-  const ART = { P: "M2 17h24l3-4h17v4H33l-3 4H21l-2 8h-7l2-8H8l-4 5H2zM24 13v-3h8v3", S: "M5 9h38v10H26l-2 4h-6l-3 11H7l3-15H5zM37 9V6", M: "M5 32L29 9l14-6-6 14L13 36zM9 25l9 9M29 9l8 8" };
+
+  // Wraps one path from PATH into a decorative <svg> icon (aria-hidden so screen readers skip it).
+  const icon = name => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATH[name]}"/></svg>`;
+
+  // Larger weapon silhouettes (48x38 grid) shown on the Result card when no game picture is available.
+  const ART = {
+    P: "M2 17h24l3-4h17v4H33l-3 4H21l-2 8h-7l2-8H8l-4 5H2zM24 13v-3h8v3",
+    S: "M5 9h38v10H26l-2 4h-6l-3 11H7l3-15H5zM37 9V6",
+    M: "M5 32L29 9l14-6-6 14L13 36zM9 25l9 9M29 9l8 8"
+  };
+
+  // Human-readable names for the four slot letters, the four point goals, and the three run outcomes.
   const SLOT = { F: "Warframe", P: "Primary", S: "Secondary", M: "Melee" };
-  const REWARD = { 37: "everything", 34: "Legendary reward", 31: "second Rare reward", 28: "first Elite reward" };
+  const REWARD = {
+    37: "everything",
+    34: "Legendary reward",
+    31: "second Rare reward",
+    28: "first Elite reward"
+  };
   const OUTCOME = { g: "Went well", h: "Rough", f: "Failed" };
-  const signed = v => (v >= .05 ? "+" : v <= -.05 ? "−" : "") + Math.abs(v).toFixed(1);
-  const date = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const shortDate = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(" ", "\u00a0");
-  const requirement = x => x.m || "Rolled " + (x.s === "F" ? "Warframe" : SLOT[x.s].toLowerCase());
-  const overframe = n => "https://www.google.com/search?q=" + encodeURIComponent(`site:overframe.gg ${n} build`);
-  // Sources: an exact link (u) beats the page of the forum thread (p). Only these sites are linked, see SOURCE in update.py.
-  const SITES = [[/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"], [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"], [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"], [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"], [/^https:\/\/overframe\.gg\/build\/\d+\/\S*$/, "Overframe guide"], [/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/, "Video"]];
-  const siteOf = u => (SITES.find(x => x[0].test(u)) || [])[1];
-  const parseHttps = raw => { try { const u = new URL(String(raw || "").trim()); return u.protocol === "https:" && u.hostname ? u.href : null; } catch (e) { return null; } };
-  function linkLabel(l) {
-    if (l.t && l.t.trim()) return l.t.trim();
+
+  // Formats a score with a leading + or true minus sign (e.g. "+1.5", "−2.5", "0.0").
+  const signed = value => (value >= 0.05 ? "+" : value <= -0.05 ? "−" : "") + Math.abs(value).toFixed(1);
+
+  // Formats "2026-12-30" as "30 Dec 2026" (using noon so timezone offsets never shift the day).
+  const date = iso => new Date(iso + "T12:00").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+
+  // Shorter date ("30 Dec" with a non-breaking space) used for compact forum-run source links.
+  const shortDate = iso => new Date(iso + "T12:00")
+    .toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+    .replace(" ", "\u00a0");
+
+  // Turns a skipped requirement ({ m: "Dropped Guard" } or { s: "M" }) into a plain label ("Rolled melee").
+  const requirement = req => req.m || "Rolled " + (req.s === "F" ? "Warframe" : SLOT[req.s].toLowerCase());
+
+  // Builds a Google search link for Overframe builds of one item (we never scrape Overframe directly).
+  const overframe = name => "https://www.google.com/search?q="
+    + encodeURIComponent(`site:overframe.gg ${name} build`);
+
+  // Allowed external websites for source links in runs and tips, paired with the label shown to the user.
+  // An exact post link (u) beats the thread page number (p). Only these sites are accepted (see update.py).
+  const SITES = [
+    [/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"],
+    [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"],
+    [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"],
+    [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"],
+    [/^https:\/\/overframe\.gg\/build\/\d+\/\S*$/, "Overframe guide"],
+    [/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/, "Video"]
+  ];
+
+  // Returns the site label ("Forum post", "Wiki", ...) if a URL matches SITES, or undefined otherwise.
+  const siteOf = url => (SITES.find(entry => entry[0].test(url)) || [])[1];
+
+  // Checks that a user-entered build link is a valid https:// URL, returning the normalized URL or null.
+  const parseHttps = raw => {
     try {
-      const u = new URL(l.u), host = u.hostname.replace(/^www\./, ""), seg = u.pathname.split("/").filter(Boolean).pop();
+      const parsed = new URL(String(raw || "").trim());
+      return parsed.protocol === "https:" && parsed.hostname ? parsed.href : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // Picks a readable label for a user-saved build link: uses the optional title if given, otherwise builds
+  // a short label from the website host and the last part of the address (e.g. "overframe.gg: brysko").
+  function linkLabel(entry) {
+    if (entry.t && entry.t.trim()) return entry.t.trim();
+    try {
+      const parsed = new URL(entry.u);
+      const host = parsed.hostname.replace(/^www\./, "");
+      const seg = parsed.pathname.split("/").filter(Boolean).pop();
       if (!seg) return host;
       let name = seg;
       try { name = decodeURIComponent(seg); } catch (e) { /* keep raw segment */ }
       name = name.replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[-_]+/g, " ").trim().slice(0, 60);
       return name ? `${host}: ${name}` : host;
-    } catch (e) { return "Build"; }
+    } catch (e) {
+      return "Build";
+    }
   }
-  const itemLinks = (st, key) => ((st.links || {})[key] || []).filter(l => l && parseHttps(l.u));
+
+  // Returns all valid https:// build links saved by the user for one item key (like "FSaryn").
+  const itemLinks = (st, key) => ((st.links || {})[key] || []).filter(entry => entry && parseHttps(entry.u));
+
+  // Builds a safe HTML <a> link.
   const link = (url, label) => `<a href="${esc(url)}">${esc(label)}</a>`;
-  const wikiPage = (page, part) => "https://wiki.warframe.com/w/" + encodeURIComponent(page.replace(/ /g, "_")) + (part ? "#" + part : "");
-  const wikiMode = (mode, part) => link(wikiPage(mode === "ETA" ? "Temporal Archimedea" : "Deep Archimedea", part), "Wiki");
-  const wikiItem = (h, s, n) => link(wikiPage((h.engine.info.get(s + n) || {}).wiki || n), "Wiki");
-  const source = (x, h, label) => x.u && siteOf(x.u) ? link(x.u, siteOf(x.u)) : +x.p ? link(`${h.source}page/${+x.p}/`, label || `Thread,\u00a0page\u00a0${+x.p}`) : "";
-  // Game images come from the WFCD image server. app.js removes an image that fails to load, then the drawing shows.
-  const art = (h, s, n, fallback) => { const i = n && h.engine.info.get(s + n); return `<span class="art">${fallback}${i && i.img ? `<img src="https://cdn.warframestat.us/img/${encodeURIComponent(i.img)}" alt="" decoding="sync">` : ""}</span>`; };
-  const toggle = (act, arg, on, label, cls = "") => `<button data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${Boolean(on)}"${cls ? ` class="${cls}"` : ""}>${label}</button>`;
-  const reasons = r => r.map(x => `<div class="reason"><span class="num ${x.v > 0 ? "plus" : "minus"}">${signed(x.v)}</span><span>${x.q ? esc(x.q) + ": " : ""}${esc(x.t)}</span></div>`).join("");
-  const names = e => [e.frame && e.frame.n, ...[..."PSM"].map(s => e.weapons[s] && e.weapons[s].n)].filter(Boolean);
-  const term = (h, k) => ((h && h.help && h.help.terms) || []).find(t => t.k === k);
-  const note = (h, k) => (((h && h.help && h.help.notes) || []).find(x => x.k === k) || {}).t || "";
-  const helpLinks = u => {
-    const l = (u || []).filter(siteOf);
-    if (!l.length) return "";
-    return " " + l.map(x => link(x, l.length > 1 ? (/Temporal/.test(x) ? "ETA Wiki" : /Deep/.test(x) ? "EDA Wiki" : "Wiki") : "Wiki")).join(", ");
+
+  // Builds a Warframe Wiki URL, replacing spaces with underscores and optionally jumping to a section (#part).
+  const wikiPage = (page, part) => "https://wiki.warframe.com/w/"
+    + encodeURIComponent(page.replace(/ /g, "_"))
+    + (part ? "#" + part : "");
+
+  // Links to a section of the Deep or Temporal Archimedea wiki page (for example Personal_Modifiers).
+  const wikiMode = (mode, part) => link(
+    wikiPage(mode === "ETA" ? "Temporal Archimedea" : "Deep Archimedea", part),
+    "Wiki"
+  );
+
+  // Links to an item's Warframe Wiki page (using its custom "wiki" field if it differs from its family name).
+  const wikiItem = (h, slot, name) => link(
+    wikiPage((h.engine.info.get(slot + name) || {}).wiki || name),
+    "Wiki"
+  );
+
+  // Builds the source link for a run or mission tip: prefers an exact allowed URL (u), else the thread page (p).
+  const source = (item, h, label) => (
+    item.u && siteOf(item.u)
+      ? link(item.u, siteOf(item.u))
+      : +item.p
+        ? link(`${h.source}page/${+item.p}/`, label || `Thread,\u00a0page\u00a0${+item.p}`)
+        : ""
+  );
+
+  // Draws an item's picture from the WFCD image server, layered on top of a fallback SVG icon.
+  // If the image fails to load offline, app.js removes the <img> so the fallback drawing shows automatically.
+  const art = (h, slot, name, fallback) => {
+    const info = name && h.engine.info.get(slot + name);
+    const img = info && info.img
+      ? `<img src="https://cdn.warframestat.us/img/${encodeURIComponent(info.img)}" alt="" decoding="sync">`
+      : "";
+    return `<span class="art">${fallback}${img}</span>`;
   };
+
+  // Builds a pressable toggle button wired to app.js via data-act and data-arg.
+  const toggle = (act, arg, on, label, cls = "") => (
+    `<button data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${Boolean(on)}"`
+    + `${cls ? ` class="${cls}"` : ""}>${label}</button>`
+  );
+
+  // Renders a list of score reasons from engine.score(), each showing its signed number and explanation.
+  const reasons = list => list.map(item => (
+    `<div class="reason"><span class="num ${item.v > 0 ? "plus" : "minus"}">${signed(item.v)}</span>`
+    + `<span>${item.q ? esc(item.q) + ": " : ""}${esc(item.t)}</span></div>`
+  )).join("");
+
+  // Extracts the chosen item names (Warframe + weapons) from a recommendation for the bottom bar and live text.
+  const names = e => [e.frame && e.frame.n, ...[..."PSM"].map(s => e.weapons[s] && e.weapons[s].n)]
+    .filter(Boolean);
+
+  // Looks up one glossary term or newcomer note from data/help.js by its short key (like "goal" or "backup").
+  const term = (h, key) => ((h && h.help && h.help.terms) || []).find(t => t.k === key);
+  const note = (h, key) => (((h && h.help && h.help.notes) || []).find(x => x.k === key) || {}).t || "";
+
+  // Renders the Wiki links at the end of a newcomer help paragraph, labeling them "ETA Wiki" / "EDA Wiki"
+  // when a term links to both modes.
+  const helpLinks = urls => {
+    const valid = (urls || []).filter(siteOf);
+    if (!valid.length) return "";
+    return " " + valid.map(url => link(
+      url,
+      valid.length > 1
+        ? (/Temporal/.test(url) ? "ETA Wiki" : /Deep/.test(url) ? "EDA Wiki" : "Wiki")
+        : "Wiki"
+    )).join(", ");
+  };
+
+  // Renders a small circular "?" button next to a heading that opens/closes one or more inline help terms.
   const termBtn = (h, ...keys) => {
-    const ts = keys.map(k => term(h, k)).filter(Boolean);
-    if (!ts.length) return "";
-    const arg = ts.map(t => t.k).join(",");
-    return `<button type="button" class="info-btn" data-act="toggleTerm" data-arg="${esc(arg)}" aria-expanded="${h.isOpen("term:" + arg)}" aria-label="Explain ${esc(ts.map(t => t.n).join(" and "))}"><i>?</i></button>`;
+    const list = keys.map(k => term(h, k)).filter(Boolean);
+    if (!list.length) return "";
+    const arg = list.map(t => t.k).join(",");
+    return `<button type="button" class="info-btn" data-act="toggleTerm" data-arg="${esc(arg)}" `
+      + `aria-expanded="${h.isOpen("term:" + arg)}" `
+      + `aria-label="Explain ${esc(list.map(t => t.n).join(" and "))}"><i>?</i></button>`;
   };
+
+  // Renders the inline explanation box below a heading when its "?" button has been toggled open.
   const termBox = (h, ...keys) => {
-    const ts = keys.map(k => term(h, k)).filter(Boolean);
-    if (!ts.length || !h.isOpen("term:" + ts.map(t => t.k).join(","))) return "";
-    return `<div class="help-box" role="note">${ts.map(t => `<p><strong>${esc(t.n)}:</strong> ${esc(t.t)}${helpLinks(t.u)}</p>`).join("")}</div>`;
+    const list = keys.map(k => term(h, k)).filter(Boolean);
+    if (!list.length || !h.isOpen("term:" + list.map(t => t.k).join(","))) return "";
+    return `<div class="help-box" role="note">`
+      + list.map(t => `<p><strong>${esc(t.n)}:</strong> ${esc(t.t)}${helpLinks(t.u)}</p>`).join("")
+      + `</div>`;
   };
 
-  // ---------- Header ----------
-  const ModeSwitcher = st => `<div class="switch mode" role="group" aria-label="Mode">${["EDA", "ETA"].map(m => toggle("setMode", m, st.mode === m, m)).join("")}</div>`;
-  const HelpButton = st => `<button type="button" class="help-toggle" data-act="toggleGuide" aria-pressed="${!st.guideClosed}" aria-label="Guide and help">?</button>`;
-  const ThemeSwitcher = st => `<div class="switch icons" role="group" aria-label="Theme">${[["light", "sun"], ["dark", "moon"]].map(([t, i]) => toggle("setTheme", t, st.theme === t, icon(i) + `<span class="sr">${t} theme</span>`)).join("")}</div>`;
-  const Header = st => `<svg class="ico logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM8 17l4-10 4 10M9.500 13.500h5"/></svg><h1>Archimedea Advisor</h1>${ModeSwitcher(st)}<div class="header-actions">${HelpButton(st)}${ThemeSwitcher(st)}</div>`;
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 2: Header (app logo, EDA/ETA mode switch, "?" guide toggle and dark/light theme switch).
+  // ---------------------------------------------------------------------------------------------------------
 
-  // ---------- Guide ----------
+  // Segmented switch to pick between EDA (Deep Archimedea) and ETA (Temporal Archimedea).
+  const ModeSwitcher = st => (
+    `<div class="switch mode" role="group" aria-label="Mode">`
+    + ["EDA", "ETA"].map(mode => toggle("setMode", mode, st.mode === mode, mode)).join("")
+    + `</div>`
+  );
+
+  // "?" button in the top bar that opens or closes the newcomer "Getting started" guide.
+  const HelpButton = st => (
+    `<button type="button" class="help-toggle" data-act="toggleGuide" `
+    + `aria-pressed="${!st.guideClosed}" aria-label="Guide and help">?</button>`
+  );
+
+  // Sun/moon switch for light and dark theme (on narrow phones, styles.css hides the active one to save space).
+  const ThemeSwitcher = st => (
+    `<div class="switch icons" role="group" aria-label="Theme">`
+    + [["light", "sun"], ["dark", "moon"]]
+      .map(([theme, ico]) => toggle("setTheme", theme, st.theme === theme, icon(ico) + `<span class="sr">${theme} theme</span>`))
+      .join("")
+    + `</div>`
+  );
+
+  // Complete top bar with geometric logo, title, mode switch, guide button and theme switch.
+  const Header = st => (
+    `<svg class="ico logo" viewBox="0 0 24 24" aria-hidden="true">`
+    + `<path d="M12 2l9 5v10l-9 5-9-5V7zM8 17l4-10 4 10M9.500 13.500h5"/></svg>`
+    + `<h1>Archimedea Advisor</h1>${ModeSwitcher(st)}`
+    + `<div class="header-actions">${HelpButton(st)}${ThemeSwitcher(st)}</div>`
+  );
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 3: Newcomer guide ("Getting started", unlock checklist, and full glossary of game terms).
+  // Shown automatically on a first visit and reopenable anytime from the "?" button in the header.
+  // ---------------------------------------------------------------------------------------------------------
   function GuidePanel(st, h) {
     if (st.guideClosed || !h.help) return "";
-    const steps = (h.help.guide || []).map((g, i) => `<li><span class="step-num num">${i + 1}</span><div><strong>${esc(g.h)}</strong><p>${esc(g.t)}</p></div></li>`).join("");
-    const ready = (h.help.ready || []).map(x => `<li><strong>${esc(x.h)}</strong><p>${esc(x.t)}${helpLinks(x.u)}</p></li>`).join("");
-    const terms = (h.help.terms || []).map(x => `<li><strong>${esc(x.n)}</strong><p>${esc(x.t)}${helpLinks(x.u)}</p></li>`).join("");
+    const steps = (h.help.guide || []).map((step, index) => (
+      `<li><span class="step-num num">${index + 1}</span>`
+      + `<div><strong>${esc(step.h)}</strong><p>${esc(step.t)}</p></div></li>`
+    )).join("");
+    const ready = (h.help.ready || []).map(item => (
+      `<li><strong>${esc(item.h)}</strong><p>${esc(item.t)}${helpLinks(item.u)}</p></li>`
+    )).join("");
+    const terms = (h.help.terms || []).map(item => (
+      `<li><strong>${esc(item.n)}</strong><p>${esc(item.t)}${helpLinks(item.u)}</p></li>`
+    )).join("");
     return `<section class="card guide" aria-label="Getting started">
       <div class="head"><h2>Getting started</h2><button type="button" class="btn" data-act="closeGuide">Close</button></div>
       <ol class="steps">${steps}</ol>
@@ -83,122 +290,450 @@
     </section>`;
   }
 
-  // ---------- Input ----------
-  const TargetSelector = (st, h) => `<section class="card goal"><div class="line"><span class="title-with-help"><span>Points goal: <b>${REWARD[st.goal]}</b></span>${termBtn(h, "goal", "elite")}</span><div class="switch points" role="group" aria-label="Points goal">${[37, 34, 31, 28].map(g => toggle("setGoal", g, st.goal === g, g)).join("")}</div>
-    <div class="switch squad" role="group" aria-label="Squad or solo">${toggle("setSolo", 0, !st.solo, icon("squad") + "Squad")}${toggle("setSolo", 1, st.solo, icon("solo") + "Solo")}</div></div>${termBox(h, "goal", "elite")}</section>`;
-  const Suggestions = list => !list.length ? "" : `<p class="muted">Tap to add</p><div class="chips">${list.map(x => `<button class="chip" data-act="addTerm" data-arg="${esc(x.k)}" data-name="${esc(x.n)}">${esc(x.n)}<span class="muted">${esc(x.label)}</span></button>`).join("")}</div>`;
-  const WeekNotice = (st, h) => `<section class="card notice"><p>${h.week.sample ? "Sample week from the forum thread. Start a new week to enter your own." : "This is your week. States like “Built” are remembered for next time."}</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">${h.canUndo ? "Undo" : "New week"}</button></section>`;
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 4: Input cards (goal & solo selector, quick-entry suggestions, week notice, equipment,
+  // backup items, missions and restrictions).
+  // ---------------------------------------------------------------------------------------------------------
 
-  function EquipmentItem(st, h, slot, group, n) {
-    const key = slot + n, i = h.engine.info.get(key) || { v: [], i: 0 }, s = st.owned[key], variants = i.v.filter(v => v !== n);
-    const extra = slot === "F" ? "" : [i.i ? "Incarnon" : "", variants.join(", ")].filter(Boolean).join(" · ");
-    const state = (c, ic, label) => `<button class="${c}" data-act="setState" data-arg="${esc(key)}" data-state="${c}" aria-pressed="${s === c}" aria-label="${esc(n)}: ${label}" title="${label}"><i>${icon(ic)}</i></button>`;
-    const links = itemLinks(st, key), openKey = "link:" + group + n;
-    const savedList = !links.length ? "" : `<ul class="build-list">${links.map((l, idx) => `<li class="build-item"><a href="${esc(l.u)}">${esc(linkLabel(l))}</a><button type="button" class="del-link" data-act="removeLink" data-arg="${esc(key)}" data-index="${idx}" aria-label="Remove link ${esc(linkLabel(l))}">${icon("missing")}</button></li>`).join("")}</ul>`;
-    const addForm = `<details class="add-link" data-open="${esc(openKey)}"${h.isOpen(openKey) ? " open" : ""}><summary>Add build link</summary><form class="link-form" data-link-key="${esc(key)}" data-open-key="${esc(openKey)}" novalidate><label>Link (https://)<input type="url" name="u" placeholder="https://overframe.gg/..." autocomplete="off"></label><label>Title (optional)<input type="text" name="t" placeholder="e.g. Steel Path EDA" maxlength="120" autocomplete="off"></label><button type="submit" class="btn">Save link</button><p class="link-error" role="status"></p></form></details>`;
-    return `<div class="item${s === "x" ? " missing" : ""}">${art(h, slot, n, icon(slot))}<div><strong>${esc(n)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div><div class="states">${state("g", "built", "Built")}${state("o", "none", "No build")}${state("x", "missing", "Don't own")}<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(n)}" aria-label="Remove ${esc(n)}">${icon("trash")}</button></div><div class="item-links">${savedList}${addForm}</div></div>`;
+  // Points goal picker (37 / 34 / 31 / 28) and Squad/Solo toggle, with inline "?" help for goal and Elite.
+  const TargetSelector = (st, h) => (
+    `<section class="card goal"><div class="line">`
+    + `<span class="title-with-help"><span>Points goal: <b>${REWARD[st.goal]}</b></span>${termBtn(h, "goal", "elite")}</span>`
+    + `<div class="switch points" role="group" aria-label="Points goal">`
+    + [37, 34, 31, 28].map(goal => toggle("setGoal", goal, st.goal === goal, goal)).join("")
+    + `</div>\n    <div class="switch squad" role="group" aria-label="Squad or solo">`
+    + toggle("setSolo", 0, !st.solo, icon("squad") + "Squad")
+    + toggle("setSolo", 1, st.solo, icon("solo") + "Solo")
+    + `</div></div>${termBox(h, "goal", "elite")}</section>`
+  );
+
+  // Clickable chips shown below the quick-entry box while typing (e.g. "Saryn Warframe").
+  const Suggestions = list => (
+    !list.length
+      ? ""
+      : `<p class="muted">Tap to add</p><div class="chips">`
+        + list.map(item => (
+          `<button class="chip" data-act="addTerm" data-arg="${esc(item.k)}" data-name="${esc(item.n)}">`
+          + `${esc(item.n)}<span class="muted">${esc(item.label)}</span></button>`
+        )).join("")
+        + `</div>`
+  );
+
+  // Banner reminding whether you are viewing the starter sample week or your own week, with New week / Undo.
+  const WeekNotice = (st, h) => (
+    `<section class="card notice"><p>`
+    + (h.week.sample
+      ? "Sample week from the forum thread. Start a new week to enter your own."
+      : "This is your week. States like “Built” are remembered for next time.")
+    + `</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">`
+    + `${h.canUndo ? "Undo" : "New week"}</button></section>`
+  );
+
+  // Renders one Warframe or weapon row: picture, name, Incarnon/variant subtitle, the three ownership state
+  // buttons (Built / No build / Don't own), delete button, saved https:// build links, and "Add build link" form.
+  function EquipmentItem(st, h, slot, group, name) {
+    const key = slot + name;
+    const info = h.engine.info.get(key) || { v: [], i: 0 };
+    const ownedState = st.owned[key];
+    const variants = info.v.filter(v => v !== name);
+    const extra = slot === "F" ? "" : [info.i ? "Incarnon" : "", variants.join(", ")].filter(Boolean).join(" · ");
+    const stateBtn = (code, ico, label) => (
+      `<button class="${code}" data-act="setState" data-arg="${esc(key)}" data-state="${code}" `
+      + `aria-pressed="${ownedState === code}" aria-label="${esc(name)}: ${label}" title="${label}">`
+      + `<i>${icon(ico)}</i></button>`
+    );
+    const links = itemLinks(st, key);
+    const openKey = "link:" + group + name;
+    const savedList = !links.length
+      ? ""
+      : `<ul class="build-list">`
+        + links.map((entry, idx) => (
+          `<li class="build-item"><a href="${esc(entry.u)}">${esc(linkLabel(entry))}</a>`
+          + `<button type="button" class="del-link" data-act="removeLink" data-arg="${esc(key)}" `
+          + `data-index="${idx}" aria-label="Remove link ${esc(linkLabel(entry))}">${icon("missing")}</button></li>`
+        )).join("")
+        + `</ul>`;
+    const addForm = `<details class="add-link" data-open="${esc(openKey)}"${h.isOpen(openKey) ? " open" : ""}>`
+      + `<summary>Add build link</summary>`
+      + `<form class="link-form" data-link-key="${esc(key)}" data-open-key="${esc(openKey)}" novalidate>`
+      + `<label>Link (https://)<input type="url" name="u" placeholder="https://overframe.gg/..." autocomplete="off"></label>`
+      + `<label>Title (optional)<input type="text" name="t" placeholder="e.g. Steel Path EDA" maxlength="120" autocomplete="off"></label>`
+      + `<button type="submit" class="btn">Save link</button>`
+      + `<p class="link-error" role="status"></p></form></details>`;
+    return `<div class="item${ownedState === "x" ? " missing" : ""}">`
+      + `${art(h, slot, name, icon(slot))}`
+      + `<div><strong>${esc(name)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div>`
+      + `<div class="states">${stateBtn("g", "built", "Built")}${stateBtn("o", "none", "No build")}`
+      + `${stateBtn("x", "missing", "Don't own")}`
+      + `<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(name)}" `
+      + `aria-label="Remove ${esc(name)}">${icon("trash")}</button></div>`
+      + `<div class="item-links">${savedList}${addForm}</div></div>`;
   }
-  const BuffSelect = (h, s) => {
-    const cur = (h.week.buffs || {})[s] || "";
-    const opts = `<option value="">Not set</option>` + (h.rules.buffs || []).filter(b => b.s.includes(s)).map(b => `<option value="${esc(b.k)}"${b.k === cur ? " selected" : ""}>${esc(b.n)}</option>`).join("");
-    return `<label class="buff">Weekly buff<select id="buff-${s}">${opts}</select></label>`;
+
+  // Dropdown for choosing the weekly buff (for example "+300% Damage") on one equipment slot.
+  const BuffSelect = (h, slot) => {
+    const current = (h.week.buffs || {})[slot] || "";
+    const opts = `<option value="">Not set</option>`
+      + (h.rules.buffs || [])
+        .filter(b => b.s.includes(slot))
+        .map(b => `<option value="${esc(b.k)}"${b.k === current ? " selected" : ""}>${esc(b.n)}</option>`)
+        .join("");
+    return `<label class="buff">Weekly buff<select id="buff-${slot}">${opts}</select></label>`;
   };
-  const EquipmentGroup = (st, h, s) => { const l = h.week[s]; return `<section class="card group"><h3>${icon(s)}${SLOT[s]}<span class="muted">${l.length}/3</span></h3>${BuffSelect(h, s)}${l.map(n => EquipmentItem(st, h, s, s, n)).join("") || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>'}</section>`; };
-  const BackupFrames = (st, h) => `<section class="card group" id="backup-frames"><h3>${icon("F")}Backup Warframes${termBtn(h, "backup")}</h3>${termBox(h, "backup")}<p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. A fourth Warframe you add lands here.</p>${st.backup.map(n => EquipmentItem(st, h, "F", "X", n)).join("")}</section>`;
-  const BackupWeapons = (st, h) => `<section class="card group"><h3>${icon("M")}Backup weapons</h3><p class="muted" style="margin:0 0 6px">Used when giving up the points of a weapon slot pays off. A fourth weapon you add to a slot lands here.</p>${[..."PSM"].flatMap(s => st.spare[s].map(n => EquipmentItem(st, h, s, "X" + s, n))).join("")}</section>`;
+
+  // One card for an offered slot (Warframe, Primary, Secondary or Melee), showing its count (e.g. 3/3),
+  // weekly buff select, and item rows.
+  const EquipmentGroup = (st, h, slot) => {
+    const list = h.week[slot];
+    return `<section class="card group"><h3>${icon(slot)}${SLOT[slot]}<span class="muted">${list.length}/3</span></h3>`
+      + `${BuffSelect(h, slot)}`
+      + (list.map(name => EquipmentItem(st, h, slot, slot, name)).join("")
+        || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>')
+      + `</section>`;
+  };
+
+  // Persistent list of Backup Warframes used when skipping the rolled Warframe slot pays off.
+  const BackupFrames = (st, h) => (
+    `<section class="card group" id="backup-frames"><h3>${icon("F")}Backup Warframes${termBtn(h, "backup")}</h3>`
+    + `${termBox(h, "backup")}`
+    + `<p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. `
+    + `A fourth Warframe you add lands here.</p>`
+    + st.backup.map(name => EquipmentItem(st, h, "F", "X", name)).join("")
+    + `</section>`
+  );
+
+  // Persistent list of Backup weapons used when skipping a rolled weapon slot pays off.
+  const BackupWeapons = (st, h) => (
+    `<section class="card group"><h3>${icon("M")}Backup weapons</h3>`
+    + `<p class="muted" style="margin:0 0 6px">Used when giving up the points of a weapon slot pays off. `
+    + `A fourth weapon you add to a slot lands here.</p>`
+    + [..."PSM"].flatMap(s => st.spare[s].map(name => EquipmentItem(st, h, s, "X" + s, name))).join("")
+    + `</section>`
+  );
+
+  // Complete Equipment section: heading, state legend, newcomer note with jump link, 4 slot cards, backups.
   const Equipment = (st, h) => {
-    const miss = note(h, "missing");
-    return `<div><div class="title-with-help"><h2>Equipment</h2>${termBtn(h, "rolled", "buff")}</div>${termBox(h, "rolled", "buff")}<div class="legend muted"><span class="g">${icon("built")}Built</span><span class="o">${icon("none")}No build</span><span class="x">${icon("missing")}Don't own</span></div>${miss ? `<p class="muted newcomer-note">${esc(miss)}</p><p class="jump-row"><button type="button" class="jump-link" data-act="jumpBackup">Backup Warframes</button></p>` : ""}</div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>${BackupFrames(st, h)}${BackupWeapons(st, h)}`;
+    const missNote = note(h, "missing");
+    return `<div><div class="title-with-help"><h2>Equipment</h2>${termBtn(h, "rolled", "buff")}</div>`
+      + `${termBox(h, "rolled", "buff")}`
+      + `<div class="legend muted"><span class="g">${icon("built")}Built</span>`
+      + `<span class="o">${icon("none")}No build</span>`
+      + `<span class="x">${icon("missing")}Don't own</span></div>`
+      + (missNote
+        ? `<p class="muted newcomer-note">${esc(missNote)}</p>`
+          + `<p class="jump-row"><button type="button" class="jump-link" data-act="jumpBackup">`
+          + `Backup Warframes</button></p>`
+        : "")
+      + `</div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>`
+      + `${BackupFrames(st, h)}${BackupWeapons(st, h)}`;
   };
 
-  const options = (l, v) => `<option value="">Not set</option>` + l.map(n => `<option${n === v ? " selected" : ""}>${esc(n)}</option>`).join("");
-  const MissionCard = (h, m, i) => `<div class="mission">
-    <label>Mission ${i + 1}<select id="m${i}-n">${options(h.missionNames, m.n)}</select></label>
-    <label>Deviation<select id="m${i}-dev">${options(h.deviationsFor(m.n), m.dev)}</select></label>
-    ${[0, 1].map(j => `<label>Risk ${j + 1}<select id="m${i}-risk${j}">${options(h.riskNames, m.risks[j])}</select></label>`).join("")}</div>`;
+  // Builds <option> tags for a mission, deviation or risk dropdown.
+  const options = (list, selected) => `<option value="">Not set</option>`
+    + list.map(name => `<option${name === selected ? " selected" : ""}>${esc(name)}</option>`).join("");
+
+  // Four dropdowns for one mission (Mission type, Deviation, Risk 1, Risk 2).
+  const MissionCard = (h, mission, index) => `<div class="mission">
+    <label>Mission ${index + 1}<select id="m${index}-n">${options(h.missionNames, mission.n)}</select></label>
+    <label>Deviation<select id="m${index}-dev">${options(h.deviationsFor(mission.n), mission.dev)}</select></label>
+    ${[0, 1].map(j => `<label>Risk ${j + 1}<select id="m${index}-risk${j}">${options(h.riskNames, mission.risks[j])}</select></label>`).join("")}</div>`;
+
+  // Missions card: "Load this week" button, compact 3-line summary, and a collapsible editor for manual tweaks.
   function MissionPanel(st, h) {
-    const has = h.week.missions.some(m => m.n || m.dev || m.risks.some(Boolean));
-    const summary = !has ? "" : `<ol class="mission-summary">${h.week.missions.map((m, i) => {
-      const extra = [m.dev, ...m.risks].filter(Boolean).join(" · ");
-      return `<li><strong>${i + 1}. ${esc(m.n || "Not set")}</strong>${extra ? `<span class="muted"> — ${esc(extra)}</span>` : ""}</li>`;
-    }).join("")}</ol>`;
-    return `<section class="card missions"><div class="head"><div class="title-with-help"><h2>Missions</h2>${termBtn(h, "deviation", "risk")}</div><button class="btn primary" data-act="loadWeek"${h.weeklyBusy ? " disabled" : ""}>${h.weeklyBusy ? "Loading…" : "Load this week"}</button></div>${termBox(h, "deviation", "risk")}${h.weeklyNote ? `<p class="muted weekly-note" role="status">${esc(h.weeklyNote)}</p>` : ""}${summary}<details class="missions-edit" data-open="missions-edit"${h.isOpen("missions-edit") ? " open" : ""}><summary>${has ? "Edit missions, deviations and risks" : "Enter missions manually"}</summary>${h.week.missions.map((m, i) => MissionCard(h, m, i)).join("")}</details></section>`;
+    const hasMissions = h.week.missions.some(m => m.n || m.dev || m.risks.some(Boolean));
+    const summary = !hasMissions
+      ? ""
+      : `<ol class="mission-summary">`
+        + h.week.missions.map((m, index) => {
+          const extra = [m.dev, ...m.risks].filter(Boolean).join(" · ");
+          return `<li><strong>${index + 1}. ${esc(m.n || "Not set")}</strong>`
+            + `${extra ? `<span class="muted"> — ${esc(extra)}</span>` : ""}</li>`;
+        }).join("")
+        + `</ol>`;
+    return `<section class="card missions"><div class="head">`
+      + `<div class="title-with-help"><h2>Missions</h2>${termBtn(h, "deviation", "risk")}</div>`
+      + `<button class="btn primary" data-act="loadWeek"${h.weeklyBusy ? " disabled" : ""}>`
+      + `${h.weeklyBusy ? "Loading…" : "Load this week"}</button></div>`
+      + `${termBox(h, "deviation", "risk")}`
+      + `${h.weeklyNote ? `<p class="muted weekly-note" role="status">${esc(h.weeklyNote)}</p>` : ""}`
+      + `${summary}`
+      + `<details class="missions-edit" data-open="missions-edit"${h.isOpen("missions-edit") ? " open" : ""}>`
+      + `<summary>${hasMissions ? "Edit missions, deviations and risks" : "Enter missions manually"}</summary>`
+      + h.week.missions.map((m, index) => MissionCard(h, m, index)).join("")
+      + `</details></section>`;
   }
 
-  const RestrictionChip = (m, on) => `<button class="chip" data-act="toggleMod" data-arg="${esc(m.n)}" aria-pressed="${on}" title="${esc(m.t)}">${esc(m.n)}${on ? icon("missing") : ""}</button>`;
+  // One clickable restriction chip (shows an X icon when active).
+  const RestrictionChip = (mod, active) => (
+    `<button class="chip" data-act="toggleMod" data-arg="${esc(mod.n)}" `
+    + `aria-pressed="${active}" title="${esc(mod.t)}">${esc(mod.n)}${active ? icon("missing") : ""}</button>`
+  );
+
+  // Restrictions card: active restriction chips with descriptions + Wiki links, and the full 4-group picker.
   const RestrictionPanel = (st, h) => {
-    const on = h.week.mods.map(n => h.rules.mods.find(m => m.n === n)).filter(Boolean);
-    return `<section class="card mods"><div class="head"><div class="title-with-help"><h2>Restrictions</h2>${termBtn(h, "restriction")}</div><span class="muted num">${on.length}/4 active</span></div>${termBox(h, "restriction")}<div class="chips">${on.map(m => RestrictionChip(m, true)).join("")}</div>
-      ${on.map(m => `<p class="muted"><b>${esc(m.n)}:</b> ${esc(m.t)}. ${wikiMode(st.mode, "Personal_Modifiers")}</p>`).join("")}
-      <details data-open="mods"${h.isOpen("mods") || on.length < 4 ? " open" : ""}><summary>All restrictions</summary>${[1, 2, 3, 4].map(g => `<div class="chips">${h.rules.mods.filter(m => m.g === g && !on.includes(m)).map(m => RestrictionChip(m, false)).join("")}</div>`).join("")}</details></section>`;
+    const active = h.week.mods.map(name => h.rules.mods.find(m => m.n === name)).filter(Boolean);
+    return `<section class="card mods"><div class="head"><div class="title-with-help"><h2>Restrictions</h2>${termBtn(h, "restriction")}</div><span class="muted num">${active.length}/4 active</span></div>${termBox(h, "restriction")}<div class="chips">${active.map(m => RestrictionChip(m, true)).join("")}</div>
+      ${active.map(m => `<p class="muted"><b>${esc(m.n)}:</b> ${esc(m.t)}. ${wikiMode(st.mode, "Personal_Modifiers")}</p>`).join("")}
+      <details data-open="mods"${h.isOpen("mods") || active.length < 4 ? " open" : ""}><summary>All restrictions</summary>${[1, 2, 3, 4].map(group => `<div class="chips">${h.rules.mods.filter(m => m.g === group && !active.includes(m)).map(m => RestrictionChip(m, false)).join("")}</div>`).join("")}</details></section>`;
   };
 
-  // ---------- Result ----------
-  const ScoreSegments = (e, h) => `<div class="score"><div class="segments" role="img" aria-label="${8 - e.skip.length} of 8 requirements met">${Array.from({ length: 8 }, (_, i) => `<i${i >= 8 - e.skip.length ? ' class="off"' : ""}></i>`).join("")}</div><span class="num">${e.points} of 37</span>${termBtn(h, "points")}</div>`;
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 5: Result cards (recommended loadout, skip impact chart, "Why ...?" reasons, mission hints,
+  // player tips, full option comparison, similar community runs, feedback buttons and mobile bottom bar).
+  // ---------------------------------------------------------------------------------------------------------
+
+  // 8-segment progress bar showing how many of the 8 weekly requirements (4 slots + 4 restrictions) are met,
+  // alongside the research point total (e.g. "34 of 37").
+  const ScoreSegments = (e, h) => (
+    `<div class="score"><div class="segments" role="img" `
+    + `aria-label="${8 - e.skip.length} of 8 requirements met">`
+    + Array.from({ length: 8 }, (_, i) => `<i${i >= 8 - e.skip.length ? ' class="off"' : ""}></i>`).join("")
+    + `</div><span class="num">${e.points} of 37</span>${termBtn(h, "points")}</div>`
+  );
+
+  // Top "Take this loadout" hero card: winning Warframe, 3 weapon boxes (highlighting the main weapon),
+  // what to skip, the point bar, and warnings if the goal is out of reach or inputs are still missing.
   function RecommendationCard(st, e, h) {
-    const f = e.frame, skip = e.skip.map(requirement), backup = f && e.skip.some(x => x.s === "F");
-    const weapon = s => { const w = e.weapons[s], main = w && !e.own && w === e.main; return `<div class="weapon${main ? " main" : ""}">${art(h, s, w && !w.free && w.n, `<svg viewBox="0 0 48 38" aria-hidden="true"><path d="${ART[s]}"/></svg>`)}<strong>${w ? esc(w.n) : "Open"}</strong><span class="muted">${main ? "Main weapon" : SLOT[s]}</span></div>`; };
-    return `<section class="card hero"><h2 class="ribbon">Take this loadout</h2>${f ? art(h, "F", f.n, "") : ""}<p class="frame">${f ? esc(f.n) : "No Warframe yet"}</p>
-      ${backup ? '<p class="muted">Backup Warframe instead of your rolled selection</p>' : ""}${[..."PSM"].filter(s => e.weapons[s] && e.weapons[s].spare).map(s => `<p class="muted">Backup ${SLOT[s].toLowerCase()} weapon instead of your rolled selection</p>`).join("")}${e.own ? `<p class="muted">Main damage from ${esc(f.n)}'s abilities</p>` : ""}
-      <div class="loadout">${[..."PSM"].map(weapon).join("")}</div>
-      <div class="skip${skip.length ? "" : " none"}">${icon(skip.length ? "skip" : "built")}<span>${skip.length ? "Skip: " + esc(skip.join(", ")) : "Skip nothing"}</span>${termBtn(h, "skip")}</div>
+    const frame = e.frame;
+    const skipped = e.skip.map(requirement);
+    const usingBackupFrame = frame && e.skip.some(x => x.s === "F");
+    const weaponBox = slot => {
+      const w = e.weapons[slot];
+      const isMain = w && !e.own && w === e.main;
+      return `<div class="weapon${isMain ? " main" : ""}">`
+        + art(h, slot, w && !w.free && w.n, `<svg viewBox="0 0 48 38" aria-hidden="true"><path d="${ART[slot]}"/></svg>`)
+        + `<strong>${w ? esc(w.n) : "Open"}</strong>`
+        + `<span class="muted">${isMain ? "Main weapon" : SLOT[slot]}</span></div>`;
+    };
+    const backupWeaponNotes = [..."PSM"]
+      .filter(s => e.weapons[s] && e.weapons[s].spare)
+      .map(s => `<p class="muted">Backup ${SLOT[s].toLowerCase()} weapon instead of your rolled selection</p>`)
+      .join("");
+    return `<section class="card hero"><h2 class="ribbon">Take this loadout</h2>${frame ? art(h, "F", frame.n, "") : ""}<p class="frame">${frame ? esc(frame.n) : "No Warframe yet"}</p>
+      ${usingBackupFrame ? '<p class="muted">Backup Warframe instead of your rolled selection</p>' : ""}${backupWeaponNotes}${e.own ? `<p class="muted">Main damage from ${esc(frame.n)}'s abilities</p>` : ""}
+      <div class="loadout">${[..."PSM"].map(weaponBox).join("")}</div>
+      <div class="skip${skipped.length ? "" : " none"}">${icon(skipped.length ? "skip" : "built")}<span>${skipped.length ? "Skip: " + esc(skipped.join(", ")) : "Skip nothing"}</span>${termBtn(h, "skip")}</div>
       ${ScoreSegments(e, h)}${termBox(h, "skip")}${termBox(h, "points")}
       ${e.missed ? `<p>${st.goal} points are out of reach with what you own. This is the best you can get.</p>` : ""}
       ${h.todo.length ? `<p class="muted">Preliminary, still missing: ${esc(h.todo.join(", "))}.</p>` : ""}</section>`;
   }
+
+  // Horizontal bar chart showing the top 5 single skips and how much each one improves the loadout relative
+  // to the best single skip. Hidden when the goal is 37 (no skips allowed).
   function ImpactChart(st, e) {
     if (!e.gains.length || st.goal === 37) return "";
-    const top = e.gains.slice(0, 5), max = Math.max(.01, top[0].gain);
-    return `<section class="card"><h2>What skipping gains you</h2><div class="bars">${top.map(x => {
-      const p = Math.max(0, Math.round(x.gain / max * 100)), on = e.skip.some(y => y.m === x.m && y.s === x.s);
-      return `<div class="bar${on ? " on" : ""}"><span>${esc(requirement(x))}${x.backup ? ` (${esc(x.backup)} instead)` : ""}</span><i><b style="width:${p}%"></b></i><span class="num">${p}%</span></div>`;
-    }).join("")}</div><p class="muted">Relative to the best single skip.</p></section>`;
+    const top = e.gains.slice(0, 5);
+    const maxGain = Math.max(0.01, top[0].gain);
+    return `<section class="card"><h2>What skipping gains you</h2><div class="bars">`
+      + top.map(item => {
+        const pct = Math.max(0, Math.round(item.gain / maxGain * 100));
+        const active = e.skip.some(y => y.m === item.m && y.s === item.s);
+        return `<div class="bar${active ? " on" : ""}">`
+          + `<span>${esc(requirement(item))}${item.backup ? ` (${esc(item.backup)} instead)` : ""}</span>`
+          + `<i><b style="width:${pct}%"></b></i><span class="num">${pct}%</span></div>`;
+      }).join("")
+      + `</div><p class="muted">Relative to the best single skip.</p></section>`;
   }
-  function Sources(st, h, s, n) {
-    const runs = h.engine.evidence(s, n).filter(c => !c.own), posts = [...new Map(runs.filter(c => c.u && siteOf(c.u)).map(c => [c.u, c])).values()].slice(-6);
-    const pages = [...new Set(runs.filter(c => !(c.u && siteOf(c.u)) && +c.p).map(c => +c.p))].sort((a, b) => a - b);
-    const own = itemLinks(st, s + n).map(l => link(l.u, linkLabel(l)));
-    return `<p class="muted sources">Sources: ${[wikiItem(h, s, n), ...own, ...(posts.length ? ["runs from " + posts.map(c => link(c.u, shortDate(c.d) + (siteOf(c.u) === "Forum post" ? "" : ` (${siteOf(c.u)})`))).join(", ")] : []), ...(pages.length ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")] : [])].join(", ")}</p>`;
+
+  // Builds the "Sources: ..." line for one item: Wiki link, your saved build links, up to 6 exact forum/Reddit
+  // post links, and thread page numbers for older runs without exact post URLs.
+  function Sources(st, h, slot, name) {
+    const runs = h.engine.evidence(slot, name).filter(c => !c.own);
+    const posts = [...new Map(runs.filter(c => c.u && siteOf(c.u)).map(c => [c.u, c])).values()].slice(-6);
+    const pages = [...new Set(runs.filter(c => !(c.u && siteOf(c.u)) && +c.p).map(c => +c.p))]
+      .sort((a, b) => a - b);
+    const own = itemLinks(st, slot + name).map(entry => link(entry.u, linkLabel(entry)));
+    const parts = [
+      wikiItem(h, slot, name),
+      ...own,
+      ...(posts.length
+        ? ["runs from " + posts.map(c => link(
+          c.u,
+          shortDate(c.d) + (siteOf(c.u) === "Forum post" ? "" : ` (${siteOf(c.u)})`)
+        )).join(", ")]
+        : []),
+      ...(pages.length
+        ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")]
+        : [])
+    ];
+    return `<p class="muted sources">Sources: ${parts.join(", ")}</p>`;
   }
+
+  // "Why ...?" card listing the exact score reasons and sources for the chosen Warframe and weapons.
+  // If the Warframe supplies the main damage (e.own), the Warframe's explanation is put first.
   function ReasoningPanel(st, e, h) {
-    const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter((x, i, a) => x && !x.free && (x.r.length || itemLinks(st, x.s + x.n).length) && a.indexOf(x) === i);
+    const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter(
+      (x, idx, arr) => x && !x.free && (x.r.length || itemLinks(st, x.s + x.n).length) && arr.indexOf(x) === idx
+    );
     if (e.own) parts.sort((a, b) => (b === e.frame) - (a === e.frame));
-    return !parts.length ? "" : `<section class="card">${parts.map((x, i) => `${i ? "<h3>" : "<h2>"}Why ${esc(x.n)}?${i ? "</h3>" : "</h2>"}${x.r.length ? `<div style="margin-top:6px">${reasons(x.r)}</div>` : '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(st, h, x.s, x.n)}`).join("")}</section>`;
+    if (!parts.length) return "";
+    return `<section class="card">`
+      + parts.map((item, index) => (
+        `${index ? "<h3>" : "<h2>"}Why ${esc(item.n)}?${index ? "</h3>" : "</h2>"}`
+        + (item.r.length
+          ? `<div style="margin-top:6px">${reasons(item.r)}</div>`
+          : '<p class="muted">No runs in the thread and no conflicts.</p>')
+        + Sources(st, h, item.s, item.n)
+      )).join("")
+      + `</section>`;
   }
+
+  // "Missions and tips" card: explains the active deviations and risks for each entered mission, plus
+  // mission-specific tips from data/rules.js that still fit the restrictions you are keeping.
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
-      const cond = [m.dev, ...m.risks].filter(Boolean).map(n => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === n)).filter(Boolean);
-      const tips = h.rules.missions.filter(x => x.m === st.mode && x.n === m.n && x.tip && h.engine.tips.fits(x, e.mods));
-      return `<li><strong>${esc(m.n)}</strong>${cond.map(x => `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. ${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}${x.tip ? "<br>" + esc(x.tip) : ""}</p>`).join("")}${tips.map(x => `<p class="muted">${esc(x.tip)} ${source(x, h)}</p>`).join("")}</li>`;
+      const conditions = [m.dev, ...m.risks]
+        .filter(Boolean)
+        .map(name => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === name))
+        .filter(Boolean);
+      const tips = h.rules.missions.filter(
+        x => x.m === st.mode && x.n === m.n && x.tip && h.engine.tips.fits(x, e.mods)
+      );
+      return `<li><strong>${esc(m.n)}</strong>`
+        + conditions.map(x => (
+          `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. `
+          + `${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}`
+          + `${x.tip ? "<br>" + esc(x.tip) : ""}</p>`
+        )).join("")
+        + tips.map(x => `<p class="muted">${esc(x.tip)} ${source(x, h)}</p>`).join("")
+        + `</li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
-  // Tips from players for the restrictions you keep, then the ones that are good every week.
+
+  // "Tips from players" card: shows curated player tips for the restrictions you keep, followed by
+  // general tips that help every week (all filtered through engine.tips so conflicting tips are hidden).
   function PlayerTips(st, e, h) {
-    const sources = t => t.u.filter(siteOf).map(u => link(u, siteOf(u))).join(", ");
-    const row = (title, l) => l.length ? `<li><strong>${esc(title)}</strong>${l.map(t => `<p>${esc(t.t)} <span class="muted sources">${sources(t)}</span></p>`).join("")}</li>` : "";
-    const rows = e.mods.map(n => row(n, h.engine.tips.of(n, e.mods))).join("") + row("Every week", h.engine.tips.of("", e.mods));
+    const tipSources = tip => tip.u.filter(siteOf).map(url => link(url, siteOf(url))).join(", ");
+    const groupRow = (title, list) => (
+      list.length
+        ? `<li><strong>${esc(title)}</strong>`
+          + list.map(t => `<p>${esc(t.t)} <span class="muted sources">${tipSources(t)}</span></p>`).join("")
+          + `</li>`
+        : ""
+    );
+    const rows = e.mods.map(name => groupRow(name, h.engine.tips.of(name, e.mods))).join("")
+      + groupRow("Every week", h.engine.tips.of("", e.mods));
     return rows ? `<section class="card"><h2>Tips from players</h2><ul class="list tips">${rows}</ul></section>` : "";
   }
-  function OptionComparison(st, e, h) {
-    const row = (s, x) => `<details data-open="${esc(s + x.n)}"${h.isOpen(s + x.n) ? " open" : ""}><summary><span>${esc(x.n)}</span><span class="num ${x.missing ? "muted" : x.v < 0 ? "minus" : "plus"}">${x.missing ? "not owned" : signed(x.v)}</span></summary>${reasons(x.r) || '<p class="muted">No runs in the thread and no conflicts.</p>'}${Sources(st, h, s, x.n)}<p class="build-link"><a href="${esc(overframe(x.n))}">Find builds on Overframe</a></p></details>`;
-    return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}><summary><h2>Compare all options (${Object.values(e.ranking).flat().length})</h2></summary>${[..."FPSM"].filter(s => e.ranking[s]).map(s => `<h3>${SLOT[s]}</h3>` + e.ranking[s].map(x => row(s, x)).join("")).join("")}</details></section>`;
-  }
-  function CommunityRuns(st, e, h) {
-    const l = h.engine.similar(e, st.mode), srcNote = note(h, "source");
-    const run = ({ c, r }) => `<li><span class="badge ${esc(c.e)}">${OUTCOME[c.e]}</span><strong>${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))}</strong>${c.note ? `<p>${esc(c.note)}.</p>` : ""}<p class="muted">${esc(c.m)}, ${esc(date(c.d))}${c.pt ? `, ${+c.pt} points` : ""}${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. ${c.own ? "Your own run" : source(c, h)}</p></li>`;
-    return `<section class="card"><h2>Similar runs by other players</h2>${srcNote ? `<p class="muted source-note">${esc(srcNote)}</p>` : ""}${l.length ? `<ul class="list">${l.map(run).join("")}</ul>` : '<p class="muted">Nobody in the thread used these items.</p>'}</section>`;
-  }
-  const FeedbackButtons = (st, h) => `<section class="card"><h2>How did it go?</h2><div class="feedback">${["g", "h", "f"].map(c => toggle("setFeedback", c, h.week.feedback === c, `<span>${OUTCOME[c]}</span>`, "btn " + c)).join("")}</div><p class="muted">${h.week.sample ? "This is the sample week, so nothing is saved." : "Saves this loadout as your own run. Own runs count twice."}</p></section>`;
-  function ResultPanel(st, e, h) {
-    if (e.empty) return `<section class="card hero"><h2 class="ribbon">No loadout yet</h2><p style="margin-top:16px">${e.forced && e.forced.includes("F") ? "You own none of the rolled Warframes. Add a backup Warframe." : "Enter your weekly selection and the result shows up here right away."}</p></section>`;
-    return RecommendationCard(st, e, h) + ImpactChart(st, e) + ReasoningPanel(st, e, h) + MissionHints(st, e, h) + PlayerTips(st, e, h) + OptionComparison(st, e, h) + CommunityRuns(st, e, h) + FeedbackButtons(st, h);
-  }
-  function MobileBottomBar(e, view) {
-    const body = `<span class="names">${esc(e.empty ? "No loadout yet" : names(e).join(" · "))}</span><span class="num">${e.empty ? "" : e.points + "/37"}</span>`;
-    return view === "result" ? `<a href="#input">${icon("back")}${body}<span class="sr">Back to input</span></a>` : `<a href="#result">${body}${icon("next")}<span class="sr">Show result</span></a>`;
-  }
-  const OwnRuns = st => !st.ownRuns.length ? "" : `<h3>Your runs</h3><ul class="list">${st.ownRuns.map((c, i) => `<li class="item"><span>${esc(date(c.d))}, ${esc(c.m)}: ${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))} (${OUTCOME[c.e]})</span><span class="states"><button data-act="deleteRun" data-arg="${i}" aria-label="Delete run">${icon("trash")}</button></span></li>`).join("")}</ul>`;
 
-  root.UI = { esc, names, date, siteOf, parseHttps, SLOT, Header, GuidePanel, TargetSelector, Suggestions, WeekNotice, Equipment, MissionPanel, RestrictionPanel, ResultPanel, MobileBottomBar, OwnRuns };
+  // Collapsible "Compare all options" card: lists every offered item per slot with its score, expandable
+  // score breakdown, sources and an Overframe build search link.
+  function OptionComparison(st, e, h) {
+    const itemRow = (slot, item) => (
+      `<details data-open="${esc(slot + item.n)}"${h.isOpen(slot + item.n) ? " open" : ""}>`
+      + `<summary><span>${esc(item.n)}</span>`
+      + `<span class="num ${item.missing ? "muted" : item.v < 0 ? "minus" : "plus"}">`
+      + `${item.missing ? "not owned" : signed(item.v)}</span></summary>`
+      + (reasons(item.r) || '<p class="muted">No runs in the thread and no conflicts.</p>')
+      + Sources(st, h, slot, item.n)
+      + `<p class="build-link"><a href="${esc(overframe(item.n))}">Find builds on Overframe</a></p></details>`
+    );
+    const totalCount = Object.values(e.ranking).flat().length;
+    return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}>`
+      + `<summary><h2>Compare all options (${totalCount})</h2></summary>`
+      + [..."FPSM"]
+        .filter(s => e.ranking[s])
+        .map(s => `<h3>${SLOT[s]}</h3>` + e.ranking[s].map(x => itemRow(s, x)).join(""))
+        .join("")
+      + `</details></section>`;
+  }
+
+  // "Similar runs by other players" card: shows up to 5 past runs from engine.similar() with outcome badges,
+  // notes, shared restrictions and links to the original forum/Reddit posts.
+  function CommunityRuns(st, e, h) {
+    const list = h.engine.similar(e, st.mode);
+    const srcNote = note(h, "source");
+    const runRow = ({ c, r }) => (
+      `<li><span class="badge ${esc(c.e)}">${OUTCOME[c.e]}</span>`
+      + `<strong>${esc([c.f, c.P, c.S, c.M].filter(Boolean).join(", "))}</strong>`
+      + `${c.note ? `<p>${esc(c.note)}.</p>` : ""}`
+      + `<p class="muted">${esc(c.m)}, ${esc(date(c.d))}${c.pt ? `, ${+c.pt} points` : ""}`
+      + `${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. `
+      + `${c.own ? "Your own run" : source(c, h)}</p></li>`
+    );
+    return `<section class="card"><h2>Similar runs by other players</h2>`
+      + `${srcNote ? `<p class="muted source-note">${esc(srcNote)}</p>` : ""}`
+      + (list.length
+        ? `<ul class="list">${list.map(runRow).join("")}</ul>`
+        : '<p class="muted">Nobody in the thread used these items.</p>')
+      + `</section>`;
+  }
+
+  // Three buttons ("Went well", "Rough", "Failed") to save this week's result as your own run (counts twice).
+  const FeedbackButtons = (st, h) => (
+    `<section class="card"><h2>How did it go?</h2><div class="feedback">`
+    + ["g", "h", "f"]
+      .map(code => toggle("setFeedback", code, h.week.feedback === code, `<span>${OUTCOME[code]}</span>`, "btn " + code))
+      .join("")
+    + `</div><p class="muted">`
+    + (h.week.sample
+      ? "This is the sample week, so nothing is saved."
+      : "Saves this loadout as your own run. Own runs count twice.")
+    + `</p></section>`
+  );
+
+  // Full right-hand Result panel: shows an empty-state prompt when no loadout is possible, otherwise stacks
+  // all eight result cards in order.
+  function ResultPanel(st, e, h) {
+    if (e.empty) {
+      const msg = e.forced && e.forced.includes("F")
+        ? "You own none of the rolled Warframes. Add a backup Warframe."
+        : "Enter your weekly selection and the result shows up here right away.";
+      return `<section class="card hero"><h2 class="ribbon">No loadout yet</h2>`
+        + `<p style="margin-top:16px">${msg}</p></section>`;
+    }
+    return RecommendationCard(st, e, h)
+      + ImpactChart(st, e)
+      + ReasoningPanel(st, e, h)
+      + MissionHints(st, e, h)
+      + PlayerTips(st, e, h)
+      + OptionComparison(st, e, h)
+      + CommunityRuns(st, e, h)
+      + FeedbackButtons(st, h);
+  }
+
+  // Sticky bottom bar shown on phones/tablets: previews the current loadout and toggles #input <-> #result.
+  function MobileBottomBar(e, view) {
+    const body = `<span class="names">${esc(e.empty ? "No loadout yet" : names(e).join(" · "))}</span>`
+      + `<span class="num">${e.empty ? "" : e.points + "/37"}</span>`;
+    return view === "result"
+      ? `<a href="#input">${icon("back")}${body}<span class="sr">Back to input</span></a>`
+      : `<a href="#result">${body}${icon("next")}<span class="sr">Show result</span></a>`;
+  }
+
+  // List of runs you recorded yourself (shown inside "Data and method") with a delete button on each row.
+  const OwnRuns = st => (
+    !st.ownRuns.length
+      ? ""
+      : `<h3>Your runs</h3><ul class="list">`
+        + st.ownRuns.map((run, idx) => (
+          `<li class="item"><span>${esc(date(run.d))}, ${esc(run.m)}: `
+          + `${esc([run.f, run.P, run.S, run.M].filter(Boolean).join(", "))} (${OUTCOME[run.e]})</span>`
+          + `<span class="states"><button data-act="deleteRun" data-arg="${idx}" aria-label="Delete run">`
+          + `${icon("trash")}</button></span></li>`
+        )).join("")
+        + `</ul>`
+  );
+
+  // Expose the screen builders and shared helpers as window.UI for app.js.
+  root.UI = {
+    esc,
+    names,
+    date,
+    siteOf,
+    parseHttps,
+    SLOT,
+    Header,
+    GuidePanel,
+    TargetSelector,
+    Suggestions,
+    WeekNotice,
+    Equipment,
+    MissionPanel,
+    RestrictionPanel,
+    ResultPanel,
+    MobileBottomBar,
+    OwnRuns
+  };
 })(window);
