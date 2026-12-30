@@ -331,6 +331,7 @@ def main():
         items = build_items(args.source)
         write_js("items.js", "ITEMS", items, ["frames", "weapons"])
         print("%d frames, %d weapons." % (len(items["frames"]), len(items["weapons"])))
+        print("Now run: node tools/prints.js (so that screenshots with new items can be read)")
         return
     rules = read_js("rules.js")
     mods = {x["n"] for x in rules["mods"]}

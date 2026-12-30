@@ -71,4 +71,5 @@ const help = read("help.js");
 for (const list of ["guide", "ready", "terms", "notes"]) assert.ok(help[list].length && help[list].every(x => x.t));
 assert.equal(new Set(help.terms.map(x => x.k)).size, help.terms.length);
 require("./weekly.js"); // loading the missions of the week from the API
+require("./scan.js"); // reading the items from a screenshot, takes about ten seconds
 console.log("ok");

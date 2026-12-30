@@ -1,6 +1,6 @@
 # The data folder explained
 
-The five files in this folder look like `window.NAME={...};`. Everything after the `=` is plain JSON, a strict
+The files in this folder look like `window.NAME={...};`. Everything after the `=` is plain JSON, a strict
 format that cannot hold comments. This is why the explanations are here and not in the files. Do not add anything
 that is not JSON to them, because `update.py` and the app read them as they are.
 
@@ -11,6 +11,7 @@ that is not JSON to them, because `update.py` and the app read them as they are.
 | `items.js` | Every Warframe and weapon | `update.py --items`. Never by hand |
 | `prompt.js` | The instructions for the AI that reads forum posts | By hand, rarely |
 | `help.js` | The texts for newcomers | By hand. The owner reads changes first |
+| `prints.js` | A fingerprint of every item picture, to read screenshots | `node tools/prints.js`, after `items.js` has changed. Never by hand |
 
 Almost every file has `"updated"`, the date of the last change (`"2026-12-30"`). It is only for information.
 
@@ -268,3 +269,14 @@ to the runs, add it here too, and in `schema()` in `update.py`.
 | `ready` | What you need before you can start. `u` = links to the source |
 | `terms` | The explanation behind a term. `k` = short key for the code, `n` = name, `t` = text, `u` = links |
 | `notes` | Two plain notes: where the runs come from, and what to do if you miss many items |
+
+---
+
+## prints.js: the fingerprints of the item pictures
+
+`window.PRINTS={"F":{...},"P":{...},"S":{...},"M":{...}};` with one line per item: `"Ash":"GCI..."`. The text is a
+grid of 16 x 16 numbers from 0 to 15, packed to stay short. Each number says how many outlines run through that part of
+the picture. `scan.js` compares them with a screenshot of the game. The pictures themselves cannot be used for that,
+because the server they come from does not let a web page read their pixels.
+
+Kitguns and Zaws are missing here, because players build them from parts and there is no picture of them.

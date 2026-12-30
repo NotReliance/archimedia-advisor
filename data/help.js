@@ -1,7 +1,7 @@
 window.HELP={"updated":"2026-12-30",
 "guide":[
 {"h":"Load this week","t":"Tap \"Load this week\". Missions and restrictions are the same for every player, so the app gets them for you."},
-{"h":"Enter your items","t":"In the game, talk to the Necraloid in the Sanctum Anatomica (EDA) or to Kaya in the Höllvania Central Mall (ETA). The mission screen shows three Warframes and three weapons for each slot. Type them in here. Every player gets different ones."},
+{"h":"Enter your items","t":"In the game, talk to the Necraloid in the Sanctum Anatomica (EDA) or to Kaya in the Höllvania Central Mall (ETA). The mission screen shows three Warframes and three weapons for each slot, but only as small pictures. Point at a row to see the names, and type them in here. Every player gets different ones."},
 {"h":"Mark what you do not own","t":"Tap the cross next to each item you do not own, and the check mark next to each item you have built well. The app then tells you what to take and what to skip."}
 ],
 "ready":[
