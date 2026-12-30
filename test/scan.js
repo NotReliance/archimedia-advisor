@@ -26,12 +26,22 @@ function draw() {
   return rgba;
 }
 
+// Draws an item that covers most of its tile and with it most of the warning sign: a gray disc with a hole.
+function drawBig() {
+  const rgba = draw();
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const far = Math.hypot(x - 64, y - 64);
+    if (far > 20 && far < 54) rgba.set([150 + (x + y) % 9, 150, 150, 255], (y * SIZE + x) * 4);
+  }
+  return rgba;
+}
+
 const pictures = {}, prints = {};
 for (const slot of SLOTS) {
   prints[slot] = {};
   for (let n = 0; n < 40; n++) {
     const name = slot + n;
-    pictures[name] = draw();
+    pictures[name] = name === "S17" ? drawBig() : draw();
     prints[slot][name] = Scan.fingerprint(pictures[name], SIZE, SIZE);
   }
 }
@@ -70,6 +80,8 @@ reads("21:9", screen(3440, 1440, offered));
 reads("16:9 with 1080 pixels", screen(1920, 1080, offered));
 reads("small screenshot", screen(1280, 720, offered));
 reads("two warning signs", screen(1920, 1080, offered, { sign: ["F17", "S31"] }), ["F17", "S31"]);
+reads("a sign behind a big item", screen(1920, 1080, offered, { sign: ["P3", "S17"] }), ["P3", "S17"]);
+reads("a warning sign on every tile", screen(1920, 1080, offered, { sign: offered }), offered);
 // The search: a cropped screenshot and a smaller menu at another place.
 reads("only the tiles", screen(560, 520, offered, { unit: 1, left: -100, top: -180 }));
 reads("smaller menu", screen(1920, 1080, offered, { unit: .55, left: 140, top: 90 }));

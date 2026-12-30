@@ -17,7 +17,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 READ = """async () => {
-  const start = performance.now(), r = await Scan.fromFile(document.querySelector("#shot").files[0]);
+  const start = performance.now(), r = await Scan.fromFile(document.querySelector("#test-shot").files[0]);
   const text = ["F", "P", "S", "M"].map(s => r[s].map(x => x.n + (x.sure ? "" : "?") + (x.sign ? "!" : "")).join(", ")).join(" | ");
   return (r.found ? "found" : "not the Archimedea screen") + ", " + Math.round(performance.now() - start) + " ms: " + text;
 }"""
@@ -29,10 +29,9 @@ with sync_playwright() as p:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route("**/cdn.warframestat.us/**", lambda route: route.abort())
         page.goto(place)
-        page.add_script_tag(url="scan.js")
-        page.evaluate("() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'shot'; document.body.append(i); }")
+        page.evaluate("() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'test-shot'; document.body.append(i); }")
         for name in sys.argv[1:]:
-            page.set_input_files("#shot", name)
+            page.set_input_files("#test-shot", name)
             print(place.split(":")[0], os.path.basename(name), page.evaluate(READ))
         assert not errors, errors
     browser.close()
