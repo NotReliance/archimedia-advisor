@@ -5,6 +5,7 @@
   const KEY = "archimedea-advisor-1", OLD_KEY = "archimedea-berater-1";
 
   const emptyBuffs = () => ({ F: "", P: "", S: "", M: "" });
+  const emptySpare = () => ({ P: [], S: [], M: [] }); // backup weapons, kept from week to week like the backup Warframes
   const emptyWeek = () => ({ F: [], P: [], S: [], M: [], buffs: emptyBuffs(), mods: [], missions: [0, 1, 2].map(() => ({ n: "", dev: "", risks: ["", ""] })) });
   const sampleWeek = () => ({
     F: ["Saryn", "Koumei", "Excalibur"], P: ["Cernos", "Latron", "Grinlok"], S: ["Nukor", "Afuris", "Zakti"], M: ["Galatine", "Tekko", "Sydon"],
@@ -13,7 +14,7 @@
     missions: [{ n: "Mirror Defense", dev: "Glyph Trap", risks: ["Hostile Regeneration", "Vampyric Liminus"] }, { n: "Disruption", dev: "Double Demolishers", risks: ["Eximus Reinforcements", "Bold Venture"] }, { n: "Assassination (Fragmented)", dev: "Angelic Cohort", risks: ["Postmortal Surges", "Fortified Foes"] }],
     sample: 1
   });
-  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, backup: [], owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
+  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, backup: [], spare: emptySpare(), owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
 
   let state = initial(), engine, result, undo = null, weeklyBusy = false, weeklyNote = "", weeklyReq = 0;
   const open = new Set();
@@ -49,7 +50,7 @@
   // ---------- Update and render ----------
   function compute() {
     const w = week();
-    result = engine.recommend({ F: w.F, P: w.P, S: w.S, M: w.M, X: state.backup, buffs: w.buffs, mods: w.mods, conditions: w.missions.flatMap(m => [m.dev, ...m.risks]).filter(Boolean), owned: state.owned, goal: state.goal, solo: state.solo });
+    result = engine.recommend({ F: w.F, P: w.P, S: w.S, M: w.M, X: state.backup, spare: state.spare, buffs: w.buffs, mods: w.mods, conditions: w.missions.flatMap(m => [m.dev, ...m.risks]).filter(Boolean), owned: state.owned, goal: state.goal, solo: state.solo });
   }
   function update(change) { change && change(); compute(); save(); render(); }
   const view = () => location.hash === "#result" ? "result" : "input";
@@ -101,9 +102,9 @@
     if (UI.SLOT[x.k]) {
       if (w[x.k].includes(x.n)) return `${x.n} is already in.`;
       if (w[x.k].length < 3) { w[x.k].push(x.n); return ""; }
-      if (x.k !== "F") return `${UI.SLOT[x.k]} is full, ${x.n} was not added.`;
-      if (!state.backup.includes(x.n)) state.backup.push(x.n);
-      return `${x.n} added as a backup Warframe.`;
+      const backup = x.k === "F" ? state.backup : state.spare[x.k];
+      if (!backup.includes(x.n)) backup.push(x.n);
+      return `${x.n} added as a backup ${x.k === "F" ? "Warframe" : "weapon"}.`;
     }
     if (x.k === "mod") { if (w.mods.includes(x.n)) return ""; if (w.mods.length > 3) return `Four restrictions are active already, ${x.n} was not added.`; w.mods.push(x.n); return ""; }
     if (x.k === "mis") { const m = w.missions.find(m => !m.n); if (!m) return `All three missions are set, ${x.n} was not added.`; m.n = x.n; return ""; }
@@ -216,7 +217,7 @@
       update(() => { $("message").textContent = addTerm(x) || `${x.n} added.`; }); renderSuggestions(); $("quick").focus();
     },
     setState: d => update(() => { if (state.owned[d.arg] === d.state) delete state.owned[d.arg]; else state.owned[d.arg] = d.state; delete week().feedback; }),
-    removeItem: d => update(() => { const l = d.arg === "X" ? state.backup : week()[d.arg]; l.splice(l.indexOf(d.name), 1); if (d.arg !== "X") edited(); }),
+    removeItem: d => update(() => { const l = d.arg === "X" ? state.backup : d.arg[0] === "X" ? state.spare[d.arg[1]] : week()[d.arg]; l.splice(l.indexOf(d.name), 1); if (d.arg[0] !== "X") edited(); }),
     removeLink: d => update(() => {
       const l = state.links && state.links[d.arg]; if (!Array.isArray(l)) return;
       l.splice(+d.index, 1); if (!l.length) delete state.links[d.arg];
@@ -287,6 +288,7 @@
   function start(d) {
     const saved = (d && d.state) || load(); if (saved) state = { ...initial(), ...saved };
     for (const m of ["EDA", "ETA"]) if (state[m]) state[m].buffs = { ...emptyBuffs(), ...(state[m].buffs || {}) };
+    state.spare = { ...emptySpare(), ...(state.spare || {}) };
     const cleanLinks = {};
     if (state.links && typeof state.links === "object") {
       for (const [k, list] of Object.entries(state.links)) {

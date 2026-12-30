@@ -235,8 +235,8 @@
 
     // ---------------------------------------------------------------------------------------------------------
     // SECTION 5: The recommendation.
-    // input: { F, P, S, M: names offered this week (one list per slot), X: backup Warframes, mods: the four
-    //          restrictions, conditions: twists and risks, owned: item states, goal: wanted points, solo: true
+    // input: { F, P, S, M: names offered this week (one list per slot), X: backup Warframes, spare: backup
+    //          weapons { P, S, M }, mods: the four restrictions, conditions: twists and risks, owned: item states, goal: wanted points, solo: true
     //          if playing alone, buffs: { F, P, S, M: key of the weekly buff } }.
     // The code tries plans. A plan is a choice of what to skip. It skips nothing, or one thing, or two ...
     // up to what the goal allows. Every skipped slot or restriction costs 3 points of the maximum 37.
@@ -252,6 +252,9 @@
       const forced = slots.filter(slot => !usable(slot).length);
       // Backup frames are used only when the frame slot is skipped (the offered frames are then not needed).
       const backup = (input.X || []).filter(name => stateOf("F", name) !== "x");
+      // Backup weapons work the same way. A weapon that is offered this week is no backup, it counts as offered.
+      const spare = slot => ((input.spare || {})[slot] || [])
+        .filter(name => stateOf(slot, name) !== "x" && !(input[slot] || []).includes(name));
       // Everything that can be skipped: the slots and the restrictions.
       const requirements = [...slots.map(slot => ({ s: slot })), ...(input.mods || []).map(mod => ({ m: mod }))];
       if (!slots.length) return { empty: true, open };
@@ -275,10 +278,16 @@
         const weapons = {}, parts = [];
         for (const slot of "PSM") {
           if (!slots.includes(slot)) continue;
-          // A skipped weapon slot means you may bring anything. That is worth a flat 3 points.
-          weapons[slot] = isSkipped(slot)
-            ? { s: slot, free: true, v: 3, r: [], n: "free choice" }
-            : ranked(slot, usable(slot))[0];
+          if (isSkipped(slot)) {
+            // A skipped weapon slot means you may bring anything. That is worth a flat 3 points. If you named
+            // backup weapons, the best of them is shown. It can be worth more than 3 points, but never less.
+            const ownBest = ranked(slot, spare(slot))[0];
+            weapons[slot] = ownBest
+              ? { ...ownBest, spare: true, v: Math.max(3, ownBest.v) }
+              : { s: slot, free: true, v: 3, r: [], n: "free choice" };
+          } else {
+            weapons[slot] = ranked(slot, usable(slot))[0];
+          }
           if (!weapons[slot]) return null;
           parts.push(weapons[slot]);
         }
@@ -333,13 +342,18 @@
 
       const best = list[0], base = evaluate([]); // base: the plan without any skip
       // For each single skip: how much the total changes against "no skip". It tells which skip hurts least.
-      // When the skip is the frame slot, the backup frame that would be used is named too.
+      // When the skip is a slot, the backup item that would be used is named too.
+      const backupIn = plan => {
+        const slot = plan.skip[0].s;
+        if (slot === "F") return plan.frame.n;
+        return slot && plan.weapons[slot].spare ? plan.weapons[slot].n : null;
+      };
       const gains = base
         ? plansWith(1)
           .map(plan => ({
             ...plan.skip[0],
             gain: plan.total - base.total,
-            backup: plan.skip[0].s === "F" ? plan.frame.n : null,
+            backup: backupIn(plan),
           }))
           .sort((x, y) => y.gain - x.gain)
         : [];

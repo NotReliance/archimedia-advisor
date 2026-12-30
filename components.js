@@ -16,7 +16,7 @@
   const signed = v => (v >= .05 ? "+" : v <= -.05 ? "−" : "") + Math.abs(v).toFixed(1);
   const date = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const shortDate = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(" ", "\u00a0");
-  const requirement = x => x.m || (x.s === "F" ? "Rolled Warframe" : SLOT[x.s]);
+  const requirement = x => x.m || "Rolled " + (x.s === "F" ? "Warframe" : SLOT[x.s].toLowerCase());
   const overframe = n => "https://www.google.com/search?q=" + encodeURIComponent(`site:overframe.gg ${n} build`);
   // Sources: an exact link (u) beats the page of the forum thread (p). Only these sites are linked, see SOURCE in update.py.
   const SITES = [[/^https:\/\/forums\.warframe\.com\/\S+$/, "Forum post"], [/^https:\/\/(www\.|old\.)?reddit\.com\/r\/\w+\/comments\/\w+\/[^/\s]*\/\w+\S*$/, "Reddit comment"], [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"], [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"], [/^https:\/\/overframe\.gg\/build\/\d+\/\S*$/, "Overframe guide"], [/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/, "Video"]];
@@ -72,7 +72,8 @@
   };
   const EquipmentGroup = (st, h, s) => { const l = h.week[s]; return `<section class="card group"><h3>${icon(s)}${SLOT[s]}<span class="muted">${l.length}/3</span></h3>${BuffSelect(h, s)}${l.map(n => EquipmentItem(st, h, s, s, n)).join("") || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>'}</section>`; };
   const BackupFrames = (st, h) => `<section class="card group"><h3>${icon("F")}Backup Warframes</h3><p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. A fourth Warframe you add lands here.</p>${st.backup.map(n => EquipmentItem(st, h, "F", "X", n)).join("")}</section>`;
-  const Equipment = (st, h) => `<div><h2>Equipment</h2><div class="legend muted"><span class="g">${icon("built")}Built</span><span class="o">${icon("none")}No build</span><span class="x">${icon("missing")}Don't own</span></div></div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>${BackupFrames(st, h)}`;
+  const BackupWeapons = (st, h) => `<section class="card group"><h3>${icon("M")}Backup weapons</h3><p class="muted" style="margin:0 0 6px">Used when giving up the points of a weapon slot pays off. A fourth weapon you add to a slot lands here.</p>${[..."PSM"].flatMap(s => st.spare[s].map(n => EquipmentItem(st, h, s, "X" + s, n))).join("")}</section>`;
+  const Equipment = (st, h) => `<div><h2>Equipment</h2><div class="legend muted"><span class="g">${icon("built")}Built</span><span class="o">${icon("none")}No build</span><span class="x">${icon("missing")}Don't own</span></div></div><div class="groups">${[..."FPSM"].map(s => EquipmentGroup(st, h, s)).join("")}</div>${BackupFrames(st, h)}${BackupWeapons(st, h)}`;
 
   const options = (l, v) => `<option value="">Not set</option>` + l.map(n => `<option${n === v ? " selected" : ""}>${esc(n)}</option>`).join("");
   const MissionCard = (h, m, i) => `<div class="mission">
@@ -95,7 +96,7 @@
     const f = e.frame, skip = e.skip.map(requirement), backup = f && e.skip.some(x => x.s === "F");
     const weapon = s => { const w = e.weapons[s], main = w && !e.own && w === e.main; return `<div class="weapon${main ? " main" : ""}">${art(h, s, w && !w.free && w.n, `<svg viewBox="0 0 48 38" aria-hidden="true"><path d="${ART[s]}"/></svg>`)}<strong>${w ? esc(w.n) : "Open"}</strong><span class="muted">${main ? "Main weapon" : SLOT[s]}</span></div>`; };
     return `<section class="card hero"><h2 class="ribbon">Take this loadout</h2>${f ? art(h, "F", f.n, "") : ""}<p class="frame">${f ? esc(f.n) : "No Warframe yet"}</p>
-      ${backup ? '<p class="muted">Backup Warframe instead of your rolled selection</p>' : ""}${e.own ? `<p class="muted">Main damage from ${esc(f.n)}'s abilities</p>` : ""}
+      ${backup ? '<p class="muted">Backup Warframe instead of your rolled selection</p>' : ""}${[..."PSM"].filter(s => e.weapons[s] && e.weapons[s].spare).map(s => `<p class="muted">Backup ${SLOT[s].toLowerCase()} weapon instead of your rolled selection</p>`).join("")}${e.own ? `<p class="muted">Main damage from ${esc(f.n)}'s abilities</p>` : ""}
       <div class="loadout">${[..."PSM"].map(weapon).join("")}</div>
       <div class="skip${skip.length ? "" : " none"}">${icon(skip.length ? "skip" : "built")}<span>${skip.length ? "Skip: " + esc(skip.join(", ")) : "Skip nothing"}</span></div>
       ${ScoreSegments(e)}
