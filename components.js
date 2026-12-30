@@ -15,6 +15,7 @@
   const OUTCOME = { g: "Went well", h: "Rough", f: "Failed" };
   const signed = v => (v >= .05 ? "+" : v <= -.05 ? "−" : "") + Math.abs(v).toFixed(1);
   const date = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const shortDate = d => new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(" ", "\u00a0");
   const requirement = x => x.m || (x.s === "F" ? "Rolled Warframe" : SLOT[x.s]);
   const overframe = n => "https://www.google.com/search?q=" + encodeURIComponent(`site:overframe.gg ${n} build`);
   // Sources: an exact link (u) beats the page of the forum thread (p). Only these sites are linked, see SOURCE in update.py.
@@ -113,7 +114,7 @@
     const runs = h.engine.evidence(s, n).filter(c => !c.own), posts = [...new Map(runs.filter(c => c.u && siteOf(c.u)).map(c => [c.u, c])).values()].slice(-6);
     const pages = [...new Set(runs.filter(c => !(c.u && siteOf(c.u)) && +c.p).map(c => +c.p))].sort((a, b) => a - b);
     const own = itemLinks(st, s + n).map(l => link(l.u, linkLabel(l)));
-    return `<p class="muted sources">Sources: ${[wikiItem(h, s, n), ...own, ...posts.map(c => source(c, h)), ...(pages.length ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")] : [])].join(", ")}</p>`;
+    return `<p class="muted sources">Sources: ${[wikiItem(h, s, n), ...own, ...(posts.length ? ["runs from " + posts.map(c => link(c.u, shortDate(c.d) + (siteOf(c.u) === "Forum post" ? "" : ` (${siteOf(c.u)})`))).join(", ")] : []), ...(pages.length ? ["thread page " + pages.map(p => source({ p }, h, String(p))).join(" ")] : [])].join(", ")}</p>`;
   }
   function ReasoningPanel(st, e, h) {
     const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter((x, i, a) => x && !x.free && (x.r.length || itemLinks(st, x.s + x.n).length) && a.indexOf(x) === i);
