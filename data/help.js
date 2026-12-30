@@ -28,5 +28,5 @@ window.HELP={"updated":"2026-12-30",
 ],
 "notes":[
 {"k":"source","t":"The runs in this app come from a forum thread. Mostly regular players write there, so a loadout that went well for them can be harder for you."},
-{"k":"missing","t":"Do you miss many items? That is normal at the start. Mark them with the cross and add your best Warframe as a backup."}
+{"k":"missing","t":"Missing many items? That is normal at the start. Mark them with the cross and add your best Warframe as a backup."}
 ]};
