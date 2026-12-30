@@ -130,6 +130,21 @@ How much each general reason counts. They are used in `engine.js`.
 | `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`) | `0.4` |
 | `solo` | Factor that makes Transference Distortion and Powerless count more when you play alone | `1.35` |
 
+### How well do the scores fit?
+
+`node test/backtest.js` asks the engine about every run in which the offered items are known, without telling it what the
+player took, and counts how often its first place is the item the player took. Run it before and after you change a score.
+Result on 30 December 2026:
+
+| | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
+|---|---|---|---|---|---|
+| Warframe | 76 | 32% | 56% | 57% | 40% |
+| Weapons | 158 | 34% | 58% | 57% | 52% |
+
+What this says: the runs of other players help the most. The scores for the restrictions neither help nor hurt here,
+the difference is much smaller than what luck does with so few runs. They rest on what the game does, not on these
+numbers. Players also take what they own and like, so 100% is not the goal.
+
 ### traits: what the letters mean
 
 Each Warframe has a short word of trait letters in `frames`, for example Dante is `"olex"`. Each letter is one
