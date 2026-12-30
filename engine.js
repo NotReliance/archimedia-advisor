@@ -414,16 +414,18 @@
     // SECTION 7: Pick the tips that fit.
     // Tips are only shown, they do not change any score. A tip can be wrong for some weeks or some Warframes:
     //   off  it stops working under a restriction. Example: "call your on-call crew" is "off" under Gear Embargo,
-    //        because that restriction blocks the crew.
+    //        because that restriction blocks the crew. For a mission tip it can also be a twist or a risk.
+    //   with it only makes sense when all of these are active. Example: a tip for Vamp Rock together with Vampyric Liminus.
     //   f    it needs a Warframe with this trait letter. Example: Arcane Persistence needs a lot of armor ("A").
     //   no   it does nothing for a Warframe with one of these letters. Example: energy arcanes and Hildryn ("n").
-    // "mods" are the restrictions you keep, "frame" is the name of the Warframe you take (it can be left out).
+    // "mods" are the restrictions you keep (for a mission tip also its twist and risks), "frame" is the name of the Warframe you take (it can be left out).
     // tips.fits(tip, mods, frame) answers yes or no for one tip. tips.of(name, mods, frame) gives the fitting tips of
     // one restriction, and with an empty name the tips that are good every week. Tips about one arcane or mod come last.
     // ---------------------------------------------------------------------------------------------------------
     const fits = (tip, mods, frame) => {
       const traits = (info.get("F" + frame) || {}).t;
       return !(tip.off || []).some(name => mods.includes(name))
+        && (tip.with || []).every(name => mods.includes(name))
         && (traits === undefined || ((!tip.f || traits.includes(tip.f)) && ![...(tip.no || "")].some(letter => traits.includes(letter))));
     };
     const tips = {
