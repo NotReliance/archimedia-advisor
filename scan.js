@@ -164,20 +164,21 @@
 
   // On some tiles the game draws a big triangle with an exclamation mark behind the item. Its outlines disturb the
   // comparison, so we draw the same sign here, make its fingerprint and take its part out of the tile.
+  const CORNERS = [[2, -41], [45, 37], [-42, 37]];   // the corners of the triangle, in units from the middle of the tile
   const SIGN = (() => {
-    const pic = new Float32Array(PIC * PIC), corners = [[2, -41], [45, 37], [-42, 37]];
+    const pic = new Float32Array(PIC * PIC);
     // Tells on which side of the line from a to b a point lies: a value above 0 means inside of the triangle.
     const inside = (a, b, x, y) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) > 0;
     for (let j = 0; j < PIC; j++) for (let i = 0; i < PIC; i++) {
       const x = ((i + .5) / PIC - .5) * LAYOUT.picture, y = ((j + .5) / PIC - .5) * LAYOUT.picture;
       const mark = (x > -3 && x < 6 && y > -16 && y < 12) || Math.hypot(x - 1.5, y - 22) < 5;
-      pic[j * PIC + i] = !mark && corners.every((c, k) => inside(c, corners[(k + 1) % 3], x, y)) ? 70 : 50;
+      pic[j * PIC + i] = !mark && CORNERS.every((c, k) => inside(c, CORNERS[(k + 1) % 3], x, y)) ? 70 : 50;
     }
     return level(fields(runningSums(outlines(soften(pic, PIC), PIC), PIC), PIC, 0, 0));
   })();
 
-  // The tile counts as marked when at least this much of the sign is left. Measured: 0.25 and more on tiles with
-  // the sign, 0.08 and less on all others.
+  // While comparing, a tile is treated as marked when at least this much of the sign is left. Measured: 0.25 and more
+  // on tiles where the item covers little of the sign, 0.08 and less without a sign.
   const SIGN_FROM = .16;
 
   // Multiplies two fingerprints field by field and adds everything up: 1 means the same, 0 nothing alike.
@@ -228,8 +229,54 @@
       all.forEach((list, row) => list.forEach((found, column) => {
         if (found[0].v < CLEAR) list[column] = tile(row, column, near);
       }));
+      findSigns(gray, width, height, left, top, unit, near, all);
     }
     return all;
+  }
+
+  // Finds out which tiles have a warning sign, and writes it to list.sign of each tile. Big items cover most of the
+  // sign, so comparing outlines is not enough here. But the ground inside of the triangle is always a bit brighter
+  // than the ground outside, and by the same amount ("step") on the whole screen. So we walk along the three sides of
+  // the triangle and compare a point just inside with a point just outside. Pairs where the item covers the outer
+  // point do not count. With a sign the inner points are brighter by exactly that step, without one they are as dark
+  // as the outer ones.
+  const SIDES = CORNERS.flatMap((from, k) => {
+    const to = CORNERS[(k + 1) % 3], x = to[0] - from[0], y = to[1] - from[1], length = Math.hypot(x, y);
+    // 48 pairs on each side, without the ends, because the corners are round. Each point is 3.5 units off the line.
+    return Array.from({ length: 48 }, (_, i) => {
+      const t = .09 + .82 * i / 47, off = 3.5 / length;
+      return [1, -1].map(side => [from[0] + x * t - y * off * side, from[1] + y * t + x * off * side]);
+    });
+  });
+  const SAME = 4;   // brightness values that differ by up to 4 of 255 count as the same
+  function findSigns(gray, width, height, left, top, unit, near, all) {
+    const size = LAYOUT.picture * near[2] / PIC;   // the shift was measured in small pixels, this makes it units
+    const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
+    const tiles = all.flatMap((lists, row) => lists.map((list, column) => {
+      const bright = ([x, y]) => {
+        const px = left + (LAYOUT.x + column * LAYOUT.right + near[0] * size + x) * unit - .5;
+        const py = top + (LAYOUT.y + row * LAYOUT.down + near[1] * size + y) * unit - .5;
+        return gray[Math.min(height - 1, Math.max(0, Math.round(py))) * width + Math.min(width - 1, Math.max(0, Math.round(px)))];
+      };
+      // How bright is the ground? Items never reach the strips to the left and right of the tile.
+      const beside = [];
+      for (let y = -40; y <= 40; y += 3) for (let x = 56; x <= 72; x += 3) beside.push(bright([x, y]), bright([-x, y]));
+      const ground = middle(beside);
+      const inner = SIDES.map(pair => pair.map(point => bright(point) - ground))
+        .filter(([, outside]) => Math.abs(outside) <= SAME).map(([inside]) => inside);
+      // The number of inner points that are brighter than the ground by about this much.
+      const count = step => inner.filter(v => Math.abs(v - step) <= SAME).length;
+      return { list, count, dark: count(0) };
+    }));
+    // The step is taken from the tiles where it is easy to see.
+    const steps = [];
+    for (const tile of tiles) {
+      let best = 0, step = 0;
+      for (let test = 8; test <= 60; test++) if (tile.count(test) > best) { best = tile.count(test); step = test; }
+      if (best >= 20 && best > 2 * tile.dark) steps.push(step);
+    }
+    const step = steps.length ? middle(steps) : 0;
+    for (const { list, count, dark } of tiles) list.sign = step > 0 && count(step) >= 6 && count(step) > 2 * dark;
   }
 
   // From this similarity on a tile is clear enough to tell where the others are.
@@ -344,7 +391,7 @@
     }
     const result = { found: sure(tiles) >= ENOUGH };
     SLOTS.forEach((slot, row) => {
-      result[slot] = tiles[row].map(list => ({ n: list[0].n, v: list[0].v, sure: isSure(list), sign: list[0].sign,
+      result[slot] = tiles[row].map(list => ({ n: list[0].n, v: list[0].v, sure: isSure(list), sign: Boolean(list.sign),
         others: list.slice(1, 4).map(x => x.n) }));
     });
     return result;
