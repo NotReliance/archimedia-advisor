@@ -1,4 +1,26 @@
 #!/usr/bin/env python3
+# WHAT THIS FILE IS FOR
+# The app learns from two kinds of data: the list of Warframes and weapons (data/items.js) and the runs other
+# players posted in the forum thread (data/runs.js). This script keeps both up to date and checks that they are
+# correct, so that the app does not work with typos or broken files.
+#
+# WHEN IT RUNS
+# By hand, from a terminal, on the computer of the owner or of an agent: for example "python update.py --check".
+# It never runs inside the app and never runs by itself. The app only reads the files this script writes.
+#
+# WHAT GOES IN
+#  - a text file or forum pages (to read runs from), or a finished file with runs in JSON (new.json),
+#  - or the item lists of the WFCD project on GitHub (to rebuild data/items.js),
+#  - and the existing files in data/ (to check names against).
+#
+# WHAT COMES OUT
+# Changed files in data/ (a copy of the old file is kept as .js.bak) and short messages in the terminal, for
+# example "unknown (P): Boltorr" when a weapon name is not in the item list. "--check" ends with "Errors: 0" when
+# all is fine. The only things sent over the internet are the questions to the local AI program (Ollama) and the
+# downloads of forum pages and item lists.
+#
+# Word list: a "slot" is one of F (Warframe), P (primary), S (secondary) or M (melee). A "run" is one report of a
+# player: what they brought and how it went. A "variant" is a version of an item, like "Boltor Prime".
 """Update the data files of the Archimedea Advisor (Python standard library only).
 
   python update.py thread.txt          extract runs from copied thread text with a local LLM
@@ -14,83 +36,105 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
+# The forum thread with the player reports. %d is replaced by the page number.
 THREAD = "https://forums.warframe.com/topic/1517346-your-edaeta-experience-this-week/page/%d/"
+# Where the item lists come from: the public WFCD project, which collects game data.
 WFCD = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/"
+# Weapons that have an Incarnon form from the start. The others are found through their "Incarnon Genesis" item.
 NATIVE_INCARNON = {"Felarx", "Innodem", "Laetum", "Phenmor", "Praedos", "Onos", "Ruvox", "Thalys"}
+# Words in front of or behind a name that make a variant, not a new item: "Kuva Bramma" is a Bramma,
+# "Boltor Prime" is a Boltor. They let us group variants into one family.
 PREFIX = re.compile(r"^(Kuva|Tenet|Coda|Prisma|Dex|Mara|Rakta|Sancti|Secura|Synoid|Telos|Vaykor|Carmine|Ceti) ")
 SUFFIX = re.compile(r" (Prime|Vandal|Wraith|Umbra)$")
 FRAME_CATEGORIES = {"Suits", "SpecialItems"}  # leaves out Necramechs and Helminth
-# Links the app shows as a source. components.js has the same list.
+# Links the app shows as a source. components.js has the same list. Only these sites are accepted, so that no
+# other address ends up in the data by mistake.
 SOURCE = re.compile(r"https://(forums\.warframe\.com|wiki\.warframe\.com|(www\.|old\.)?reddit\.com)/[^\s\"'<>]+")
 
 
+# ---------- Reading and writing the data files ----------
 def read_js(name):
+    """Reads one file in data/ and returns its content as plain data.
+    The files look like window.NAME={...}; so this cuts off everything up to the first "=" and the final ";"."""
     text = (DATA / name).read_text(encoding="utf-8")
     return json.loads(text[text.index("=") + 1:].strip().rstrip(";"))
 
 
 def write_js(name, var, value, by_line):
-    """Writes window.VAR=<JSON>; with one entry per line for the keys in by_line."""
+    """Writes window.VAR=<JSON>; with one entry per line for the keys in by_line.
+    One entry per line keeps the file readable and makes changes easy to see in a review.
+    The old file is first copied to a .js.bak file, so that a bad update can be undone."""
     target = DATA / name
     if target.exists():
         shutil.copy(target, target.with_suffix(".js.bak"))
 
-    def dump(x):
-        return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    def dump(data):
+        return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     parts = [dump({k: v for k, v in value.items() if k not in by_line})[1:-1]]
-    parts += ['"%s":[\n%s\n]' % (k, ",\n".join(dump(x) for x in value[k])) for k in by_line]
+    parts += ['"%s":[\n%s\n]' % (k, ",\n".join(dump(entry) for entry in value[k])) for k in by_line]
     target.write_text("window.%s={%s};\n" % (var, ",\n".join(parts)), encoding="utf-8")
 
 
 # ---------- Frames and weapons ----------
 def load_wfcd(filename, source):
+    """Gets one item list of the WFCD project: from a local folder if "source" is given, else from GitHub."""
     if source:
         return json.loads((Path(source) / filename).read_text(encoding="utf-8"))
-    with urllib.request.urlopen(WFCD + filename, timeout=120) as r:
-        return json.load(r)
+    with urllib.request.urlopen(WFCD + filename, timeout=120) as response:
+        return json.load(response)
 
 
 def picture_and_page(name, entries):
-    """Image file and wiki page of a family, taken from the base item or else from its first variant."""
-    x = next((e for e in entries if e["name"] == name), entries[0])
-    page = urllib.parse.unquote((x.get("wikiaUrl") or "").partition("/w/")[2]).replace("_", " ") or x["name"]
-    return {**({"img": x["imageName"]} if x.get("imageName") else {}), **({"wiki": page} if page != name else {})}
+    """Image file and wiki page of a family, taken from the base item or else from its first variant.
+    The wiki page is only stored when it differs from the name, to keep the data small."""
+    entry = next((e for e in entries if e["name"] == name), entries[0])
+    page = urllib.parse.unquote((entry.get("wikiaUrl") or "").partition("/w/")[2]).replace("_", " ") or entry["name"]
+    return {**({"img": entry["imageName"]} if entry.get("imageName") else {}),
+            **({"wiki": page} if page != name else {})}
 
 
 def build_items(source=None):
+    """Builds the new content of data/items.js: all Warframes and all weapons, one entry per family.
+    A frame gets health (hp), shields (sh), armor (ar) and energy (en): the highest value among its variants.
+    A weapon gets i (1 if it has an Incarnon form) and a (1 if it does area damage, guns only)."""
+    # Names of weapons that have an Incarnon form: every "<name> Incarnon Genesis" item points to one.
     genesis = {x["name"][:-len(" Incarnon Genesis")] for x in load_wfcd("Misc.json", source)
                if x.get("name", "").endswith(" Incarnon Genesis")} | NATIVE_INCARNON
     frames, frame_entries = {}, {}
-    for x in load_wfcd("Warframes.json", source):
-        if x.get("productCategory") not in FRAME_CATEGORIES:
+    for entry in load_wfcd("Warframes.json", source):
+        if entry.get("productCategory") not in FRAME_CATEGORIES:
             continue
-        base = SUFFIX.sub("", x["name"])
+        base = SUFFIX.sub("", entry["name"])  # "Ash Prime" becomes "Ash"
         base = "Sirius & Orion" if base == "Orion & Sirius" else base
-        f = frames.setdefault(base, {"n": base, "v": [], "hp": 0, "sh": 0, "ar": 0, "en": 0})
-        f["v"].append(x["name"])
-        frame_entries.setdefault(base, []).append(x)
+        frame = frames.setdefault(base, {"n": base, "v": [], "hp": 0, "sh": 0, "ar": 0, "en": 0})
+        frame["v"].append(entry["name"])
+        frame_entries.setdefault(base, []).append(entry)
         for key, field in (("hp", "health"), ("sh", "shield"), ("ar", "armor"), ("en", "power")):
-            f[key] = max(f[key], x.get(field) or 0)
+            frame[key] = max(frame[key], entry.get(field) or 0)
     for base, entries in frame_entries.items():
         frames[base].update(picture_and_page(base, entries))
     weapons = []
     for filename, slot in (("Primary.json", "P"), ("Secondary.json", "S"), ("Melee.json", "M")):
+        # Parts of weapons ("Component") and the old Mk1 weapons are not wanted.
         entries = [x for x in load_wfcd(filename, source)
                    if "Component" not in x.get("type", "") and not x["name"].startswith(("Mk1", "MK1"))]
         known, families = {x["name"] for x in entries}, {}
 
-        def family(n):
-            for m in (SUFFIX.sub("", n), PREFIX.sub("", n), re.sub(r"^Dual Coda ", "Dual ", n)):
-                if m != n and (m in known or m == SUFFIX.sub("", n)):
-                    return m
-            return n
-        for x in entries:
-            families.setdefault(family(x["name"]), []).append(x)
+        def family(name):
+            """Finds the base weapon of a variant: "Kuva Bramma" gives "Bramma", "Boltor Prime" gives "Boltor"."""
+            for candidate in (SUFFIX.sub("", name), PREFIX.sub("", name), re.sub(r"^Dual Coda ", "Dual ", name)):
+                if candidate != name and (candidate in known or candidate == SUFFIX.sub("", name)):
+                    return candidate
+            return name
+        for entry in entries:
+            families.setdefault(family(entry["name"]), []).append(entry)
         for base, variants in families.items():
+            # Area damage: a gun whose first three attacks include an explosion (AoE).
             area = slot != "M" and any(
-                a.get("shot_type") == "AoE" for x in variants for a in (x.get("attacks") or [])[:3])
+                attack.get("shot_type") == "AoE" for x in variants for attack in (x.get("attacks") or [])[:3])
             weapons.append({"n": base, "s": slot, "v": sorted({x["name"] for x in variants}),
                             "i": int(base in genesis), "a": int(area), **picture_and_page(base, variants)})
+    # Kitguns and Zaws are built by the player from parts, so the game data has no single item for them.
     weapons += [{"n": n, "s": s, "v": [n], "i": 0, "a": 0, **({"wiki": "Kitgun"} if "Kitgun" in n else {})}
                 for n, s in (("Kitgun (Primary)", "P"), ("Kitgun (Secondary)", "S"), ("Zaw", "M"))]
     return {"updated": datetime.date.today().isoformat(), "frames": sorted(frames.values(), key=lambda f: f["n"]),
@@ -98,26 +142,33 @@ def build_items(source=None):
 
 
 # ---------- Name checks ----------
-def norm(s):
-    return re.sub(r"[^a-z0-9]", "", s.lower().replace(" and ", ""))
+def norm(text):
+    """Makes names comparable: lower case, no " and ", no spaces or signs. Same idea as norm() in engine.js."""
+    return re.sub(r"[^a-z0-9]", "", text.lower().replace(" and ", ""))
 
 
 def name_index(items):
+    """A table from every known spelling of an item to (name, slot), so that a name from a forum post can be
+    looked up even if the case or the signs differ."""
     index = {}
-    for f in items["frames"]:
-        for n in [f["n"], *f["v"]]:
-            index[norm(n)] = (n, "F")
-    for w in items["weapons"]:
-        for n in [w["n"], *w["v"]]:
-            index[norm(n)] = (n, w["s"])
+    for frame in items["frames"]:
+        for name in [frame["n"], *frame["v"]]:
+            index[norm(name)] = (name, "F")
+    for weapon in items["weapons"]:
+        for name in [weapon["n"], *weapon["v"]]:
+            index[norm(name)] = (name, weapon["s"])
     return index
 
 
 def check_run(raw, index, mods):
-    """Cleans one run. Returns (run, messages); run is None if it is unusable."""
+    """Cleans one run. Returns (run, messages); run is None if it is unusable.
+    Everything is checked against the known lists: unknown names and restrictions are dropped and reported in
+    the messages, so that the person running the update can fix them. "mods" holds the valid restriction names."""
     messages, run = [], {"m": str(raw.get("m", "")).upper(), "d": str(raw.get("d", "")), "p": int(raw.get("p") or 0)}
+    # Mode (ETA or EDA) and date (YYYY-MM-DD) are a must. Without them the run is useless.
     if run["m"] not in ("ETA", "EDA") or not re.fullmatch(r"\d{4}-\d\d-\d\d", run["d"]):
         return None, ["mode or date missing"]
+    # The items the player used: f = Warframe, P = primary, S = secondary, M = melee.
     for key, slot in (("f", "F"), ("P", "P"), ("S", "S"), ("M", "M")):
         if raw.get(key):
             hit = index.get(norm(str(raw[key])))
@@ -125,41 +176,47 @@ def check_run(raw, index, mods):
                 run[key] = hit[0]
             else:
                 messages.append("unknown (%s): %s" % (slot, raw[key]))
+    # The items that were offered that week, in the same way.
     for key, slot in (("of", "F"), ("oP", "P"), ("oS", "S"), ("oM", "M")):
         good = []
-        for n in raw.get(key) or []:
-            hit = index.get(norm(str(n)))
+        for name in raw.get(key) or []:
+            hit = index.get(norm(str(name)))
             if hit and hit[1] == slot:
                 good.append(hit[0])
             else:
-                messages.append("unknown (%s): %s" % (slot, n))
+                messages.append("unknown (%s): %s" % (slot, name))
         if good:
             run[key] = good
-    restrictions = [n for n in raw.get("r") or [] if n in mods]
+    restrictions = [name for name in raw.get("r") or [] if name in mods]
     if restrictions:
         run["r"] = restrictions
     for key in ("flex", "solo"):
         if raw.get(key):
             run[key] = 1
-    if raw.get("pt") in range(1, 38):
+    if raw.get("pt") in range(1, 38):  # research points, 37 is the maximum
         run["pt"] = raw["pt"]
+    # How it went: g = well, h = rough, f = failed. Anything else counts as "well".
     run["e"] = raw["e"] if raw.get("e") in ("g", "h", "f") else "g"
     for key in ("skip", "note"):
         if raw.get(key):
-            run[key] = str(raw[key])[:160]
+            run[key] = str(raw[key])[:160]  # kept short, so that one post cannot fill the file
     if raw.get("u"):
         if SOURCE.fullmatch(str(raw["u"])):
             run["u"] = str(raw["u"])
         else:
             messages.append("source link left out: %s" % raw["u"])
+    # A run without a single known item says nothing, so it is thrown away.
     return (run if any(k in run for k in ("f", "P", "S", "M", "of")) else None), messages
 
 
 def run_key(run):
+    """What makes a run "the same" as another: mode, date and the four items. Used to skip duplicates."""
     return tuple(run.get(k, "") for k in ("m", "d", "f", "P", "S", "M"))
 
 
 def add_runs(candidates):
+    """Checks each candidate run and adds the good new ones to data/runs.js (sorted by date).
+    Duplicates are skipped. Problems are printed. The file is only rewritten if something was added."""
     data = read_js("runs.js")
     mods = {x["n"] for x in read_js("rules.js")["mods"]}
     index, seen, added = name_index(read_js("items.js")), {run_key(r) for r in data["runs"]}, 0
@@ -179,7 +236,10 @@ def add_runs(candidates):
 
 
 # ---------- Local LLM ----------
+# "LLM" means a language model, an AI program. Normally it runs on the same computer (Ollama), so no forum text
+# leaves the machine. It reads forum posts and fills in the fields of data/prompt.js.
 def schema(mods):
+    """The shape the AI has to answer in. It forces valid JSON and limits "r" to the known restriction names."""
     text, names = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
     return {"type": "object", "required": ["runs"], "properties": {"runs": {"type": "array", "items": {
         "type": "object", "required": ["m", "d", "e", "note"], "properties": {
@@ -191,19 +251,24 @@ def schema(mods):
 
 
 def ask_ollama(text, page, args, mods):
+    """Sends one piece of forum text to the local AI together with the instructions of data/prompt.js.
+    Returns the runs it found. Each gets the page number it came from. Temperature 0 means: no guessing
+    for variety, the same text should give the same answer."""
     body = {"model": args.model, "stream": False, "format": schema(mods),
             "options": {"temperature": 0, "num_ctx": 16384},
             "messages": [{"role": "system", "content": read_js("prompt.js")}, {"role": "user", "content": text}]}
     request = urllib.request.Request(args.ollama + "/api/chat", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=900) as r:
-        runs = json.loads(json.load(r)["message"]["content"])["runs"]
+    with urllib.request.urlopen(request, timeout=900) as response:
+        runs = json.loads(json.load(response)["message"]["content"])["runs"]
     for run in runs:
         run["p"] = page
     return runs
 
 
 def chunks(text, size=9000):
+    """Cuts a long text into pieces of about 9000 characters at blank lines, so that the AI can read them
+    one by one without losing a post in the middle."""
     part = ""
     for paragraph in re.split(r"\n\s*\n", text):
         if part and len(part) + len(paragraph) > size:
@@ -215,29 +280,34 @@ def chunks(text, size=9000):
 
 
 def load_page(number):
+    """Downloads one page of the forum thread and turns it into plain text.
+    Before each post it puts a line [Link: ...] with the address of the post, and before each time stamp a line
+    [Date: ...], so that the AI can copy them. Scripts, menus and page furniture are cut out."""
     request = urllib.request.Request(THREAD % number, headers={"User-Agent": "Mozilla/5.0 (Archimedea Advisor)"})
-    with urllib.request.urlopen(request, timeout=60) as r:
-        s = r.read().decode("utf-8", "replace")
-    s = re.sub(r"(?is)<(script|style|nav|header|footer).*?</\1>", " ", s)
-    s = re.sub(r'(?i)<article[^>]*id=["\']elComment_(\d+)["\'][^>]*>',
-               lambda m: "\n\n[Link: %s#findComment-%s] " % (THREAD % number, m[1]), s)
-    s = re.sub(r'(?i)<time[^>]*datetime=["\']([^"\']+)["\'][^>]*>', r"\n\n[Date: \1] ", s)
-    s = re.sub(r"(?i)</(p|div|li|article|h\d)>|<br\s*/?>", "\n", s)
-    s = html.unescape(re.sub(r"<[^>]+>", " ", s))
-    return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t]+", " ", s))
+    with urllib.request.urlopen(request, timeout=60) as response:
+        page_text = response.read().decode("utf-8", "replace")
+    page_text = re.sub(r"(?is)<(script|style|nav|header|footer).*?</\1>", " ", page_text)
+    page_text = re.sub(r'(?i)<article[^>]*id=["\']elComment_(\d+)["\'][^>]*>',
+                       lambda m: "\n\n[Link: %s#findComment-%s] " % (THREAD % number, m[1]), page_text)
+    page_text = re.sub(r'(?i)<time[^>]*datetime=["\']([^"\']+)["\'][^>]*>', r"\n\n[Date: \1] ", page_text)
+    page_text = re.sub(r"(?i)</(p|div|li|article|h\d)>|<br\s*/?>", "\n", page_text)
+    page_text = html.unescape(re.sub(r"<[^>]+>", " ", page_text))
+    return re.sub(r"\n\s*\n+", "\n\n", re.sub(r"[ \t]+", " ", page_text))
 
 
+# ---------- The command line ----------
 def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("files", nargs="*")
-    p.add_argument("--pages")
-    p.add_argument("--json")
-    p.add_argument("--items", action="store_true")
-    p.add_argument("--check", action="store_true")
-    p.add_argument("--source", help=argparse.SUPPRESS)
-    p.add_argument("--model", default="gemma4:12b")
-    p.add_argument("--ollama", default="http://localhost:11434")
-    args = p.parse_args()
+    """Reads what was typed in the terminal and does the matching job. See the list at the top of the file."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("files", nargs="*")
+    parser.add_argument("--pages")
+    parser.add_argument("--json")
+    parser.add_argument("--items", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--source", help=argparse.SUPPRESS)
+    parser.add_argument("--model", default="gemma4:12b")
+    parser.add_argument("--ollama", default="http://localhost:11434")
+    args = parser.parse_args()
     if args.items:
         items = build_items(args.source)
         write_js("items.js", "ITEMS", items, ["frames", "weapons"])
@@ -246,11 +316,13 @@ def main():
     rules = read_js("rules.js")
     mods = {x["n"] for x in rules["mods"]}
     if args.check:
+        # The check: every Warframe needs trait letters in rules.js, and every stored run must pass check_run
+        # without a message. Any problem is printed and makes the exit code fail.
         items, errors = read_js("items.js"), 0
         index = name_index(items)
-        for f in items["frames"]:
-            if f["n"] not in rules["frames"]:
-                print("no traits in rules.js:", f["n"])
+        for frame in items["frames"]:
+            if frame["n"] not in rules["frames"]:
+                print("no traits in rules.js:", frame["n"])
                 errors += 1
         for run in read_js("runs.js")["runs"]:
             for text in check_run(run, index, mods)[1]:
@@ -262,12 +334,13 @@ def main():
         raw = json.loads(Path(args.json).read_text(encoding="utf-8"))
         add_runs(raw["runs"] if isinstance(raw, dict) else raw)
         return
+    # Otherwise: read text (files and/or downloaded pages), let the AI find the runs, and add them.
     texts = [(0, Path(name).read_text(encoding="utf-8")) for name in args.files]
     if args.pages:
         first, _, last = args.pages.partition("-")
         texts += [(n, load_page(n)) for n in range(int(first), int(last or first) + 1)]
     if not texts:
-        p.print_help()
+        parser.print_help()
         return
     found = []
     for page, text in texts:
