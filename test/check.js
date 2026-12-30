@@ -66,6 +66,16 @@ const tips = (n, mods) => R.tips.of(n, mods).map(x => x.t).join(" ");
 assert.ok(/on-call crew/.test(tips("Powerless", ["Powerless"])));
 assert.ok(!/on-call crew/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
 assert.ok(/Protective Sling/.test(tips("", [])) && !/Protective Sling/.test(tips("", ["Transference Distortion"])));
+// Tips about arcanes: only for Warframes that can use them, after the other tips, and only with known letters.
+const arcanes = (n, mods, frame) => R.tips.of(n, mods, frame).filter(x => x.a).map(x => x.a);
+assert.ok(arcanes("Constricted", ["Constricted"], "Valkyr").includes("Arcane Battery"));
+assert.deepEqual(arcanes("Constricted", ["Constricted"], "Hildryn"), []);
+assert.ok(arcanes("Lethargic Shields", [], "Valkyr").includes("Arcane Persistence"));
+assert.ok(!arcanes("Lethargic Shields", [], "Mesa").includes("Arcane Persistence"));
+assert.ok(!arcanes("Lethargic Shields", ["Permanent Injury"], "Valkyr").includes("Arcane Persistence"));
+assert.deepEqual(arcanes("Lethargic Shields", [], "Inaros"), []);
+assert.ok(R.tips.of("Constricted", [], "Valkyr").findIndex(x => x.a) > 0);
+for (const tip of read("rules.js").tips) for (const letter of [tip.f, tip.no]) assert.ok(!letter || "n0AG".includes(letter) || read("rules.js").traits[letter], tip.t);
 // Texts for newcomers: every entry has a text, every term a key of its own.
 const help = read("help.js");
 for (const list of ["guide", "ready", "terms", "notes"]) assert.ok(help[list].length && help[list].every(x => x.t));

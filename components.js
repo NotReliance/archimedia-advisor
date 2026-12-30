@@ -601,20 +601,25 @@
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
 
-  // "Tips from players" card: shows curated player tips for the restrictions you keep, followed by
-  // general tips that help every week (all filtered through engine.tips so conflicting tips are hidden).
+  // "Tips and arcanes" card: shows tips and helpful arcanes for the restrictions you keep, followed by general
+  // tips that help every week. engine.tips hides what does not work with your restrictions or your Warframe.
+  // A tip about an arcane starts with its name in bold, for example "Molt Reconstruct: Heals you by ...".
   function PlayerTips(st, e, h) {
     const tipSources = tip => tip.u.filter(siteOf).map(url => link(url, siteOf(url))).join(", ");
     const groupRow = (title, list) => (
       list.length
         ? `<li><strong>${esc(title)}</strong>`
-          + list.map(t => `<p>${esc(t.t)} <span class="muted sources">${tipSources(t)}</span></p>`).join("")
+          + list.map(t => `<p>${t.a ? `<b>${esc(t.a)}:</b> ` : ""}${esc(t.t)} <span class="muted sources">${tipSources(t)}</span></p>`).join("")
           + `</li>`
         : ""
     );
-    const rows = e.mods.map(name => groupRow(name, h.engine.tips.of(name, e.mods))).join("")
-      + groupRow("Every week", h.engine.tips.of("", e.mods));
-    return rows ? `<section class="card"><h2>Tips from players</h2><ul class="list tips">${rows}</ul></section>` : "";
+    const frame = e.frame && e.frame.n;
+    // The same arcane can help against two restrictions of the week. It is only shown once, at the first one.
+    const shown = new Set();
+    const once = list => list.filter(t => !t.a || (!shown.has(t.a) && shown.add(t.a)));
+    const rows = e.mods.map(name => groupRow(name, once(h.engine.tips.of(name, e.mods, frame)))).join("")
+      + groupRow("Every week", h.engine.tips.of("", e.mods, frame));
+    return rows ? `<section class="card"><h2>Tips and arcanes</h2><ul class="list tips">${rows}</ul></section>` : "";
   }
 
   // Collapsible "Compare all options" card: lists every offered item per slot with its score, expandable
