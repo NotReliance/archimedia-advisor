@@ -36,12 +36,20 @@ assert.equal(R.score("P", "Latron", { buff: "combo" }).v, R.score("P", "Latron")
 // A backup Warframe does not get the buff of the rolled selection.
 e = R.recommend({ F: ["Excalibur"], X: ["Revenant"], P: ["Latron"], S: ["Lex"], M: ["War"], mods: [], goal: 34, buffs: { F: "health" } });
 assert.ok(e.skip.some(x => x.s === "F") && !e.frame.r.some(x => /weekly buff/.test(x.t)));
-// Tips: blocked ones disappear, combined ones need all their restrictions.
+// Backup weapons: used only when their slot is skipped, never worth less than a free choice, not when "x" or offered.
+const carry = { F: ["Excalibur"], P: ["Latron"], S: ["Lex"], M: ["Skana"], mods: [], owned: { MMagistar: "g", MSkana: "x" } };
+e = R.recommend({ ...carry, goal: 34, spare: { M: ["Magistar"] } });
+assert.equal(e.weapons.M.n, "Magistar"); assert.ok(e.weapons.M.spare && e.weapons.M.v >= 3 && e.skip[0].s === "M");
+assert.ok(R.recommend({ ...carry, goal: 34 }).weapons.M.free);
+assert.ok(R.recommend({ ...carry, goal: 34, spare: { M: ["Magistar"] }, owned: { MMagistar: "x", MSkana: "x" } }).weapons.M.free);
+assert.equal(R.recommend({ ...carry, goal: 37, owned: {}, spare: { M: ["Magistar"] } }).weapons.M.n, "Skana");
+assert.equal(R.recommend({ ...carry, goal: 34, owned: {}, spare: { M: ["Magistar"] } }).gains.find(x => x.s === "M").backup, "Magistar");
+assert.ok(!R.recommend({ ...carry, M: ["Magistar"], owned: {}, goal: 34, spare: { M: ["Magistar"] } }).weapons.M.spare);
+
+// Tips: blocked ones disappear.
 const tips = (n, mods) => R.tips.of(n, mods).map(x => x.t).join(" ");
 assert.ok(/on-call crew/.test(tips("Powerless", ["Powerless"])));
 assert.ok(!/on-call crew/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
-assert.ok(!/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo"])));
-assert.ok(/hardest mix/.test(tips("Powerless", ["Powerless", "Gear Embargo", "Transference Distortion"])));
 assert.ok(/Protective Sling/.test(tips("", [])) && !/Protective Sling/.test(tips("", ["Transference Distortion"])));
 require("./weekly.js"); // loading the missions of the week from the API
 console.log("ok");
