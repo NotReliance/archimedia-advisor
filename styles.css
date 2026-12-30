@@ -60,7 +60,8 @@ textarea::placeholder{color:var(--muted);opacity:1}
 .group{padding:12px 8px 8px 16px}
 .group h3{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-right:8px}.group h3 .ico{width:24px;height:24px;color:var(--strong)}
 .group h3 .muted{margin-left:auto;font:500 14px "IBM Plex Mono",monospace}
-.group>p{padding-right:8px}
+.group>p,.group .buff{padding-right:8px}
+.group .buff{margin:2px 0 8px}
 .art{display:grid;place-items:center;position:relative}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.art:has(img) svg{display:none}
 .item .art{width:44px;height:44px;color:var(--muted)}.item.missing .art{opacity:.45}
 .item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
@@ -78,7 +79,7 @@ li.item{grid-template-columns:minmax(0,1fr) auto}
 label{font-size:14px;color:var(--muted);display:block}
 .mission{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 h2+.mission{border:0;padding-top:10px}.mission:last-child{padding-bottom:0}
-.mission select{margin-top:3px;text-overflow:ellipsis;color:var(--text);font-size:16px}
+.mission select,.buff select{margin-top:3px;text-overflow:ellipsis;color:var(--text);font-size:16px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
 details>summary::-webkit-details-marker{display:none}
