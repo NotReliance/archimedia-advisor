@@ -248,7 +248,8 @@ Tips for a mission, most of them from the thread.
 | `tip` | The tip, in English. May be empty | `"Bring single-target damage."` |
 | `p` | Thread page where it was said, `0` if not known | `2` |
 | `u` | Link to the source, if it is not the thread | `"https://overframe.gg/build/..."` |
-| `off` | Hidden while you keep one of these restrictions, as for `tips` | `["Gear Embargo"]` |
+| `off` | Hidden while you keep one of these restrictions, as for `tips`. Can also name a twist or a risk of the mission | `["Gear Embargo"]` |
+| `with` | Only shown when all of these restrictions, twists or risks are active | `["Vamp Rock","Vampyric Liminus"]` |
 
 ### deviations: the twists of a mission
 

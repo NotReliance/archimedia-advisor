@@ -220,12 +220,14 @@ def check_tips(rules, mods):
     """Checks the tips from players in rules.js. Returns one message per problem.
     Every restriction a tip names must exist, and every link must lead to one of the known sites."""
     messages = []
+    # A tip for a mission may also name a twist or a risk, for example "hide this under Vamp Rock".
+    known = set(mods) | {x["n"] for x in rules["deviations"] + rules["risks"]}
     for tip in rules["tips"] + rules["missions"]:
         text = tip.get("t") or tip.get("tip") or ""
         links = tip.get("u") or []
         links = [links] if isinstance(links, str) else links
-        for name in [tip.get("r"), *tip.get("off", [])]:
-            if name and name not in mods:
+        for name in [tip.get("r"), *tip.get("off", []), *tip.get("with", [])]:
+            if name and name not in (known if "tip" in tip else mods):
                 messages.append("tip with an unknown restriction (%s): %s" % (name, text))
         if "t" in tip and not links:
             messages.append("tip without a source: %s" % text)

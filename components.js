@@ -579,7 +579,8 @@
   }
 
   // "Missions and tips" card: explains the active deviations and risks for each entered mission, plus
-  // mission-specific tips from data/rules.js that still fit the restrictions you are keeping.
+  // mission-specific tips from data/rules.js that still fit the restrictions you are keeping and this week's twist
+  // and risks. Example: tips about healing Flare with abilities are hidden while Vamp Rock blocks abilities.
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map(m => {
       const conditions = [m.dev, ...m.risks]
@@ -587,7 +588,7 @@
         .map(name => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === name))
         .filter(Boolean);
       const tips = h.rules.missions.filter(
-        x => x.m === st.mode && x.n === m.n && x.tip && h.engine.tips.fits(x, e.mods)
+        x => x.m === st.mode && x.n === m.n && x.tip && h.engine.tips.fits(x, [...e.mods, m.dev, ...m.risks])
       );
       return `<li><strong>${esc(m.n)}</strong>`
         + conditions.map(x => (

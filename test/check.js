@@ -79,6 +79,10 @@ assert.ok(!arcanes("Constricted", ["Permanent Injury"], "Valkyr").includes("Hunt
 assert.ok(!arcanes("Undersupplied", ["No Pets Allowed"], "Valkyr").includes("Ammo Case"));
 assert.ok(R.tips.of("Constricted", [], "Valkyr").findIndex(x => x.a) > 0);
 for (const tip of read("rules.js").tips) for (const letter of (tip.f || "") + (tip.no || "")) assert.ok( "n0AG".includes(letter) || read("rules.js").traits[letter], tip.t);
+// Mission tips: "off" can also name a twist, and "with" needs all of its names to be active.
+const stage = (...active) => read("rules.js").missions.filter(x => x.n === "Stage Defense" && R.tips.fits(x, active)).map(x => x.tip).join(" ");
+assert.ok(/Protective Sling/.test(stage()) && !/Protective Sling/.test(stage("Vamp Rock")) && !/Protective Sling/.test(stage("Transference Distortion")));
+assert.ok(!/Arcane Grace/.test(stage("Vamp Rock")) && /Arcane Grace/.test(stage("Vamp Rock", "Vampyric Liminus")));
 // Texts for newcomers: every entry has a text, every term a key of its own.
 const help = read("help.js");
 for (const list of ["guide", "ready", "terms", "notes"]) assert.ok(help[list].length && help[list].every(x => x.t));
