@@ -21,4 +21,19 @@ assert.equal(e.frame.n, "Revenant");
 assert.equal(R.family("Kuva Nukor", "S"), "Nukor");
 assert.ok(R.score("P", "Kuva Bramma", { mods: ["Low Yield"] }).v < R.score("P", "Kuva Bramma").v);
 assert.ok(R.recommend({}).empty);
+
+// Weekly buffs: same ranking inside a slot, but a buffed slot is worth less to skip.
+const order = (buffs, s) => R.recommend({ ...week, goal: 37, buffs }).ranking[s].map(x => x.n).join();
+assert.equal(order({ P: "damage" }, "P"), order({}, "P"));
+const gain = buffs => R.recommend({ ...week, goal: 34, buffs }).gains.find(x => x.s === "P").gain;
+assert.ok(gain({ P: "damage" }) < gain({}));
+
+// The duration buff makes up for Abbreviated Abilities on a duration frame, and a buff only counts in its own slots.
+const loss = buff => R.score("F", "Loki", { buff }).v - R.score("F", "Loki", { buff, mods: ["Abbreviated Abilities"] }).v;
+assert.ok(loss("duration") < loss(undefined));
+assert.equal(R.score("P", "Latron", { buff: "combo" }).v, R.score("P", "Latron").v);
+
+// A backup Warframe does not get the buff of the rolled selection.
+e = R.recommend({ F: ["Excalibur"], X: ["Revenant"], P: ["Latron"], S: ["Lex"], M: ["War"], mods: [], goal: 34, buffs: { F: "health" } });
+assert.ok(e.skip.some(x => x.s === "F") && !e.frame.r.some(x => /weekly buff/.test(x.t)));
 console.log("ok");
