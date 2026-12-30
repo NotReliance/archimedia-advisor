@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archimedea Advisor</title>
+<meta name="claude:search" content="Archimedea Advisor for Warframe: enter the weekly selection, missions and restrictions for Elite Temporal Archimedea (ETA) and Elite Deep Archimedea (EDA) and get a recommended loadout, including which requirement to skip. Scores come from player runs in a forum thread. Calm dark sci-fi look, teal for EDA and red for ETA, input and result side by side on desktop. Also known as a loadout calculator or build advisor.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;600&family=Rajdhani:wght@600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-mode="EDA" data-theme="dark" data-view="input">
+<header id="header"></header>
+<main>
+  <div class="panel" id="input-panel" aria-label="Input">
+    <div id="run-settings"></div>
+    <section class="card" aria-label="Quick entry">
+      <label for="quick" class="sr">Type Warframes, weapons, missions and restrictions</label>
+      <textarea id="quick" rows="2" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Type Warframes, weapons, missions and restrictions …"></textarea>
+      <button class="btn primary wide" data-act="quickAdd"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+      <div id="suggestions"></div>
+      <p id="message" role="status"></p>
+    </section>
+    <div id="selection"></div>
+    <section class="card">
+      <details><summary><h2>Data and method</h2></summary>
+        <p id="method"></p>
+        <h3>Feed new runs</h3>
+        <p>Copy the prompt, give it to any LLM together with new forum posts, and paste the answer here.</p>
+        <div class="row"><button class="btn" data-act="copyPrompt">Copy prompt</button></div>
+        <label for="json" style="margin-top:12px">JSON answer from the LLM</label>
+        <textarea id="json" rows="4" spellcheck="false" placeholder='{"runs":[ ... ]}'></textarea>
+        <div class="row"><button class="btn" data-act="importRuns">Import</button><button class="btn" data-act="exportRuns">Copy my and imported runs</button></div>
+        <p id="data-message" role="status"></p>
+        <div id="own-runs"></div>
+      </details>
+    </section>
+  </div>
+  <div class="panel" id="result-panel" aria-label="Result"></div>
+</main>
+<nav id="bottom-bar" aria-label="Current loadout"></nav>
+<p id="live" class="sr" aria-live="polite"></p>
+
+<script src="data/items.js"></script>
+<script src="data/rules.js"></script>
+<script src="data/runs.js"></script>
+<script src="data/prompt.js"></script>
+<script src="engine.js"></script>
+<script src="components.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
