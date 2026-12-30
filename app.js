@@ -218,7 +218,12 @@
     });
   });
   document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.open; if (k) e.target.open ? open.add(k) : open.delete(k); }, true);
-  document.addEventListener("error", e => { if (e.target.matches && e.target.matches(".art img")) e.target.remove(); }, true);
+  document.addEventListener("error", e => {
+    if (!e.target.matches || !e.target.matches(".art img")) return;
+    const src = e.target.currentSrc || e.target.src;
+    if (src && "caches" in window) caches.open("archimedea-advisor-img-v1").then(c => c.delete(src)).catch(() => {});
+    e.target.remove();
+  }, true);
   $("quick").addEventListener("input", renderSuggestions);
   $("quick").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); actions.quickAdd(); } });
   addEventListener("hashchange", () => { render(); scrollTo(0, 0); });

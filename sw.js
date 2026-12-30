@@ -3,7 +3,7 @@ const CACHE = "archimedea-advisor-v1";
 const IMG_CACHE = "archimedea-advisor-img-v1";
 const IMG_ORIGIN = "https://cdn.warframestat.us";
 const IMG_PREFIX = "/img/";
-const IMG_LIMIT = 100;
+const IMG_LIMIT = 40;
 const ASSETS = [
   "./",
   "./index.html",
@@ -47,17 +47,22 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
 
   // Shown game images: cache first in their own bounded cache, never preloaded.
+  // Opaque responses refresh in the background when online so a stored error repairs itself next visit.
   if (url.origin === IMG_ORIGIN && url.pathname.startsWith(IMG_PREFIX)) {
     e.respondWith(
       caches.open(IMG_CACHE).then(cache =>
         cache.match(req).then(hit => {
-          if (hit) return hit;
-          return fetch(req).then(res => {
+          const refresh = () => fetch(req).then(res => {
             if (res.ok || res.type === "opaque") {
-              e.waitUntil(cache.put(req, res.clone()).then(() => trim(cache, IMG_LIMIT)).catch(() => {}));
+              return cache.put(req, res.clone()).then(() => trim(cache, IMG_LIMIT)).then(() => res);
             }
             return res;
           });
+          if (hit) {
+            if (hit.type === "opaque") e.waitUntil(refresh().catch(() => {}));
+            return hit;
+          }
+          return refresh();
         })
       ).catch(() => Response.error())
     );
