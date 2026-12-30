@@ -29,6 +29,19 @@ window.RULES={"updated":"2026-12-30",
 {"n":"Permanent Injury","g":4,"t":"Maximum health drops with every hit to health","l":0.6,"w":[["h",-1.5,"tanks with health"],["o",0.6,"Overguard absorbs hits"],["s",0.6,"shields absorb hits"],["u",0.6,"rarely gets hit"]],"wf":[]},
 {"n":"Untreatable","g":4,"t":"Pickups do not heal, no health orbs","l":0.7,"w":[["l",0.8,"heals through abilities"],["G",-0.7,"can hardly heal"]],"wf":[]}
 ],
+"buffs":[
+{"k":"health","s":"F","n":"+1000 Health","v":0.8,"w":[["h",0.5,"adds to a health tank"],["0",0.3,"has no shields to fall back on"],["G",0.6,"gives a fragile frame a buffer"]],"c":[]},
+{"k":"duration","s":"F","n":"+200% Ability Duration","v":0.8,"w":[["d",0.9,"relies on timed abilities"]],"c":[["Abbreviated Abilities","d",1,"makes up for the halved duration"]]},
+{"k":"energy","s":"F","n":"+50% Ability Efficiency, +100 Max Energy","v":0.8,"w":[["e",0.8,"casts a lot"],["c",0.7,"keeps channels running"],["n",-0.8,"needs no energy"]],"c":[["Constricted","e",0.8,"eases the smaller energy pool"],["Constricted","c",0.5,"eases the smaller energy pool"]]},
+{"k":"speed","s":"F","n":"+50% Sprint Speed, +50% Parkour Velocity","v":0.3,"w":[],"c":[]},
+{"k":"damage","s":"PSM","n":"+300% Damage","v":1.5,"w":[],"c":[]},
+{"k":"crit","s":"PSM","n":"+150% Critical Chance, +150% Critical Multiplier","v":1.3,"w":[],"c":[]},
+{"k":"status","s":"PSM","n":"+300% Status Chance","v":1,"w":[],"c":[["Radioactive Breakdown","",0.6,"applies the Radiation status it takes more often"]]},
+{"k":"weakpoint","s":"PSM","n":"+300% Weak Point Multiplier","v":1,"w":[["A",-0.8,"explosions miss weak points"]],"c":[["Sealed Armor","",0.6,"weak point hits are what counts here"]]},
+{"k":"firerate","s":"PS","n":"+100% Fire Rate, +50% Ammo Efficiency","v":1.1,"w":[],"c":[["Undersupplied","",0.5,"stretches the smaller ammo pool"],["Ammo Deficit","",0.4,"stretches the scarce ammo"]]},
+{"k":"combo","s":"M","n":"+40 Starting Combo","v":1.2,"w":[],"c":[["Dull Blades","",0.6,"starts with the combo that is hard to build"]]},
+{"k":"heavy","s":"M","n":"+100% Heavy Attack Damage, +50% Heavy Attack Efficiency","v":1,"w":[],"c":[]}
+],
 "missions":[
 {"m":"ETA","n":"Legacyte Harvest","tip":"Bring single-target damage. Rhino's Roar with Kuva Quartakk took under 10 seconds per Legacyte.","p":2},
 {"m":"ETA","n":"Legacyte Harvest","tip":"One player reports that a Tauron Strike simply removes Legacytes.","p":6},

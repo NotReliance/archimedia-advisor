@@ -52,8 +52,14 @@
     const hits = (list, t, q, f = 1) => (list || []).filter(w => t.includes(w[0])).map(w => ({ v: w[1] * f, t: w[2], q }));
     const conditionRules = list => (list || []).map(n => [...rules.deviations, ...rules.risks].find(x => x.n === n)).filter(Boolean);
 
-    // Score one item. status: "g" built, "o" no build, "x" not owned
-    function score(s, n, { mods = [], conditions = [], status } = {}) {
+    // The weekly buff belongs to the slot: every offered item gets it, a skipped slot loses it.
+    function fromBuff(s, t, key, active) {
+      const b = (rules.buffs || []).find(x => x.k === key && x.s.includes(s)); if (!b) return [];
+      return [{ v: b.v, t: "weekly buff for this slot", q: b.n }, ...hits(b.w, t, b.n), ...b.c.filter(c => active.includes(c[0]) && t.includes(c[1])).map(c => ({ v: c[2], t: c[3], q: `${b.n} with ${c[0]}` }))];
+    }
+
+    // Score one item. status: "g" built, "o" no build, "x" not owned. buff: key from rules.buffs
+    function score(s, n, { mods = [], conditions = [], status, buff } = {}) {
       const i = info.get(s + n); if (!i) return null;
       const r = [...fromThread(s, n)], field = s === "F" ? "w" : "wf", adversary = s === "F" ? [] : i.v.filter(v => /\b(Kuva|Tenet|Coda)\b/.test(v));
       if (s === "F" && i.t.includes("G")) r.push({ v: G.fragile, t: "no lasting protection of its own" });
@@ -63,6 +69,7 @@
       if (status === "o") r.push({ v: G.unbuilt, t: "no build yet" });
       for (const x of conditionRules(conditions)) r.push(...hits(x[field], i.t, x.n, .7));
       for (const m of rules.mods) if (mods.includes(m.n)) r.push(...hits(m[field], i.t, m.n));
+      r.push(...fromBuff(s, i.t, buff, [...mods, ...conditions]));
       return { n, s, v: r.reduce((a, x) => a + x.v, 0), r: r.filter(x => Math.abs(x.v) >= .05).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)), t: i.t };
     }
     const burden = (n, solo) => {
@@ -70,7 +77,7 @@
       return (m.l + Math.min(.6, .1 * (skipped[n] || 0))) * (solo && /Transference|Powerless/.test(n) ? G.solo : 1);
     };
 
-    // a: {F,P,S,M,X: names; mods; conditions; owned; goal; solo}. X holds backup frames.
+    // a: {F,P,S,M,X: names; mods; conditions; owned; goal; solo; buffs: {F,P,S,M: key}}. X holds backup frames.
     function recommend(a) {
       const st = (s, n) => (a.owned || {})[s + n], usable = s => (a[s] || []).filter(n => st(s, n) !== "x");
       const slots = [..."FPSM"].filter(s => (a[s] || []).length), open = [..."FPSM"].filter(s => !(a[s] || []).length);
@@ -79,7 +86,7 @@
       if (!slots.length) return { empty: true, open };
       const evaluate = skip => {
         const mods = (a.mods || []).filter(m => !skip.some(x => x.m === m)), without = s => skip.some(x => x.s === s);
-        const ranked = (s, list) => list.map(n => score(s, n, { mods, conditions: a.conditions, status: st(s, n) })).sort((x, y) => y.v - x.v);
+        const ranked = (s, list) => list.map(n => score(s, n, { mods, conditions: a.conditions, status: st(s, n), buff: without(s) ? null : (a.buffs || {})[s] })).sort((x, y) => y.v - x.v);
         const f = slots.includes("F") ? ranked("F", without("F") ? backup : usable("F"))[0] : null;
         if (slots.includes("F") && !f) return null;
         const weapons = {}, parts = [];
@@ -106,7 +113,7 @@
       const best = list[0], base = evaluate([]);
       const gains = base ? options(1).map(x => ({ ...x.skip[0], gain: x.total - base.total, backup: x.skip[0].s === "F" ? x.frame.n : null })).sort((x, y) => y.gain - x.gain) : [];
       const ranking = {};
-      for (const s of slots) ranking[s] = a[s].map(n => ({ ...score(s, n, { mods: best.mods, conditions: a.conditions, status: st(s, n) }), missing: st(s, n) === "x" })).sort((x, y) => x.missing - y.missing || y.v - x.v);
+      for (const s of slots) ranking[s] = a[s].map(n => ({ ...score(s, n, { mods: best.mods, conditions: a.conditions, status: st(s, n), buff: (a.buffs || {})[s] }), missing: st(s, n) === "x" })).sort((x, y) => x.missing - y.missing || y.v - x.v);
       return { ...best, open, forced, missed, gains, ranking };
     }
 
