@@ -1,78 +1,317 @@
-// State, persistence and events. All changes go through update(); components only read the state.
+/*
+  WHAT THIS FILE IS FOR
+  This file is the "controller" of the app. It holds everything you have entered (this week's items,
+  missions, restrictions, buffs, what you own, your backup items, build links and your own past runs),
+  saves it in your browser, reacts to every click or key press, asks engine.js for a new recommendation,
+  and tells components.js to redraw the screen.
+
+  WHEN IT RUNS
+  In the browser, once when index.html finishes loading. After that it stays active and reacts whenever
+  you click a button, type in the quick-entry box, change a dropdown, or switch between Input and Result.
+
+  WHAT GOES IN
+  - The data files in data/ (RULES, ITEMS, RUNS, PROMPT, HELP)
+  - The scoring brain (Engine from engine.js), the weekly loader (Weekly from weekly.js), and the screen
+    builders (UI from components.js)
+  - Saved data from your browser's localStorage (if you visited before)
+  - Your clicks, typing and selections
+
+  WHAT COMES OUT
+  - Updated HTML on the page (via UI.* functions in components.js)
+  - Your saved data written back to localStorage under the key "archimedea-advisor-1"
+  - Optional requests to warframestat.us when you click "Load this week"
+*/
 {
   const { RULES, ITEMS, RUNS, PROMPT, HELP, Engine, Weekly, UI } = window;
+  // Short helper to find one element on the page by its HTML id, for example $("quick").
   const $ = id => document.getElementById(id);
-  const KEY = "archimedea-advisor-1", OLD_KEY = "archimedea-berater-1";
+  // Storage keys in the browser. OLD_KEY is from the earlier German version so old saved data still loads.
+  const KEY = "archimedea-advisor-1";
+  const OLD_KEY = "archimedea-berater-1";
 
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 1: Empty templates and the starting state.
+  // These small functions build fresh, blank data objects so that starting a new week or opening the app
+  // for the first time always has the exact shape the rest of the code expects.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // No weekly buffs chosen yet (one entry per slot: Frame, Primary, Secondary, Melee).
   const emptyBuffs = () => ({ F: "", P: "", S: "", M: "" });
-  const emptySpare = () => ({ P: [], S: [], M: [] }); // backup weapons, kept from week to week like the backup Warframes
-  const emptyWeek = () => ({ F: [], P: [], S: [], M: [], buffs: emptyBuffs(), mods: [], missions: [0, 1, 2].map(() => ({ n: "", dev: "", risks: ["", ""] })) });
+  // Backup weapons kept from week to week, just like backup Warframes (state.backup).
+  const emptySpare = () => ({ P: [], S: [], M: [] });
+  // A blank week with no items, no buffs, no restrictions and three empty mission cards.
+  const emptyWeek = () => ({
+    F: [],
+    P: [],
+    S: [],
+    M: [],
+    buffs: emptyBuffs(),
+    mods: [],
+    missions: [0, 1, 2].map(() => ({ n: "", dev: "", risks: ["", ""] }))
+  });
+
+  // A ready-made example week for first-time visitors, so the app shows a working recommendation right away.
+  // "sample: 1" marks it as an example; the first real edit replaces it with your own week.
   const sampleWeek = () => ({
-    F: ["Saryn", "Koumei", "Excalibur"], P: ["Cernos", "Latron", "Grinlok"], S: ["Nukor", "Afuris", "Zakti"], M: ["Galatine", "Tekko", "Sydon"],
+    F: ["Saryn", "Koumei", "Excalibur"],
+    P: ["Cernos", "Latron", "Grinlok"],
+    S: ["Nukor", "Afuris", "Zakti"],
+    M: ["Galatine", "Tekko", "Sydon"],
     buffs: emptyBuffs(),
     mods: ["Hypersensitive", "Framecurse Syndrome", "Dropped Guard", "Untreatable"],
-    missions: [{ n: "Mirror Defense", dev: "Glyph Trap", risks: ["Hostile Regeneration", "Vampyric Liminus"] }, { n: "Disruption", dev: "Double Demolishers", risks: ["Eximus Reinforcements", "Bold Venture"] }, { n: "Assassination (Fragmented)", dev: "Angelic Cohort", risks: ["Postmortal Surges", "Fortified Foes"] }],
+    missions: [
+      { n: "Mirror Defense", dev: "Glyph Trap", risks: ["Hostile Regeneration", "Vampyric Liminus"] },
+      { n: "Disruption", dev: "Double Demolishers", risks: ["Eximus Reinforcements", "Bold Venture"] },
+      { n: "Assassination (Fragmented)", dev: "Angelic Cohort", risks: ["Postmortal Surges", "Fortified Foes"] }
+    ],
     sample: 1
   });
-  const initial = () => ({ mode: "EDA", theme: "dark", goal: 34, solo: 0, guideClosed: false, backup: [], spare: emptySpare(), owned: {}, links: {}, ownRuns: [], addedRuns: [], EDA: sampleWeek(), ETA: emptyWeek() });
 
-  let state = initial(), engine, result, undo = null, weeklyBusy = false, weeklyNote = "", weeklyReq = 0;
-  const open = new Set();
-  const week = () => state[state.mode];
-
-  // ---------- Persistence ----------
-  function migrate(o) { // data saved by the earlier German version
-    const name = n => n.replace("(Primär)", "(Primary)").replace("(Sekundär)", "(Secondary)"), list = l => (l || []).map(name);
-    const run = c => { const { weg, x, eigen, e, ...r } = c, n = { ...r, e: e === "z" ? "h" : e }; for (const k of ["P", "S", "M"]) if (n[k]) n[k] = name(n[k]); for (const k of ["oP", "oS", "oM"]) if (n[k]) n[k] = list(n[k]); if (weg) n.skip = weg; if (x) n.note = x; if (eigen) n.own = 1; return n; };
-    const wk = w => ({ F: w.F, P: list(w.P), S: list(w.S), M: w.M, buffs: emptyBuffs(), mods: w.mods, missions: w.mis.map(m => ({ n: m.n, dev: m.a, risks: m.r })) });
-    return { ...initial(), mode: o.modus, goal: o.ziel, solo: o.solo, backup: o.X || [], owned: Object.fromEntries(Object.entries(o.bestand || {}).map(([k, v]) => [name(k), v])), ownRuns: (o.eigene || []).map(run), addedRuns: (o.extra || []).map(run), EDA: o.EDA.bsp ? sampleWeek() : wk(o.EDA), ETA: wk(o.ETA) };
-  }
-  function load() {
-    try {
-      const now = JSON.parse(localStorage.getItem(KEY)); if (now) return now;
-      const old = JSON.parse(localStorage.getItem(OLD_KEY)); if (old) return migrate(old);
-    } catch (e) { /* storage blocked or unreadable: start with the sample */ }
-    return null;
-  }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* works without storage */ } };
-  const rebuildEngine = () => { engine = Engine(ITEMS, RULES, [...RUNS.runs, ...state.addedRuns, ...state.ownRuns]); };
-
-  // ---------- Lookups ----------
-  const inMode = x => !x.m || x.m === "*" || x.m === state.mode;
-  const helpers = () => ({
-    engine, rules: RULES, help: HELP, source: RUNS.source, week: week(), canUndo: Boolean(undo), weeklyBusy, weeklyNote, isOpen: k => open.has(k),
-    missionNames: [...new Set(RULES.missions.filter(inMode).map(m => m.n))],
-    deviationsFor: n => RULES.deviations.filter(d => inMode(d) && (d.z === "*" || !n || d.z === n)).map(d => d.n),
-    riskNames: RULES.risks.filter(inMode).map(r => r.n),
-    todo: [...(result.open || []).map(s => UI.SLOT[s]), ...(week().mods.length < 4 ? [`${4 - week().mods.length} ${week().mods.length === 3 ? "restriction" : "restrictions"}`] : [])]
+  // The complete starting state for a brand-new user (EDA starts with the sample week, ETA starts blank).
+  const initial = () => ({
+    mode: "EDA",
+    theme: "dark",
+    goal: 34,
+    solo: 0,
+    guideClosed: false,
+    backup: [],
+    spare: emptySpare(),
+    owned: {},
+    links: {},
+    ownRuns: [],
+    addedRuns: [],
+    EDA: sampleWeek(),
+    ETA: emptyWeek()
   });
 
-  // ---------- Update and render ----------
+  // Live working variables in memory (not all of them are saved to the browser):
+  // - state: everything that IS saved (see initial() above)
+  // - engine: the scoring tool built by Engine(...)
+  // - result: the latest answer from engine.recommend(...)
+  // - undo: a copy of the previous week right after "New week" or "Load this week", so you can undo it
+  // - weeklyBusy / weeklyNote / weeklyReq: tracks the "Load this week" download so stale answers are ignored
+  // - open: remembers which expandable <details> boxes and "?" help boxes are currently open
+  let state = initial();
+  let engine;
+  let result;
+  let undo = null;
+  let weeklyBusy = false;
+  let weeklyNote = "";
+  let weeklyReq = 0;
+  const open = new Set();
+  // Shortcut for the currently active mode's week (either state.EDA or state.ETA).
+  const week = () => state[state.mode];
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 2: Saving and loading in the browser (persistence).
+  // This code stores your data in localStorage (the browser's built-in notebook for this site), so your
+  // owned items, backup frames and current week are still there when you come back tomorrow.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Converts data saved by the earlier German version ("archimedea-berater-1") into the current English keys,
+  // so longtime users do not lose their owned items or saved runs.
+  function migrate(oldData) {
+    const rename = name => name.replace("(Primär)", "(Primary)").replace("(Sekundär)", "(Secondary)");
+    const renameList = list => (list || []).map(rename);
+    const convertRun = raw => {
+      const { weg, x, eigen, e, ...rest } = raw;
+      const run = { ...rest, e: e === "z" ? "h" : e };
+      for (const slot of ["P", "S", "M"]) if (run[slot]) run[slot] = rename(run[slot]);
+      for (const key of ["oP", "oS", "oM"]) if (run[key]) run[key] = renameList(run[key]);
+      if (weg) run.skip = weg;
+      if (x) run.note = x;
+      if (eigen) run.own = 1;
+      return run;
+    };
+    const convertWeek = w => ({
+      F: w.F,
+      P: renameList(w.P),
+      S: renameList(w.S),
+      M: w.M,
+      buffs: emptyBuffs(),
+      mods: w.mods,
+      missions: w.mis.map(m => ({ n: m.n, dev: m.a, risks: m.r }))
+    });
+    return {
+      ...initial(),
+      mode: oldData.modus,
+      goal: oldData.ziel,
+      solo: oldData.solo,
+      backup: oldData.X || [],
+      owned: Object.fromEntries(
+        Object.entries(oldData.bestand || {}).map(([key, value]) => [rename(key), value])
+      ),
+      ownRuns: (oldData.eigene || []).map(convertRun),
+      addedRuns: (oldData.extra || []).map(convertRun),
+      EDA: oldData.EDA.bsp ? sampleWeek() : convertWeek(oldData.EDA),
+      ETA: convertWeek(oldData.ETA)
+    };
+  }
+
+  // Reads saved data from the browser. Checks the current key first, then falls back to the old German key.
+  // If storage is blocked (for example in strict private browsing), returns null so the app starts cleanly.
+  function load() {
+    try {
+      const current = JSON.parse(localStorage.getItem(KEY));
+      if (current) return current;
+      const old = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (old) return migrate(old);
+    } catch (e) {
+      /* storage blocked or unreadable: start with the sample */
+    }
+    return null;
+  }
+
+  // Writes the current state into the browser. Fails quietly if storage is blocked, so the app still works.
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {
+      /* works without storage */
+    }
+  };
+
+  // Builds a fresh scoring engine from the built-in forum runs plus any runs you imported or recorded yourself.
+  // Called at startup and whenever you add or delete a run.
+  const rebuildEngine = () => {
+    engine = Engine(ITEMS, RULES, [...RUNS.runs, ...state.addedRuns, ...state.ownRuns]);
+  };
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 3: Lookups passed to the screen builders.
+  // components.js cannot read app.js variables directly. helpers() bundles everything it needs for this mode
+  // (like the list of valid missions, deviations and risks) into one plain object.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Checks whether a rule applies to the currently selected mode ("*" means both EDA and ETA).
+  const inMode = item => !item.m || item.m === "*" || item.m === state.mode;
+
+  // Builds the helper bundle for components.js: current week, mode-specific mission/deviation/risk lists,
+  // open panels, weekly loader status, and "todo" (what is still missing to finish entering the week).
+  const helpers = () => ({
+    engine,
+    rules: RULES,
+    help: HELP,
+    source: RUNS.source,
+    week: week(),
+    canUndo: Boolean(undo),
+    weeklyBusy,
+    weeklyNote,
+    isOpen: key => open.has(key),
+    missionNames: [...new Set(RULES.missions.filter(inMode).map(m => m.n))],
+    deviationsFor: missionName => RULES.deviations
+      .filter(d => inMode(d) && (d.z === "*" || !missionName || d.z === missionName))
+      .map(d => d.n),
+    riskNames: RULES.risks.filter(inMode).map(r => r.n),
+    todo: [
+      ...(result.open || []).map(slot => UI.SLOT[slot]),
+      ...(week().mods.length < 4
+        ? [`${4 - week().mods.length} ${week().mods.length === 3 ? "restriction" : "restrictions"}`]
+        : [])
+    ]
+  });
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 4: Recompute, save and redraw the screen.
+  // Every change in the app goes through update(), so the score, the saved data and the screen never drift
+  // out of sync.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Hands this week's items, backups, buffs, restrictions, mission conditions, owned states, goal and solo
+  // setting to engine.recommend() and stores the new recommendation in "result".
   function compute() {
     const w = week();
-    result = engine.recommend({ F: w.F, P: w.P, S: w.S, M: w.M, X: state.backup, spare: state.spare, buffs: w.buffs, mods: w.mods, conditions: w.missions.flatMap(m => [m.dev, ...m.risks]).filter(Boolean), owned: state.owned, goal: state.goal, solo: state.solo });
+    result = engine.recommend({
+      F: w.F,
+      P: w.P,
+      S: w.S,
+      M: w.M,
+      X: state.backup,
+      spare: state.spare,
+      buffs: w.buffs,
+      mods: w.mods,
+      conditions: w.missions.flatMap(m => [m.dev, ...m.risks]).filter(Boolean),
+      owned: state.owned,
+      goal: state.goal,
+      solo: state.solo
+    });
   }
-  function update(change) { change && change(); compute(); save(); render(); }
-  const view = () => location.hash === "#result" ? "result" : "input";
+
+  // The single doorway for state changes: apply the change, recalculate, save to browser, redraw screen.
+  function update(change) {
+    change && change();
+    compute();
+    save();
+    render();
+  }
+
+  // On phones, the URL hash (#result vs anything else) switches between the Input view and the Result view.
+  const view = () => (location.hash === "#result" ? "result" : "input");
+
+  // Redraws every dynamic area of index.html from the current state and result.
+  // Before replacing HTML, it remembers which button or input had keyboard focus and restores focus afterwards,
+  // so keyboard users do not lose their place when clicking a toggle.
   function render() {
-    const a = document.activeElement, back = !a || a === document.body ? null : a.id ? "#" + a.id : a.dataset.act ? `[data-act="${a.dataset.act}"][data-arg="${CSS.escape(a.dataset.arg || "")}"]` + (a.dataset.state ? `[data-state="${a.dataset.state}"]` : "") + (a.dataset.name ? `[data-name="${CSS.escape(a.dataset.name)}"]` : "") : null;
+    const active = document.activeElement;
+    let restoreSelector = null;
+    if (active && active !== document.body) {
+      if (active.id) {
+        restoreSelector = "#" + active.id;
+      } else if (active.dataset.act) {
+        restoreSelector = `[data-act="${active.dataset.act}"][data-arg="${CSS.escape(active.dataset.arg || "")}"]`
+          + (active.dataset.state ? `[data-state="${active.dataset.state}"]` : "")
+          + (active.dataset.name ? `[data-name="${CSS.escape(active.dataset.name)}"]` : "");
+      }
+    }
+
     const h = helpers();
+    // Set data attributes on <body> so styles.css applies the right colors (EDA/ETA, dark/light) and mobile view.
     Object.assign(document.body.dataset, { mode: state.mode, theme: state.theme, view: view() });
-    const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#07151b";
+    // Keep the mobile browser's top address-bar color matched to the current theme background.
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#07151b";
+    }
+
     $("header").innerHTML = UI.Header(state);
-    $("run-settings").innerHTML = UI.GuidePanel(state, h) + UI.MissionPanel(state, h) + UI.TargetSelector(state, h) + UI.WeekNotice(state, h);
+    $("run-settings").innerHTML = UI.GuidePanel(state, h)
+      + UI.MissionPanel(state, h)
+      + UI.TargetSelector(state, h)
+      + UI.WeekNotice(state, h);
     $("selection").innerHTML = UI.Equipment(state, h) + UI.RestrictionPanel(state, h);
     $("result-panel").innerHTML = UI.ResultPanel(state, result, h);
     $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
     $("own-runs").innerHTML = UI.OwnRuns(state);
-    $("method").innerHTML = `Based on ${RUNS.runs.length + state.addedRuns.length} runs from the <a href="${UI.esc(RUNS.source)}">forum thread “Your EDA/ETA Experience this week?”</a> (updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara and Frost rank high. Which Warframes fit which restrictions is derived from ability texts. The weights are set by hand, not measured, and live in data/rules.js. Damage is not calculated. Restrictions and missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. Items and images: <a href="https://github.com/WFCD/warframe-items">WFCD</a>. Game images © Digital Extremes. Fan project, not affiliated with Digital Extremes.`;
+    $("method").innerHTML = `Based on ${RUNS.runs.length + state.addedRuns.length} runs from the `
+      + `<a href="${UI.esc(RUNS.source)}">forum thread “Your EDA/ETA Experience this week?”</a> `
+      + `(updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it `
+      + `was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara `
+      + `and Frost rank high. Which Warframes fit which restrictions is derived from ability texts. The weights `
+      + `are set by hand, not measured, and live in data/rules.js. Damage is not calculated. Restrictions and `
+      + `missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. Items and `
+      + `images: <a href="https://github.com/WFCD/warframe-items">WFCD</a>. Game images © Digital Extremes. `
+      + `Fan project, not affiliated with Digital Extremes.`;
+    // Hidden live region for screen readers: announces the new recommended loadout and points total.
     $("live").textContent = result.empty ? "" : `${UI.names(result).join(", ")}, ${result.points} of 37`;
-    if (back) { const el = document.querySelector(back); if (el && el !== document.activeElement) el.focus({ preventScroll: true }); }
+
+    if (restoreSelector) {
+      const target = document.querySelector(restoreSelector);
+      if (target && target !== document.activeElement) target.focus({ preventScroll: true });
+    }
   }
 
-  // ---------- Quick entry ----------
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 5: Quick entry (typing names with typo tolerance and autocomplete).
+  // Lets you paste or type a comma-separated list like "Saryn, Latron, Dropped Guard" into one box.
+  // The app figures out whether each word is a Warframe, weapon, restriction, mission, deviation or risk,
+  // even if you make a small typo (like "Droped Guard") or type a variant name (like "Kuva Nukor").
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Human-readable category badges shown next to autocomplete suggestions.
   const LABEL = { ...UI.SLOT, mod: "Restriction", mis: "Mission", dev: "Deviation", risk: "Risk" };
+
+  // Master search list combining every Warframe (and variant), weapon (and variant), restriction, mission,
+  // deviation and risk. Each entry has: v (searchable spelling), n (family/canonical name), k (category).
   const TERMS = [
     ...ITEMS.frames.flatMap(f => [...new Set([f.n, ...f.v])].map(v => ({ v, n: f.n, k: "F" }))),
     ...ITEMS.weapons.flatMap(w => [...new Set([w.n, ...w.v])].map(v => ({ v, n: w.n, k: w.s }))),
@@ -81,102 +320,307 @@
     ...RULES.deviations.map(d => ({ v: d.n, n: d.n, k: "dev", m: d.m, z: d.z })),
     ...RULES.risks.map(r => ({ v: r.n, n: r.n, k: "risk", m: r.m }))
   ];
+
+  // Counts how many single-letter edits (insert, delete or swap) turn word "a" into word "b"
+  // (Levenshtein distance). Example: "saryn" -> "sarynn" has distance 1, so small typos are still recognized.
   function distance(a, b) {
-    let v = [...Array(b.length + 1).keys()];
-    for (let i = 1; i <= a.length; i++) { const w = [i]; for (let j = 1; j <= b.length; j++) w[j] = Math.min(v[j] + 1, w[j - 1] + 1, v[j - 1] + (a[i - 1] !== b[j - 1])); v = w; }
-    return v[b.length];
+    let prevRow = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j++) {
+        row[j] = Math.min(
+          prevRow[j] + 1,
+          row[j - 1] + 1,
+          prevRow[j - 1] + (a[i - 1] !== b[j - 1])
+        );
+      }
+      prevRow = row;
+    }
+    return prevRow[b.length];
   }
-  const unique = l => [...new Map(l.map(x => [x.k + x.n, x])).values()];
+
+  // Removes duplicate entries that point to the same category and canonical name (for example "Boltor" and
+  // "Boltor Prime" both map to primary "Boltor").
+  const unique = list => [...new Map(list.map(x => [x.k + x.n, x])).values()];
+
+  // Matches one typed piece of text to a known term for the current mode:
+  // 1. Exact match (ignoring case/spaces).
+  // 2. Unique prefix match if at least 4 letters were typed (e.g. "kull" -> "Kullervo").
+  // 3. Closest typo match (up to 1 typo for 4–7 letters, up to 2 typos for longer names).
   function recognize(text) {
-    const q = engine.norm(text), all = TERMS.filter(inMode); if (!q) return null;
-    const exact = all.find(x => engine.norm(x.v) === q); if (exact) return exact;
-    const start = unique(all.filter(x => engine.norm(x.v).startsWith(q)));
-    if (q.length > 3 && start.length === 1) return start[0];
-    if (q.length < 4) return null;
-    const near = all.map(x => ({ x, d: distance(q, engine.norm(x.v)) })).sort((a, b) => a.d - b.d)[0];
-    return near.d <= (q.length > 7 ? 2 : 1) ? near.x : null;
+    const query = engine.norm(text);
+    const all = TERMS.filter(inMode);
+    if (!query) return null;
+    const exact = all.find(x => engine.norm(x.v) === query);
+    if (exact) return exact;
+    const starts = unique(all.filter(x => engine.norm(x.v).startsWith(query)));
+    if (query.length > 3 && starts.length === 1) return starts[0];
+    if (query.length < 4) return null;
+    const nearest = all
+      .map(x => ({ x, d: distance(query, engine.norm(x.v)) }))
+      .sort((a, b) => a.d - b.d)[0];
+    return nearest.d <= (query.length > 7 ? 2 : 1) ? nearest.x : null;
   }
-  function addTerm(x) { // returns a message, or "" if it went in quietly
+
+  // Adds one recognized term into the right place in this week's data.
+  // Returns "" if it went in quietly, or a short status message (for example when a 4th item goes into
+  // Backup Warframes / Backup weapons, or when all 4 restrictions are already full).
+  function addTerm(term) {
+    // Entering your first real item clears the starter example week.
     if (week().sample) state[state.mode] = emptyWeek();
-    const w = week(); delete w.feedback;
-    if (UI.SLOT[x.k]) {
-      if (w[x.k].includes(x.n)) return `${x.n} is already in.`;
-      if (w[x.k].length < 3) { w[x.k].push(x.n); return ""; }
-      const backup = x.k === "F" ? state.backup : state.spare[x.k];
-      if (!backup.includes(x.n)) backup.push(x.n);
-      return `${x.n} added as a backup ${x.k === "F" ? "Warframe" : "weapon"}.`;
+    const w = week();
+    delete w.feedback;
+    if (UI.SLOT[term.k]) {
+      if (w[term.k].includes(term.n)) return `${term.n} is already in.`;
+      if (w[term.k].length < 3) {
+        w[term.k].push(term.n);
+        return "";
+      }
+      // Once a slot already has its 3 offered items, extra items go into your persistent backup list.
+      const backup = term.k === "F" ? state.backup : state.spare[term.k];
+      if (!backup.includes(term.n)) backup.push(term.n);
+      return `${term.n} added as a backup ${term.k === "F" ? "Warframe" : "weapon"}.`;
     }
-    if (x.k === "mod") { if (w.mods.includes(x.n)) return ""; if (w.mods.length > 3) return `Four restrictions are active already, ${x.n} was not added.`; w.mods.push(x.n); return ""; }
-    if (x.k === "mis") { const m = w.missions.find(m => !m.n); if (!m) return `All three missions are set, ${x.n} was not added.`; m.n = x.n; return ""; }
+    if (term.k === "mod") {
+      if (w.mods.includes(term.n)) return "";
+      if (w.mods.length > 3) return `Four restrictions are active already, ${term.n} was not added.`;
+      w.mods.push(term.n);
+      return "";
+    }
+    if (term.k === "mis") {
+      const slot = w.missions.find(m => !m.n);
+      if (!slot) return `All three missions are set, ${term.n} was not added.`;
+      slot.n = term.n;
+      return "";
+    }
+    // Deviations and risks attach to the matching mission (or the last filled-in mission).
     const last = [...w.missions].reverse().find(m => m.n);
-    if (x.k === "dev") { const m = w.missions.find(m => m.n === x.z && !m.dev) || (x.z === "*" && last); if (!m) return `${x.n}: add the mission${x.z === "*" ? "" : " " + x.z} first.`; m.dev = x.n; return ""; }
-    if (!last) return `${x.n}: add the mission first.`;
-    if (last.risks.includes(x.n)) return "";
-    const i = last.risks.indexOf(""); if (i < 0) return `${last.n} already has two risks.`; last.risks[i] = x.n; return "";
-  }
-  function renderSuggestions() {
-    const q = engine.norm($("quick").value.split(/[,;\n]/).pop());
-    let l = q.length < 2 ? [] : unique(TERMS.filter(x => inMode(x) && engine.norm(x.v).includes(q)).sort((a, b) => engine.norm(b.n).startsWith(q) - engine.norm(a.n).startsWith(q) || a.n.length - b.n.length)).slice(0, 6);
-    $("suggestions").innerHTML = UI.Suggestions(l.map(x => ({ ...x, label: LABEL[x.k] })));
-  }
-
-  // ---------- Runs in and out ----------
-  function importRuns(text) {
-    const l = (() => { const j = JSON.parse(text.slice(text.search(/[[{]/), Math.max(text.lastIndexOf("]"), text.lastIndexOf("}")) + 1)); return Array.isArray(j) ? j : j.runs; })();
-    if (!Array.isArray(l)) throw Error("no list");
-    const id = c => [c.m, c.d, c.f, c.P, c.S, c.M].map(x => x || "").join("|"), seen = new Set([...RUNS.runs, ...state.addedRuns].map(id)), unknown = new Set(); let n = 0;
-    for (const c of l) {
-      if (!c || !/^E[TD]A$/.test(c.m) || !/^\d{4}-\d\d-\d\d$/.test(c.d)) continue;
-      const s = { m: c.m, d: c.d, p: Math.abs(parseInt(c.p)) || 0, e: /^[ghf]$/.test(c.e) ? c.e : "g" };
-      for (const [k, slot] of [["f", "F"], ["P", "P"], ["S", "S"], ["M", "M"]]) if (c[k]) engine.family(c[k], slot) ? s[k] = String(c[k]) : unknown.add(String(c[k]));
-      for (const [k, slot] of [["of", "F"], ["oP", "P"], ["oS", "S"], ["oM", "M"]]) if (Array.isArray(c[k])) { const g = c[k].filter(x => engine.family(x, slot) || (unknown.add(String(x)), false)).map(String); if (g.length) s[k] = g; }
-      if (Array.isArray(c.r)) s.r = c.r.filter(x => RULES.mods.some(m => m.n === x));
-      if (c.flex) s.flex = 1; if (c.solo) s.solo = 1; if (Number.isInteger(c.pt) && c.pt > 0 && c.pt < 38) s.pt = c.pt;
-      for (const k of ["skip", "note"]) if (c[k]) s[k] = String(c[k]).slice(0, 160);
-      if (c.u && UI.siteOf(String(c.u))) s.u = String(c.u);
-      if ((s.f || s.P || s.S || s.M || s.of) && !seen.has(id(s))) { state.addedRuns.push(s); seen.add(id(s)); n++; }
+    if (term.k === "dev") {
+      const mission = w.missions.find(m => m.n === term.z && !m.dev) || (term.z === "*" && last);
+      if (!mission) return `${term.n}: add the mission${term.z === "*" ? "" : " " + term.z} first.`;
+      mission.dev = term.n;
+      return "";
     }
-    return `${n} new ${n === 1 ? "run" : "runs"} imported.` + (unknown.size ? ` Unknown names left out: ${[...unknown].join(", ")}` : "");
-  }
-  const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, "0")).join("-"); };
-  function ownRun(e) { // the interface for saving feedback, a backend could hook in here
-    const w = week(), c = { m: state.mode, d: today(), p: 0, of: w.F, oP: w.P, oS: w.S, oM: w.M, r: result.mods, pt: result.points, e, own: 1 };
-    if (result.frame) c.f = result.frame.n; if (result.skip.some(x => x.s === "F")) c.flex = 1; if (state.solo) c.solo = 1;
-    for (const s of "PSM") if (result.weapons[s] && !result.weapons[s].free) c[s] = result.weapons[s].n;
-    const skipped = result.skip.filter(x => x.m).map(x => x.m).join(", "); if (skipped) c.skip = skipped;
-    return c;
-  }
-  async function copy(text, done) {
-    try { await navigator.clipboard.writeText(text); $("data-message").textContent = done; }
-    catch (e) { $("json").value = text; $("json").select(); $("data-message").textContent = "Copying did not work automatically. The text is selected in the field."; }
+    if (!last) return `${term.n}: add the mission first.`;
+    if (last.risks.includes(term.n)) return "";
+    const emptyRisk = last.risks.indexOf("");
+    if (emptyRisk < 0) return `${last.n} already has two risks.`;
+    last.risks[emptyRisk] = term.n;
+    return "";
   }
 
-  // ---------- Actions ----------
-  const edited = () => { const w = week(); delete w.sample; delete w.feedback; };
+  // Updates the clickable suggestion chips below the quick-entry box based on the last word being typed.
+  // Shows up to 6 matches (starting-with matches first, then shorter names) once at least 2 letters are typed.
+  function renderSuggestions() {
+    const query = engine.norm($("quick").value.split(/[,;\n]/).pop());
+    const matches = query.length < 2
+      ? []
+      : unique(
+        TERMS
+          .filter(x => inMode(x) && engine.norm(x.v).includes(query))
+          .sort((a, b) => (
+            engine.norm(b.n).startsWith(query) - engine.norm(a.n).startsWith(query)
+            || a.n.length - b.n.length
+          ))
+      ).slice(0, 6);
+    $("suggestions").innerHTML = UI.Suggestions(matches.map(x => ({ ...x, label: LABEL[x.k] })));
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 6: Importing, exporting and recording runs.
+  // Lets you paste JSON runs produced by an AI using the prompt, export your own runs, or record how this
+  // week's run went with one click ("Went well", "Rough", "Failed").
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Reads pasted JSON text, validates every run against known items, restrictions and allowed link sites,
+  // skips duplicates, and adds the valid new runs to state.addedRuns.
+  function importRuns(text) {
+    // Allow pasting text that has extra words before/after the JSON by slicing from the first { or [ to the last.
+    const list = (() => {
+      const startIdx = text.search(/[[{]/);
+      const endIdx = Math.max(text.lastIndexOf("]"), text.lastIndexOf("}")) + 1;
+      const parsed = JSON.parse(text.slice(startIdx, endIdx));
+      return Array.isArray(parsed) ? parsed : parsed.runs;
+    })();
+    if (!Array.isArray(list)) throw Error("no list");
+
+    const runId = r => [r.m, r.d, r.f, r.P, r.S, r.M].map(x => x || "").join("|");
+    const seen = new Set([...RUNS.runs, ...state.addedRuns].map(runId));
+    const unknown = new Set();
+    let added = 0;
+
+    for (const raw of list) {
+      if (!raw || !/^E[TD]A$/.test(raw.m) || !/^\d{4}-\d\d-\d\d$/.test(raw.d)) continue;
+      const clean = {
+        m: raw.m,
+        d: raw.d,
+        p: Math.abs(parseInt(raw.p)) || 0,
+        e: /^[ghf]$/.test(raw.e) ? raw.e : "g"
+      };
+      for (const [key, slot] of [["f", "F"], ["P", "P"], ["S", "S"], ["M", "M"]]) {
+        if (raw[key]) {
+          if (engine.family(raw[key], slot)) clean[key] = String(raw[key]);
+          else unknown.add(String(raw[key]));
+        }
+      }
+      for (const [key, slot] of [["of", "F"], ["oP", "P"], ["oS", "S"], ["oM", "M"]]) {
+        if (Array.isArray(raw[key])) {
+          const validItems = raw[key]
+            .filter(item => engine.family(item, slot) || (unknown.add(String(item)), false))
+            .map(String);
+          if (validItems.length) clean[key] = validItems;
+        }
+      }
+      if (Array.isArray(raw.r)) clean.r = raw.r.filter(x => RULES.mods.some(m => m.n === x));
+      if (raw.flex) clean.flex = 1;
+      if (raw.solo) clean.solo = 1;
+      if (Number.isInteger(raw.pt) && raw.pt > 0 && raw.pt < 38) clean.pt = raw.pt;
+      for (const key of ["skip", "note"]) if (raw[key]) clean[key] = String(raw[key]).slice(0, 160);
+      if (raw.u && UI.siteOf(String(raw.u))) clean.u = String(raw.u);
+      if ((clean.f || clean.P || clean.S || clean.M || clean.of) && !seen.has(runId(clean))) {
+        state.addedRuns.push(clean);
+        seen.add(runId(clean));
+        added++;
+      }
+    }
+    return `${added} new ${added === 1 ? "run" : "runs"} imported.`
+      + (unknown.size ? ` Unknown names left out: ${[...unknown].join(", ")}` : "");
+  }
+
+  // Returns today's date as YYYY-MM-DD (for example "2026-12-30") using local time.
+  const today = () => {
+    const now = new Date();
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map(part => String(part).padStart(2, "0"))
+      .join("-");
+  };
+
+  // Packages the current recommendation and your feedback ("g", "h" or "f") as a personal run (own: 1).
+  // This is the interface for saving feedback; a backend could hook in here.
+  function ownRun(outcome) {
+    const w = week();
+    const entry = {
+      m: state.mode,
+      d: today(),
+      p: 0,
+      of: w.F,
+      oP: w.P,
+      oS: w.S,
+      oM: w.M,
+      r: result.mods,
+      pt: result.points,
+      e: outcome,
+      own: 1
+    };
+    if (result.frame) entry.f = result.frame.n;
+    if (result.skip.some(x => x.s === "F")) entry.flex = 1;
+    if (state.solo) entry.solo = 1;
+    for (const slot of "PSM") {
+      if (result.weapons[slot] && !result.weapons[slot].free) entry[slot] = result.weapons[slot].n;
+    }
+    const skippedMods = result.skip.filter(x => x.m).map(x => x.m).join(", ");
+    if (skippedMods) entry.skip = skippedMods;
+    return entry;
+  }
+
+  // Copies text to the clipboard. If the browser blocks clipboard access, puts the text into the JSON text
+  // box and selects it so the user can press Ctrl+C / Cmd+C manually.
+  async function copy(text, doneMessage) {
+    try {
+      await navigator.clipboard.writeText(text);
+      $("data-message").textContent = doneMessage;
+    } catch (e) {
+      $("json").value = text;
+      $("json").select();
+      $("data-message").textContent = "Copying did not work automatically. The text is selected in the field.";
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 7: Button actions.
+  // Every clickable control in components.js carries data-act="<name>". When you click it, the event listener
+  // below looks up actions[name] and runs it.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Marks the current week as edited by hand: clears the starter "sample" flag and any old feedback button.
+  const edited = () => {
+    const w = week();
+    delete w.sample;
+    delete w.feedback;
+  };
+
   const actions = {
-    setMode: d => { undo = null; weeklyReq++; weeklyBusy = false; weeklyNote = ""; $("message").textContent = ""; update(() => { state.mode = d.arg; }); renderSuggestions(); },
+    // Switch between EDA and ETA, cancelling any pending "Load this week" request and undo snapshot.
+    setMode: d => {
+      undo = null;
+      weeklyReq++;
+      weeklyBusy = false;
+      weeklyNote = "";
+      $("message").textContent = "";
+      update(() => { state.mode = d.arg; });
+      renderSuggestions();
+    },
+    // Switch between dark and light theme.
     setTheme: d => update(() => { state.theme = d.arg; }),
+    // Change the research point target (37, 34, 31 or 28).
     setGoal: d => update(() => { state.goal = +d.arg; }),
+    // Toggle between Squad (0) and Solo (1).
     setSolo: d => update(() => { state.solo = +d.arg; }),
+    // Open or close the newcomer "How it works" guide; when opening on mobile, jump back to the Input tab.
     toggleGuide: () => {
       const opening = state.guideClosed;
       if (opening && view() === "result") location.hash = "#input";
       update(() => { state.guideClosed = !state.guideClosed; });
-      if (opening) { $("input-panel").scrollTop = 0; scrollTo(0, 0); }
+      if (opening) {
+        $("input-panel").scrollTop = 0;
+        scrollTo(0, 0);
+      }
     },
+    // Dismiss the newcomer guide ("Got it").
     closeGuide: () => update(() => { state.guideClosed = true; }),
-    toggleTerm: d => { const k = "term:" + d.arg; open.has(k) ? open.delete(k) : open.add(k); render(); },
-    jumpBackup: () => { const el = $("backup-frames"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); },
-    newWeek: () => { undo = week(); weeklyNote = ""; $("message").textContent = ""; update(() => { state[state.mode] = emptyWeek(); }); },
-    undo: () => { weeklyNote = ""; update(() => { state[state.mode] = undo; undo = null; }); },
+    // Open or close one of the inline "?" help explanations without saving to localStorage.
+    toggleTerm: d => {
+      const key = "term:" + d.arg;
+      if (open.has(key)) open.delete(key);
+      else open.add(key);
+      render();
+    },
+    // Smoothly scroll to the Backup Warframes section (used by the helper link in the goal panel).
+    jumpBackup: () => {
+      const el = $("backup-frames");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
+    // Clear the current mode's week and keep a copy in "undo" so you can restore it with one click.
+    newWeek: () => {
+      undo = week();
+      weeklyNote = "";
+      $("message").textContent = "";
+      update(() => { state[state.mode] = emptyWeek(); });
+    },
+    // Restore the week saved before "New week" or "Load this week".
+    undo: () => {
+      weeklyNote = "";
+      update(() => {
+        state[state.mode] = undo;
+        undo = null;
+      });
+    },
+    // Download this week's missions, deviations, risks and restrictions from warframestat.us.
+    // Replaces the sample week cleanly, or keeps your already-entered items and buffs if you edited the week.
     loadWeek: async () => {
       if (weeklyBusy || !Weekly) return;
-      const mode = state.mode, req = ++weeklyReq;
-      weeklyBusy = true; weeklyNote = ""; render();
+      const mode = state.mode;
+      const req = ++weeklyReq;
+      weeklyBusy = true;
+      weeklyNote = "";
+      render();
       try {
-        const res = await fetch(Weekly.URL, { cache: "no-cache", credentials: "omit" });
-        if (!res.ok) throw new Error();
-        const parsed = Weekly.parse(await res.json(), RULES), entry = parsed[mode], now = Date.now();
+        const response = await fetch(Weekly.URL, { cache: "no-cache", credentials: "omit" });
+        if (!response.ok) throw new Error();
+        const parsed = Weekly.parse(await response.json(), RULES);
+        const entry = parsed[mode];
+        const now = Date.now();
+        // Ignore the answer if the user switched modes or started another request while waiting.
         if (req !== weeklyReq || state.mode !== mode) return;
         if (!Weekly.valid(entry, now)) {
           weeklyBusy = false;
@@ -186,22 +630,30 @@
           render();
           return;
         }
-        const prev = week(), fromSample = Boolean(prev.sample);
+        const prev = week();
+        const fromSample = Boolean(prev.sample);
         undo = prev;
         weeklyBusy = false;
         open.delete("missions-edit");
-        const mCount = entry.missions.filter(m => m.n).length, rCount = entry.mods.length;
-        weeklyNote = `Loaded ${mCount} ${mCount === 1 ? "mission" : "missions"} and ${rCount} ${rCount === 1 ? "restriction" : "restrictions"} for ${mode}, valid until ${UI.date(entry.expiry.slice(0, 10))}.`
+        const missionCount = entry.missions.filter(m => m.n).length;
+        const modCount = entry.mods.length;
+        weeklyNote = `Loaded ${missionCount} ${missionCount === 1 ? "mission" : "missions"} and `
+          + `${modCount} ${modCount === 1 ? "restriction" : "restrictions"} for ${mode}, `
+          + `valid until ${UI.date(entry.expiry.slice(0, 10))}.`
           + (fromSample ? " Now add the Warframes and weapons the game offers." : "")
           + (entry.unknown.length ? ` Not recognized: ${entry.unknown.join(", ")}.` : "");
         update(() => {
           state[mode] = fromSample
             ? { ...emptyWeek(), missions: entry.missions, mods: entry.mods }
             : {
-                F: [...prev.F], P: [...prev.P], S: [...prev.S], M: [...prev.M],
-                buffs: { ...emptyBuffs(), ...(prev.buffs || {}) },
-                missions: entry.missions, mods: entry.mods
-              };
+              F: [...prev.F],
+              P: [...prev.P],
+              S: [...prev.S],
+              M: [...prev.M],
+              buffs: { ...emptyBuffs(), ...(prev.buffs || {}) },
+              missions: entry.missions,
+              mods: entry.mods
+            };
         });
       } catch (e) {
         if (req !== weeklyReq) return;
@@ -210,113 +662,257 @@
         render();
       }
     },
+    // Parse everything typed in the quick-entry box, add recognized items, and leave unknown words in the box
+    // so you can fix typos without retyping the whole list.
     quickAdd: () => {
-      const messages = [], unknown = []; undo = null;
+      const messages = [];
+      const unknown = [];
+      undo = null;
+      const prefixRe = /^\s*(warframes?|frames?|primary|primaries|secondary|secondaries|melee|missions?|restrictions?)\s*:\s*/i;
       update(() => {
-        for (const part of $("quick").value.split(/[,;\n]+/).map(s => s.replace(/^\s*(warframes?|frames?|primary|primaries|secondary|secondaries|melee|missions?|restrictions?)\s*:\s*/i, "").trim()).filter(Boolean)) {
-          const x = recognize(part); x ? messages.push(addTerm(x)) : unknown.push(part);
+        const parts = $("quick").value
+          .split(/[,;\n]+/)
+          .map(s => s.replace(prefixRe, "").trim())
+          .filter(Boolean);
+        for (const part of parts) {
+          const term = recognize(part);
+          if (term) messages.push(addTerm(term));
+          else unknown.push(part);
         }
       });
       $("quick").value = unknown.join(", ");
       if (unknown.length) messages.push("Not recognized: " + unknown.join(", "));
-      $("message").textContent = messages.filter(Boolean).join(" "); renderSuggestions();
+      $("message").textContent = messages.filter(Boolean).join(" ");
+      renderSuggestions();
     },
+    // Add one clicked suggestion chip and clear just the last partial word from the quick-entry box.
     addTerm: d => {
-      const x = TERMS.find(x => x.k === d.arg && x.n === d.name && inMode(x)), t = $("quick").value; undo = null;
-      $("quick").value = t.slice(0, Math.max(t.lastIndexOf(","), t.lastIndexOf(";"), t.lastIndexOf("\n")) + 1);
-      update(() => { $("message").textContent = addTerm(x) || `${x.n} added.`; }); renderSuggestions(); $("quick").focus();
+      const term = TERMS.find(x => x.k === d.arg && x.n === d.name && inMode(x));
+      const text = $("quick").value;
+      undo = null;
+      const cut = Math.max(text.lastIndexOf(","), text.lastIndexOf(";"), text.lastIndexOf("\n")) + 1;
+      $("quick").value = text.slice(0, cut);
+      update(() => { $("message").textContent = addTerm(term) || `${term.n} added.`; });
+      renderSuggestions();
+      $("quick").focus();
     },
-    setState: d => update(() => { if (state.owned[d.arg] === d.state) delete state.owned[d.arg]; else state.owned[d.arg] = d.state; delete week().feedback; }),
-    removeItem: d => update(() => { const l = d.arg === "X" ? state.backup : d.arg[0] === "X" ? state.spare[d.arg[1]] : week()[d.arg]; l.splice(l.indexOf(d.name), 1); if (d.arg[0] !== "X") edited(); }),
+    // Set or clear an item's ownership state ("g" built, "o" no build, "x" not owned). Clicking the active
+    // state again clears it back to unmarked.
+    setState: d => update(() => {
+      if (state.owned[d.arg] === d.state) delete state.owned[d.arg];
+      else state.owned[d.arg] = d.state;
+      delete week().feedback;
+    }),
+    // Remove one Warframe or weapon from the offered list or from a backup list ("X" = backup frames,
+    // "XP"/"XS"/"XM" = backup weapons).
+    removeItem: d => update(() => {
+      const list = d.arg === "X"
+        ? state.backup
+        : d.arg[0] === "X" ? state.spare[d.arg[1]] : week()[d.arg];
+      list.splice(list.indexOf(d.name), 1);
+      if (d.arg[0] !== "X") edited();
+    }),
+    // Delete one saved build link from an item, cleaning up the entry if it was the last link.
     removeLink: d => update(() => {
-      const l = state.links && state.links[d.arg]; if (!Array.isArray(l)) return;
-      l.splice(+d.index, 1); if (!l.length) delete state.links[d.arg];
+      const list = state.links && state.links[d.arg];
+      if (!Array.isArray(list)) return;
+      list.splice(+d.index, 1);
+      if (!list.length) delete state.links[d.arg];
     }),
+    // Turn a restriction on or off for this week (at most 4 can be active at once).
     toggleMod: d => {
-      const l = week().mods;
-      if (!l.includes(d.arg) && l.length > 3) { $("message").textContent = "Four restrictions are active already. Remove one first."; return; }
-      update(() => { l.includes(d.arg) ? l.splice(l.indexOf(d.arg), 1) : l.push(d.arg); edited(); });
+      const list = week().mods;
+      if (!list.includes(d.arg) && list.length > 3) {
+        $("message").textContent = "Four restrictions are active already. Remove one first.";
+        return;
+      }
+      update(() => {
+        if (list.includes(d.arg)) list.splice(list.indexOf(d.arg), 1);
+        else list.push(d.arg);
+        edited();
+      });
     },
+    // Save or change your feedback ("Went well", "Rough", "Failed") on this week's run.
+    // Sample weeks only highlight the button and do not save a personal run.
     setFeedback: d => update(() => {
-      const w = week(), off = w.feedback === d.arg;
-      if (!w.sample) { if (w.feedback) state.ownRuns.pop(); if (!off) state.ownRuns.push(ownRun(d.arg)); rebuildEngine(); }
-      if (off) delete w.feedback; else w.feedback = d.arg;
+      const w = week();
+      const turningOff = w.feedback === d.arg;
+      if (!w.sample) {
+        if (w.feedback) state.ownRuns.pop();
+        if (!turningOff) state.ownRuns.push(ownRun(d.arg));
+        rebuildEngine();
+      }
+      if (turningOff) delete w.feedback;
+      else w.feedback = d.arg;
     }),
-    deleteRun: d => update(() => { state.ownRuns.splice(+d.arg, 1); for (const m of ["EDA", "ETA"]) delete state[m].feedback; rebuildEngine(); }),
+    // Remove one of your recorded personal runs and rebuild the scoring engine without it.
+    deleteRun: d => update(() => {
+      state.ownRuns.splice(+d.arg, 1);
+      for (const mode of ["EDA", "ETA"]) delete state[mode].feedback;
+      rebuildEngine();
+    }),
+    // Copy the AI extraction prompt (data/prompt.js) to the clipboard.
     copyPrompt: () => copy(PROMPT, "Prompt copied."),
-    exportRuns: () => { const l = [...state.addedRuns, ...state.ownRuns].map(({ own, ...c }) => c); copy(JSON.stringify({ runs: l }), `${l.length} ${l.length === 1 ? "run" : "runs"} copied.`); },
+    // Copy all imported and personal runs as JSON (stripping the internal "own" flag so it matches runs.js).
+    exportRuns: () => {
+      const list = [...state.addedRuns, ...state.ownRuns].map(({ own, ...run }) => run);
+      copy(
+        JSON.stringify({ runs: list }),
+        `${list.length} ${list.length === 1 ? "run" : "runs"} copied.`
+      );
+    },
+    // Read JSON pasted into the import box, add valid runs, and recalculate scores.
     importRuns: () => {
-      try { const text = importRuns($("json").value); $("json").value = ""; rebuildEngine(); update(); $("data-message").textContent = text; }
-      catch (e) { $("data-message").textContent = "This is not valid JSON with a list called “runs”."; }
+      try {
+        const message = importRuns($("json").value);
+        $("json").value = "";
+        rebuildEngine();
+        update();
+        $("data-message").textContent = message;
+      } catch (e) {
+        $("data-message").textContent = "This is not valid JSON with a list called “runs”.";
+      }
     }
   };
 
-  // ---------- Events ----------
-  document.addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) actions[b.dataset.act](b.dataset); });
-  document.addEventListener("submit", e => {
-    const f = e.target.closest("form.link-form"); if (!f) return;
-    e.preventDefault();
-    const u = UI.parseHttps(f.elements.u.value), err = f.querySelector(".link-error");
-    if (!u) { if (err) err.textContent = "Enter a link starting with https://."; f.elements.u.focus(); return; }
-    const key = f.dataset.linkKey, t = f.elements.t.value.trim().slice(0, 120);
-    open.delete(f.dataset.openKey);
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 8: Browser events.
+  // Instead of attaching hundreds of separate listeners to every button, these few listeners watch the whole
+  // page and check which control was clicked, submitted or changed.
+  // ---------------------------------------------------------------------------------------------------------
+
+  // Clicks on any button or link that has a data-act attribute.
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-act]");
+    if (button) actions[button.dataset.act](button.dataset);
+  });
+
+  // Submitting an "Add build link" form: checks that the URL starts with https://, then saves it on the item.
+  document.addEventListener("submit", event => {
+    const form = event.target.closest("form.link-form");
+    if (!form) return;
+    event.preventDefault();
+    const url = UI.parseHttps(form.elements.u.value);
+    const errorBox = form.querySelector(".link-error");
+    if (!url) {
+      if (errorBox) errorBox.textContent = "Enter a link starting with https://.";
+      form.elements.u.focus();
+      return;
+    }
+    const key = form.dataset.linkKey;
+    const title = form.elements.t.value.trim().slice(0, 120);
+    open.delete(form.dataset.openKey);
     update(() => {
       if (!state.links) state.links = {};
-      (state.links[key] = state.links[key] || []).push(t ? { u, t } : { u });
+      (state.links[key] = state.links[key] || []).push(title ? { u: url, t: title } : { u: url });
     });
   });
-  document.addEventListener("change", e => {
-    const b = e.target.id.match(/^buff-([FPSM])$/);
-    if (b) {
+
+  // Changing a weekly buff dropdown (buff-F/P/S/M) or a mission/deviation/risk dropdown (m0-n, m0-dev, m0-risk0).
+  document.addEventListener("change", event => {
+    const buffMatch = event.target.id.match(/^buff-([FPSM])$/);
+    if (buffMatch) {
       update(() => {
         const w = week();
         if (!w.buffs) w.buffs = emptyBuffs();
-        w.buffs[b[1]] = e.target.value;
+        w.buffs[buffMatch[1]] = event.target.value;
         edited();
       });
       return;
     }
-    const t = e.target.id.match(/^m(\d)-(n|dev|risk)(\d?)$/); if (!t) return;
+    const missionMatch = event.target.id.match(/^m(\d)-(n|dev|risk)(\d?)$/);
+    if (!missionMatch) return;
     update(() => {
-      const m = week().missions[t[1]], v = e.target.value;
-      if (t[2] === "risk") m.risks[t[3]] = v; else m[t[2]] = v;
-      if (t[2] === "n" && m.dev && !helpers().deviationsFor(m.n).includes(m.dev)) m.dev = "";
+      const mission = week().missions[missionMatch[1]];
+      const value = event.target.value;
+      if (missionMatch[2] === "risk") mission.risks[missionMatch[3]] = value;
+      else mission[missionMatch[2]] = value;
+      // If you changed the mission type and the old deviation no longer belongs to it, clear the deviation.
+      if (missionMatch[2] === "n" && mission.dev && !helpers().deviationsFor(mission.n).includes(mission.dev)) {
+        mission.dev = "";
+      }
       edited();
     });
   });
-  document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.open; if (k) e.target.open ? open.add(k) : open.delete(k); }, true);
-  document.addEventListener("error", e => {
-    if (!e.target.matches || !e.target.matches(".art img")) return;
-    const src = e.target.currentSrc || e.target.src;
-    if (src && "caches" in window) caches.open("archimedea-advisor-img-v1").then(c => c.delete(src)).catch(() => {});
-    e.target.remove();
-  }, true);
-  $("quick").addEventListener("input", renderSuggestions);
-  $("quick").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); actions.quickAdd(); } });
-  addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 
-  function start(d) {
-    const saved = (d && d.state) || load();
+  // Remembers which expandable <details> boxes are open so redrawing the page does not snap them shut.
+  document.addEventListener("toggle", event => {
+    const key = event.target.dataset && event.target.dataset.open;
+    if (key) {
+      if (event.target.open) open.add(key);
+      else open.delete(key);
+    }
+  }, true);
+
+  // If a Warframe or weapon picture fails to load (for example an offline broken copy), remove it from the
+  // picture cache and hide the broken image icon cleanly.
+  document.addEventListener("error", event => {
+    if (!event.target.matches || !event.target.matches(".art img")) return;
+    const src = event.target.currentSrc || event.target.src;
+    if (src && "caches" in window) {
+      caches.open("archimedea-advisor-img-v1").then(cache => cache.delete(src)).catch(() => {});
+    }
+    event.target.remove();
+  }, true);
+
+  // Quick-entry box: update suggestions as you type, and press Enter (without Shift) to add the typed items.
+  $("quick").addEventListener("input", renderSuggestions);
+  $("quick").addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      actions.quickAdd();
+    }
+  });
+
+  // On mobile, switching the URL hash (#input / #result) redraws the view and scrolls back to the top.
+  addEventListener("hashchange", () => {
+    render();
+    scrollTo(0, 0);
+  });
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 9: Startup.
+  // Loads any previously saved data, fills in newer fields that older saved data might not have yet (like
+  // buffs, backup weapons, guideClosed or cleaned https:// build links), builds the engine, and draws the page.
+  // ---------------------------------------------------------------------------------------------------------
+  function start(snapshot) {
+    const saved = (snapshot && snapshot.state) || load();
     if (saved) {
       state = { ...initial(), ...saved };
+      // Returning users who saved data before the newcomer guide existed start with the guide closed.
       if (saved.guideClosed === undefined) state.guideClosed = true;
     }
-    for (const m of ["EDA", "ETA"]) if (state[m]) state[m].buffs = { ...emptyBuffs(), ...(state[m].buffs || {}) };
+    for (const mode of ["EDA", "ETA"]) {
+      if (state[mode]) state[mode].buffs = { ...emptyBuffs(), ...(state[mode].buffs || {}) };
+    }
     state.spare = { ...emptySpare(), ...(state.spare || {}) };
+
+    // Keep only valid https:// build links and trim titles to 120 characters.
     const cleanLinks = {};
     if (state.links && typeof state.links === "object") {
-      for (const [k, list] of Object.entries(state.links)) {
+      for (const [key, list] of Object.entries(state.links)) {
         if (!Array.isArray(list)) continue;
-        const ok = list.map(l => { const u = l && UI.parseHttps(l.u); if (!u) return null; const t = typeof l.t === "string" ? l.t.trim().slice(0, 120) : ""; return t ? { u, t } : { u }; }).filter(Boolean);
-        if (ok.length) cleanLinks[k] = ok;
+        const ok = list.map(link => {
+          const url = link && UI.parseHttps(link.u);
+          if (!url) return null;
+          const title = typeof link.t === "string" ? link.t.trim().slice(0, 120) : "";
+          return title ? { u: url, t: title } : { u: url };
+        }).filter(Boolean);
+        if (ok.length) cleanLinks[key] = ok;
       }
     }
     state.links = cleanLinks;
-    rebuildEngine(); update();
+    rebuildEngine();
+    update();
   }
-  const hot = window.claude && window.claude.hot; // keeps the state when the artifact reloads with a new version
+
+  // Hot-reload hook (used when previewing inside an artifact): keeps your state across reloads.
+  const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ state }));
-  if (hot && hot.ready) hot.ready(start); else start();
+  if (hot && hot.ready) hot.ready(start);
+  else start();
+
+  // Register the offline service worker when opened over http:// or https:// (skipped for local file://).
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   }
