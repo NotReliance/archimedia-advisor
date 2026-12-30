@@ -85,6 +85,17 @@ for (const tip of read("rules.js").tips) for (const letter of (tip.f || "") + (t
 const stage = (...active) => read("rules.js").missions.filter(x => x.n === "Stage Defense" && R.tips.fits(x, active)).map(x => x.tip).join(" ");
 assert.ok(/Protective Sling/.test(stage()) && !/Protective Sling/.test(stage("Vamp Rock")) && !/Protective Sling/.test(stage("Transference Distortion")));
 assert.ok(!/Arcane Grace/.test(stage("Vamp Rock")) && /Arcane Grace/.test(stage("Vamp Rock", "Vampyric Liminus")));
+// Close seconds: named only when the lead is small, the item is owned and the slot is not skipped.
+const calm = require("../engine.js")(read("items.js"), read("rules.js"), []); // without the runs of the thread
+const pair = { F: ["Valkyr", "Kullervo", "Banshee"], P: ["Latron", "Boar"], S: ["Lex"], M: ["Skana"], mods: [], goal: 37 };
+e = calm.recommend(pair);
+for (const slot of "FPSM") {
+  const [a, b] = e.ranking[slot], close = b && a.v - b.v <= (slot === "F" ? 1.5 : 0.3);
+  assert.equal(e.near[slot], close ? b.n : undefined);
+}
+assert.ok(e.near.F && e.near.F !== e.frame.n && e.near.F !== "Banshee");
+assert.notEqual(calm.recommend({ ...pair, owned: { ["F" + e.near.F]: "x" } }).near.F, e.near.F);
+assert.equal(calm.recommend({ ...pair, X: ["Revenant"], goal: 34, owned: { FValkyr: "x", FKullervo: "x", FBanshee: "x" } }).near.F, undefined);
 // Runs: the game offers three items per slot, so a fourth one is the own pick of the player and belongs into "flex".
 for (const run of read("runs.js").runs) assert.ok(!run.of || (run.of.length <= 3 && !(run.flex && run.of.includes(run.f))), JSON.stringify(run));
 // Texts for newcomers: every entry has a text, every term a key of its own.
