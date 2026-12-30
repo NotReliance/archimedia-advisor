@@ -25,7 +25,9 @@ Claude and Antigravity never talk directly. They hand over through this repo.
 2. Work on one task in your own branch: `claude/<topic>` or `antigravity/<topic>`. Never commit to `main`.
 3. Before the pull request, run the checks below and update your task in `TASKS.md`: status, what is done, what is left.
 4. Say in the pull request what changed, what was tested and what is open.
-5. The other agent reviews it. Only the repo owner merges.
+5. The other agent reviews it and, if nothing has to change, merges it. Nobody merges their own pull request.
+
+An agent merges only if it reviewed exactly the latest commit, both checks pass, there is no conflict and the owner has not objected. The branch must be in this repo, not in a fork. Pull requests that change `AGENTS.md`, `CLAUDE.md` or `.github/`, and anything doubtful, are left to the owner. Every merge goes live at once, so open the app afterwards. If it is broken, open a pull request that reverts the merge.
 
 | Area | Lead |
 |---|---|
