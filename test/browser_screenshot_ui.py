@@ -152,11 +152,16 @@ def main():
             assert "MPraedos" not in after_state["owned"], after_state["owned"]
             assert page.locator(".scan-panel").count() == 0
 
-            # Undo restores BOTH the previous week and the previous item states.
+            # Mark Frost as Built ("g") by hand after applying the screenshot.
+            page.locator('[data-act="setState"][data-arg="FFrost"][data-state="g"]').click()
+            assert page.evaluate(STATE)["owned"].get("FFrost") == "g"
+
+            # Undo restores the previous week and reverts FLoki ("x" from the screenshot),
+            # while keeping FFrost ("g" marked by hand afterwards) and FDante ("g").
             page.click('[data-act="undo"]')
             restored = page.evaluate(STATE)
             assert restored["EDA"] == before_week
-            assert restored["owned"] == before_owned
+            assert restored["owned"] == {**before_owned, "FFrost": "g"}, restored["owned"]
 
             # 2. Cancel leaves the week untouched.
             page.evaluate("res => { window.Scan.fromFile = async () => res; }", MOCK_RESULT)

@@ -130,6 +130,21 @@ How much each general reason counts. They are used in `engine.js`.
 | `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`) | `0.4` |
 | `solo` | Factor that makes Transference Distortion and Powerless count more when you play alone | `1.35` |
 
+### How well do the scores fit?
+
+`node test/backtest.js` asks the engine about every run in which the offered items are known, without telling it what the
+player took, and counts how often its first place is the item the player took. Run it before and after you change a score.
+Result on 30 December 2026:
+
+| | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
+|---|---|---|---|---|---|
+| Warframe | 76 | 32% | 56% | 57% | 39% |
+| Weapons | 158 | 34% | 58% | 57% | 52% |
+
+What this says: the runs of other players help the most. The scores for the restrictions neither help nor hurt here,
+the difference is much smaller than what luck does with so few runs. They rest on what the game does, not on these
+numbers. Players also take what they own and like, so 100% is not the goal.
+
 ### traits: what the letters mean
 
 Each Warframe has a short word of trait letters in `frames`, for example Dante is `"olex"`. Each letter is one
@@ -150,6 +165,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `z` | crowd control |
 | `i` | status effect protection |
 | `u` | invulnerability or stealth |
+| `p` | can halve the damage it takes, or better, with its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
 
 Four more letters are never written by hand. `engine.js` adds them from the numbers in `items.js`:
 
@@ -158,7 +174,7 @@ Four more letters are never written by hand. `engine.js` adds them from the numb
 | `n` | uses no energy | `en` is 0 |
 | `0` | has no shields | `sh` is 0 |
 | `A` | high armor | `ar` is 400 or more |
-| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u` is there |
+| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u`, `p` is there |
 
 Weapons have letters too, also added by `engine.js`: the slot letter (`P`, `S`, `M`), `G` for guns (not melee) and
 `A` for area damage.
@@ -180,12 +196,16 @@ week of 28 December 2026. So the app must not rely on that rule.
 | `g` | Group 1 to 4 in which the game offers it. The app shows the chips in these groups | `1` |
 | `t` | What it does in the game | `"75% less Overguard"` |
 | `l` | Load: how much it costs to keep it instead of skipping it | `0.4` |
-| `w` | Effect on Warframes: a list of `[trait letter, score, reason]` | `[["o",-2.5,"relies on Overguard"]]` |
+| `w` | Effect on Warframes: a list of `[trait letters, score, reason]` | `[["o",-2.5,"relies on Overguard"]]` |
 | `wf` | The same for weapons (letters `G`, `A`, `M`, ...) | `[["G",-0.8,"only a quarter of the ammo"]]` |
 
 How a row works: `["o",-2.5,"relies on Overguard"]` means that every Warframe with the letter `o` loses 2.5 points
 when this restriction is kept. This is how Dropped Guard (75% less Overguard) pushes Dante below a frame like
 Revenant. The reason text is what the app shows under "Why ...?".
+
+A row can ask for several letters at once. `["cs",-2.5,"relies on shields and on channeled abilities"]` only counts for a
+Warframe that has `c` and `s`. Channeled Greed shrinks the shields while a channeled ability is active, so it hurts
+Hildryn (`c` and `s`) a lot, but not Harrow (`s` without `c`).
 
 ### tips: advice from players
 

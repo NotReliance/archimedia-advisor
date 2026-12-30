@@ -48,9 +48,9 @@
       if (!frame.en) traits += "n"; // n = uses no energy
       if (!frame.sh) traits += "0"; // 0 = has no shields
       if (frame.ar >= 400) traits += "A"; // A = high armor (400 or more)
-      // G = no lasting protection: no Overguard (o, a), no shields (s), no health tank (h), no invulnerability (u).
-      // Such a frame is fragile, for example Banshee with her low health and no Overguard.
-      if (!/[oashu]/.test(traits)) traits += "G";
+      // G = no lasting protection: no Overguard (o, a), no shields (s), no health tank (h), no invulnerability (u)
+      // and no strong damage reduction (p). Such a frame is fragile, for example Banshee with her low health.
+      if (!/[oashup]/.test(traits)) traits += "G";
       info.set("F" + frame.n, { ...frame, s: "F", t: traits });
       for (const variant of [frame.n, ...frame.v]) names.set(norm(variant), { n: frame.n, s: "F" });
     }
@@ -154,12 +154,17 @@
     // SECTION 3: Rules that match trait letters.
     // Restrictions, mission twists and weekly buffs hold small tables like ["o", -2.5, "relies on Overguard"].
     // That means: an item with trait letter "o" gets -2.5, and the reason is shown to the user.
+    // A row can also ask for several letters at once. ["cs", -2.5, ...] only counts for an item that has both "c" and
+    // "s". Example: Channeled Greed hurts Hildryn, because she needs her shields and uses channeled abilities.
     // ---------------------------------------------------------------------------------------------------------
 
-    // Picks the rows whose letter the item has, and turns them into score reasons. "source" is the name of the
+    // Tells whether an item has every letter of a row. An empty text asks for nothing, so it fits every item.
+    const hasAll = (itemTraits, letters) => [...letters].every(letter => itemTraits.includes(letter));
+
+    // Picks the rows whose letters the item has, and turns them into score reasons. "source" is the name of the
     // rule that caused them. "factor" scales the size (used to make mission twists count less than restrictions).
     const matching = (table, itemTraits, source, factor = 1) => (table || [])
-      .filter(row => itemTraits.includes(row[0]))
+      .filter(row => hasAll(itemTraits, row[0]))
       .map(row => ({ v: row[1] * factor, t: row[2], q: source }));
 
     // Turns mission twist names (deviations) and risk names into their rule records from data/rules.js.
@@ -175,7 +180,7 @@
       const buff = (rules.buffs || []).find(b => b.k === buffKey && b.s.includes(slot));
       if (!buff) return [];
       const withRestriction = buff.c
-        .filter(combo => activeNames.includes(combo[0]) && itemTraits.includes(combo[1]))
+        .filter(combo => activeNames.includes(combo[0]) && hasAll(itemTraits, combo[1]))
         .map(combo => ({ v: combo[2], t: combo[3], q: `${buff.n} with ${combo[0]}` }));
       return [
         { v: buff.v, t: "weekly buff for this slot", q: buff.n },

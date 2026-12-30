@@ -614,12 +614,19 @@
       $("message").textContent = "";
       update(() => { state[state.mode] = emptyWeek(); });
     },
-    // Restore the week (and item states, if changed by a screenshot) saved before the last bulk action.
+    // Restore the week saved before the last bulk action, plus only the item states that a screenshot set to "x"
+    // (if they are still "x", so states set by hand afterwards are kept).
     undo: () => {
       weeklyNote = "";
       update(() => {
         state[state.mode] = undo;
-        if (undoOwned) state.owned = undoOwned;
+        if (undoOwned) {
+          for (const [key, prevState] of undoOwned) {
+            if (state.owned[key] !== "x") continue;
+            if (prevState === undefined) delete state.owned[key];
+            else state.owned[key] = prevState;
+          }
+        }
         undo = null;
         undoOwned = null;
       });
@@ -863,7 +870,7 @@
         mods: [...prev.mods],
         missions: prev.missions.map(m => ({ ...m, risks: [...m.risks] }))
       };
-      undoOwned = { ...state.owned };
+      undoOwned = [];
       scan = null;
       update(() => {
         startOwn();
@@ -874,7 +881,11 @@
             const name = engine.family(tile.n, slot) || tile.n;
             if (name && !picked.includes(name) && picked.length < 3) {
               picked.push(name);
-              if (tile.sign) state.owned[slot + name] = "x";
+              if (tile.sign) {
+                const key = slot + name;
+                undoOwned.push([key, state.owned[key]]);
+                state.owned[key] = "x";
+              }
             }
           }
           w[slot] = picked;
