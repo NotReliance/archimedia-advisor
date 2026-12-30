@@ -176,18 +176,21 @@
           render();
           return;
         }
-        const prev = week();
+        const prev = week(), fromSample = Boolean(prev.sample);
         undo = prev;
         weeklyBusy = false;
         const mCount = entry.missions.filter(m => m.n).length, rCount = entry.mods.length;
         weeklyNote = `Loaded ${mCount} ${mCount === 1 ? "mission" : "missions"} and ${rCount} ${rCount === 1 ? "restriction" : "restrictions"} for ${mode}, valid until ${UI.date(entry.expiry.slice(0, 10))}.`
+          + (fromSample ? " Now add the Warframes and weapons the game offers." : "")
           + (entry.unknown.length ? ` Not recognized: ${entry.unknown.join(", ")}.` : "");
         update(() => {
-          state[mode] = {
-            F: [...prev.F], P: [...prev.P], S: [...prev.S], M: [...prev.M],
-            buffs: { ...emptyBuffs(), ...(prev.buffs || {}) },
-            missions: entry.missions, mods: entry.mods
-          };
+          state[mode] = fromSample
+            ? { ...emptyWeek(), missions: entry.missions, mods: entry.mods }
+            : {
+                F: [...prev.F], P: [...prev.P], S: [...prev.S], M: [...prev.M],
+                buffs: { ...emptyBuffs(), ...(prev.buffs || {}) },
+                missions: entry.missions, mods: entry.mods
+              };
         });
       } catch (e) {
         if (req !== weeklyReq) return;
