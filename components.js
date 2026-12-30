@@ -693,7 +693,7 @@
   function Contact() {
     return `<section class="card contact"><h2>Questions or feedback?</h2>`
       + `<p>Something wrong, missing or unclear? Tell me on Discord, my name there is <strong>${CONTACT}</strong>.</p>`
-      + `<button type="button" class="btn" data-act="copyName" data-arg="${CONTACT}">Copy Discord name</button></section>`;
+      + `<div class="row"><button type="button" class="btn" data-act="copyName" data-arg="${CONTACT}">Copy Discord name</button></div></section>`;
   }
 
   function ResultPanel(st, e, h) {
