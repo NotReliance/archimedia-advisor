@@ -55,6 +55,8 @@
     const a = document.activeElement, back = !a || a === document.body ? null : a.id ? "#" + a.id : a.dataset.act ? `[data-act="${a.dataset.act}"][data-arg="${CSS.escape(a.dataset.arg || "")}"]` + (a.dataset.state ? `[data-state="${a.dataset.state}"]` : "") + (a.dataset.name ? `[data-name="${CSS.escape(a.dataset.name)}"]` : "") : null;
     const h = helpers();
     Object.assign(document.body.dataset, { mode: state.mode, theme: state.theme, view: view() });
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#07151b";
     $("header").innerHTML = UI.Header(state);
     $("run-settings").innerHTML = UI.TargetSelector(state) + UI.WeekNotice(state, h);
     $("selection").innerHTML = UI.Equipment(state, h) + UI.MissionPanel(state, h) + UI.RestrictionPanel(state, h);
@@ -214,4 +216,7 @@
   const hot = window.claude && window.claude.hot; // keeps the state when the artifact reloads with a new version
   if (hot && hot.snapshot) hot.snapshot(() => ({ state }));
   if (hot && hot.ready) hot.ready(start); else start();
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
 }
