@@ -75,7 +75,7 @@
         <button type="button" class="btn" id="scan-btn" data-act="pickShot">Read a screenshot</button>
       </div>
       <!-- Hidden file picker triggered by "Read a screenshot". Accepts any image file. -->
-      <input type="file" id="shot" accept="image/*" class="sr" tabindex="-1">
+      <input type="file" id="shot" accept="image/*" aria-label="Screenshot" class="sr" tabindex="-1">
       <p class="muted scan-note">The picture stays on your device.</p>
       <!-- Status and preview while/after reading a screenshot (filled by app.js). -->
       <div id="scan-preview"></div>
