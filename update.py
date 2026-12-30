@@ -9,7 +9,7 @@
 
 Options: --model gemma4:12b   --ollama http://localhost:11434
 """
-import argparse, datetime, html, json, re, shutil, sys, urllib.request
+import argparse, datetime, html, json, re, shutil, sys, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -20,6 +20,8 @@ NATIVE_INCARNON = {"Felarx", "Innodem", "Laetum", "Phenmor", "Praedos", "Onos", 
 PREFIX = re.compile(r"^(Kuva|Tenet|Coda|Prisma|Dex|Mara|Rakta|Sancti|Secura|Synoid|Telos|Vaykor|Carmine|Ceti) ")
 SUFFIX = re.compile(r" (Prime|Vandal|Wraith|Umbra)$")
 NOT_FRAMES = {"Helminth", "Voidrig", "Bonewidow", "Brysko"}
+# Links the app shows as a source. components.js has the same list.
+SOURCE = re.compile(r"https://(forums\.warframe\.com|wiki\.warframe\.com|(www\.|old\.)?reddit\.com)/[^\s\"'<>]+")
 
 
 def read_js(name):
@@ -48,10 +50,17 @@ def load_wfcd(filename, source):
         return json.load(r)
 
 
+def picture_and_page(name, entries):
+    """Image file and wiki page of a family, taken from the base item or else from its first variant."""
+    x = next((e for e in entries if e["name"] == name), entries[0])
+    page = urllib.parse.unquote((x.get("wikiaUrl") or "").partition("/w/")[2]).replace("_", " ") or x["name"]
+    return {**({"img": x["imageName"]} if x.get("imageName") else {}), **({"wiki": page} if page != name else {})}
+
+
 def build_items(source=None):
     genesis = {x["name"][:-len(" Incarnon Genesis")] for x in load_wfcd("Misc.json", source)
                if x.get("name", "").endswith(" Incarnon Genesis")} | NATIVE_INCARNON
-    frames = {}
+    frames, frame_entries = {}, {}
     for x in load_wfcd("Warframes.json", source):
         if x["name"] in NOT_FRAMES:
             continue
@@ -59,8 +68,11 @@ def build_items(source=None):
         base = "Sirius & Orion" if base == "Orion & Sirius" else base
         f = frames.setdefault(base, {"n": base, "v": [], "hp": 0, "sh": 0, "ar": 0, "en": 0})
         f["v"].append(x["name"])
+        frame_entries.setdefault(base, []).append(x)
         for key, field in (("hp", "health"), ("sh", "shield"), ("ar", "armor"), ("en", "power")):
             f[key] = max(f[key], x.get(field) or 0)
+    for base, entries in frame_entries.items():
+        frames[base].update(picture_and_page(base, entries))
     weapons = []
     for filename, slot in (("Primary.json", "P"), ("Secondary.json", "S"), ("Melee.json", "M")):
         entries = [x for x in load_wfcd(filename, source)
@@ -78,8 +90,8 @@ def build_items(source=None):
             area = slot != "M" and any(
                 a.get("shot_type") == "AoE" for x in variants for a in (x.get("attacks") or [])[:3])
             weapons.append({"n": base, "s": slot, "v": sorted({x["name"] for x in variants}),
-                            "i": int(base in genesis), "a": int(area)})
-    weapons += [{"n": n, "s": s, "v": [n], "i": 0, "a": 0}
+                            "i": int(base in genesis), "a": int(area), **picture_and_page(base, variants)})
+    weapons += [{"n": n, "s": s, "v": [n], "i": 0, "a": 0, **({"wiki": "Kitgun"} if "Kitgun" in n else {})}
                 for n, s in (("Kitgun (Primary)", "P"), ("Kitgun (Secondary)", "S"), ("Zaw", "M"))]
     return {"updated": datetime.date.today().isoformat(), "frames": sorted(frames.values(), key=lambda f: f["n"]),
             "weapons": sorted(weapons, key=lambda w: (w["s"], w["n"]))}
@@ -135,6 +147,11 @@ def check_run(raw, index, mods):
     for key in ("skip", "note"):
         if raw.get(key):
             run[key] = str(raw[key])[:160]
+    if raw.get("u"):
+        if SOURCE.fullmatch(str(raw["u"])):
+            run["u"] = str(raw["u"])
+        else:
+            messages.append("source link left out: %s" % raw["u"])
     return (run if any(k in run for k in ("f", "P", "S", "M", "of")) else None), messages
 
 
@@ -170,7 +187,7 @@ def schema(mods):
             "P": text, "S": text, "M": text, "of": names, "oP": names, "oS": names, "oM": names,
             "r": {"type": "array", "items": {"type": "string", "enum": sorted(mods)}}, "skip": text,
             "pt": {"type": "integer"}, "solo": {"type": "boolean"},
-            "e": {"type": "string", "enum": ["g", "h", "f"]}, "note": text}}}}}
+            "e": {"type": "string", "enum": ["g", "h", "f"]}, "note": text, "u": text}}}}}
 
 
 def ask_ollama(text, page, args, mods):
@@ -202,6 +219,8 @@ def load_page(number):
     with urllib.request.urlopen(request, timeout=60) as r:
         s = r.read().decode("utf-8", "replace")
     s = re.sub(r"(?is)<(script|style|nav|header|footer).*?</\1>", " ", s)
+    s = re.sub(r'(?i)<article[^>]*id=["\']elComment_(\d+)["\'][^>]*>',
+               lambda m: "\n\n[Link: %s#findComment-%s] " % (THREAD % number, m[1]), s)
     s = re.sub(r'(?i)<time[^>]*datetime=["\']([^"\']+)["\'][^>]*>', r"\n\n[Date: \1] ", s)
     s = re.sub(r"(?i)</(p|div|li|article|h\d)>|<br\s*/?>", "\n", s)
     s = html.unescape(re.sub(r"<[^>]+>", " ", s))
