@@ -276,7 +276,9 @@
       if (best >= 20 && best > 2 * tile.dark) steps.push(step);
     }
     const step = steps.length ? middle(steps) : 0;
-    for (const { list, count, dark } of tiles) list.sign = step > 0 && count(step) >= 6 && count(step) > 2 * dark;
+    // Three bright pairs are enough, because Warframes cover nearly the whole edge. What counts more is that there are
+    // hardly any dark ones: without a sign a tile has many of them.
+    for (const { list, count, dark } of tiles) list.sign = step > 0 && count(step) >= 3 && count(step) > 2 * dark;
   }
 
   // From this similarity on a tile is clear enough to tell where the others are.
