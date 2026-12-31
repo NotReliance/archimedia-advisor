@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.54** · [#PR](https://github.com/NotReliance/archimedia-advisor/pull/PR)
+  "How did it go?" now asks what you really took. The recommendation is filled in, and you can change the Warframe, the weapons and the restrictions before or after you save. Until now the app always saved its own recommendation, even if you played something else, and so it learned from itself. Also fixed: changing the answer in EDA could delete the run you saved in ETA, and a failed run no longer claims to have reached its points.
+
 - **1.53** · [#53](https://github.com/NotReliance/archimedia-advisor/pull/53)
   Two new tips under "Good to know every week": which companions players rate highest, and which Helminth favorites fit EDA and ETA and which do not. Compared the community rankings of Overframe with the known runs. They do not make the recommendation better, so the scores stay as they are.
 

@@ -617,6 +617,13 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .badge.h { color: var(--warn); }
 .badge.f { color: var(--bad); }
 
+/* "How did it go?": label on the left, dropdown on the right, one line per slot. */
+.taken { display: grid; gap: 8px; margin: 10px 0 14px; }
+.taken label { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; }
+.taken select { text-overflow: ellipsis; color: var(--text); font-size: 16px; }
+.taken + p { margin-bottom: 8px; }
+.taken-points { margin: 12px 0 0; }
+
 .feedback { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .feedback .btn { padding: 8px 6px; background: transparent; }
 .feedback .g { color: var(--good); border-color: var(--good); }

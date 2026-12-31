@@ -61,8 +61,8 @@ Every run (one report of one player for one mode) can have these fields. Only `m
 | `note` | A short note in English, at most 160 characters | `"Two deaths, then a host migration ended the run"` |
 | `u` | Link to the exact post. Only links to `forums.warframe.com`, `wiki.warframe.com`, `reddit.com`, builds on `overframe.gg` and videos on `www.youtube.com` are accepted | `"https://forums.warframe.com/topic/.../#findComment-123"` |
 
-Player names are never stored. The app also keeps your own runs in your browser (with `own:1`), but they are
-not in this file.
+Player names are never stored. The app also keeps your own runs in your browser (with `own:1` and a number
+`id`, both are left out when you copy the runs), but they are not in this file.
 
 Example, written out: `{"m":"EDA","d":"2026-07-20","p":1,"f":"Trinity","P":"Burston Prime","S":"Zymos","M":"Praedos",
 "r":["Hypersensitive","Framecurse Syndrome","Dropped Guard","Untreatable"],"pt":37,"e":"g"}` says: on 20 July, in a
