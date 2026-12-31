@@ -123,7 +123,7 @@ button { cursor: pointer; }
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
 }
-#run-settings, #selection { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+#run-settings, #week-options, #selection { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -654,7 +654,9 @@ main { padding: 0 16px calc(116px + env(safe-area-inset-bottom)); }
   line-height: 1.25;
 }
 #bottom-bar .names { flex: 1; }
-#bottom-bar .num { white-space: nowrap; flex: none; }
+#bottom-bar .num, #bottom-bar .bar-action { white-space: nowrap; flex: none; }
+.why-more { border-top: 1px solid var(--line); margin-top: 10px; }
+.why-more > summary { font-weight: 600; font-size: 15px; color: var(--muted); }
 
 /* On narrow phones (< 520 px), show only the inactive theme icon so the header stays on one line. */
 @media (max-width: 519px) {

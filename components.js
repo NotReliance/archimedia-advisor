@@ -579,21 +579,28 @@
 
   // "Why ...?" card listing the exact score reasons and sources for the chosen Warframe and weapons.
   // If the Warframe supplies the main damage (e.own), the Warframe's explanation is put first.
+  // Only the top item starts open so the Result page stays short on phones; the other items fold cleanly below.
   function ReasoningPanel(st, e, h) {
     const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter(
       (x, idx, arr) => x && !x.free && (x.r.length || itemLinks(st, x.s + x.n).length) && arr.indexOf(x) === idx
     );
     if (e.own) parts.sort((a, b) => (b === e.frame) - (a === e.frame));
     if (!parts.length) return "";
-    return `<section class="card">`
-      + parts.map((item, index) => (
-        `${index ? "<h3>" : "<h2>"}Why ${esc(item.n)}?${index ? "</h3>" : "</h2>"}`
-        + (item.r.length
-          ? `<div style="margin-top:6px">${reasons(item.r)}</div>`
-          : '<p class="muted">No runs in the thread and no conflicts.</p>')
-        + Sources(st, h, item.s, item.n)
-      )).join("")
-      + `</section>`;
+    const block = (item, heading) => (
+      `<${heading}>Why ${esc(item.n)}?</${heading}>`
+      + (item.r.length
+        ? `<div style="margin-top:6px">${reasons(item.r)}</div>`
+        : '<p class="muted">No runs in the thread and no conflicts.</p>')
+      + Sources(st, h, item.s, item.n)
+    );
+    const [first, ...rest] = parts;
+    const more = !rest.length
+      ? ""
+      : `<details class="why-more" data-open="why-more"${h.isOpen("why-more") ? " open" : ""}>`
+        + `<summary>Why the other ${rest.length} ${rest.length === 1 ? "item" : "items"}?</summary>`
+        + rest.map(item => block(item, "h3")).join("")
+        + `</details>`;
+    return `<section class="card">${block(first, "h2")}${more}</section>`;
   }
 
   // "Missions and tips" card: explains the active deviations and risks for each entered mission, plus
@@ -739,8 +746,8 @@
     const body = `<span class="names">${esc(e.empty ? "No loadout yet" : names(e).join(" · "))}</span>`
       + `<span class="num">${e.empty ? "" : e.points + "/37"}</span>`;
     return view === "result"
-      ? `<a href="#input">${icon("back")}${body}<span class="sr">Back to input</span></a>`
-      : `<a href="#result">${body}${icon("next")}<span class="sr">Show result</span></a>`;
+      ? `<a href="#input">${icon("back")}<span class="bar-action">Input</span>${body}</a>`
+      : `<a href="#result">${body}<span class="bar-action">Result</span>${icon("next")}</a>`;
   }
 
   // List of runs you recorded yourself (shown inside "Data and method") with a delete button on each row.
