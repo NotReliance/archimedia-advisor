@@ -69,10 +69,10 @@ def main():
         wait_for_assets(phone)
         save_shot(phone, "phone-result.png")
 
-        # Scroll cleanly to the "Missions and tips" / "Tips, mods and arcanes" section.
+        # Scroll cleanly to the "Tips, mods and arcanes" card (with the bottom of "Missions and tips" just above it).
         phone.evaluate("""() => {
           const cards = [...document.querySelectorAll('#result-panel .card')];
-          const target = cards.find(c => c.querySelector('h2') && c.querySelector('h2').textContent.includes('Missions and tips'));
+          const target = cards.find(c => c.querySelector('h2') && c.querySelector('h2').textContent.includes('Tips, mods and arcanes'));
           if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' });
           window.scrollBy(0, -12);
         }""")

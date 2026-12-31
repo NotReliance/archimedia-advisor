@@ -154,12 +154,13 @@ Result on 31 December 2026:
 
 | | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
 |---|---|---|---|---|---|
-| Warframe | 71 | 34% | 44% | 49% | 42% |
+| Warframe | 71 | 34% | 48% | 52% | 47% |
 | Weapons | 196 | 34% | 66% | 66% | 66% |
 
 What this says: for weapons the engine is clearly better than guessing. The biggest step was the play time of experienced
-players (`u` in `items.js`), before that it was 61%. For Warframes it is only a little better than guessing: with 71
-choices the true value lies somewhere between 32% and 55%. The scores for the restrictions neither help nor hurt here, the
+players (`u` in `items.js`), before that it was 61%. For Warframes a check of all trait letters against the wiki brought
+it from 44% to 48%. That is still not much better than guessing: with 71 choices the true value lies somewhere between
+37% and 59%. The scores for the restrictions neither help nor hurt here, the
 difference is much smaller than what luck does with so few runs. They rest on what the game does, not on these numbers.
 Players also take what they own and like, so 100% is not the goal.
 
@@ -171,11 +172,11 @@ A closer look at the choices with three offered items:
 
 | Players took | the first of the engine | the second | the third |
 |---|---|---|---|
-| Warframe | 44% | 40% | 16% |
+| Warframe | 49% | 34% | 17% |
 | Weapons | 66% | 22% | 12% |
 
 So the engine is good at telling what to leave at home, but it cannot decide between the best two Warframes. Up to a
-lead of 1.5 players took the first one 22 times and the second one 23 times. For weapons that is so up to a lead of 0.6
+lead of 1.5 players took the first one 26 times and the second one 19 times. For weapons that is so up to a lead of 0.6
 (26 times and 21 times), with a larger lead the first one wins clearly (100 times and 22 times). That is where `closeFrame`
 and `closeWeapon` come from.
 
@@ -194,7 +195,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `a` | Overguard from an augment |
 | `s` | relies on shields |
 | `h` | tanks with health and armor |
-| `l` | heals itself |
+| `l` | heals itself, at least 10 health per second or 50 at once. Smaller effects do not count, for example Titania's 4 health per second |
 | `c` | channeled abilities (they stay switched on and drain energy until they are switched off) |
 | `d` | timed protection or buff (it runs out) |
 | `r` | relies on range |
@@ -202,7 +203,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `x` | own damage source |
 | `z` | crowd control |
 | `i` | status effect protection |
-| `u` | invulnerability or stealth |
+| `u` | invulnerability or stealth that it can start itself. What only happens after a deadly hit does not count, for example Valkyr's passive |
 | `p` | can halve the damage it takes, or better, with its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
 
 Four more letters are never written by hand. `engine.js` adds them from the numbers in `items.js`:
@@ -221,6 +222,16 @@ Weapons have letters too, also added by `engine.js`: the slot letter (`P`, `S`, 
 
 Name of a Warframe to its trait letters. `"Dante":"olex"` says: Dante has Overguard from his own ability (`o`),
 heals himself (`l`), casts a lot (`e`) and has his own damage source (`x`). Names must match `items.js`.
+
+### frameTips: one tip for each Warframe
+
+For people who get a Warframe for the first time: what keeps it alive and what does the damage. The numbers are those of
+the wiki at rank 3 without mods. They do not change any score.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `t` | The tip, at most 220 characters | `"Silence disables enemy and Eximus abilities within 20 m ..."` |
+| `u` | The wiki page of the Warframe | `"https://wiki.warframe.com/w/Banshee"` |
 
 ### mods: the restrictions
 

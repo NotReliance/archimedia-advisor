@@ -7,7 +7,7 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 ## How to use it
 
 1. **Load this week's missions** — pick **EDA** or **ETA** and tap **Load this week** to fetch the current missions, deviations and risks automatically (or edit them by hand).
-2. **Enter your offered equipment** — tap **Read a screenshot** (or paste a screenshot) to scan all 12 offered items and "not in arsenal" warning triangles locally on your device, or type names into Quick entry.
+2. **Enter your offered equipment** — tap **Read a screenshot** (or paste a screenshot) to scan your offered items and "not in arsenal" warning triangles locally on your device (Kitguns and Zaws have no picture and have to be picked by hand), or type names into Quick entry.
 3. **Read the recommendation** — mark what you have built or do not own, set your points goal (34 is enough for the Legendary reward), and check the recommended loadout, skip choice, and mission/restriction tips.
 
 ## Screenshots
@@ -15,7 +15,7 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 <p>
   <img src="docs/screenshots/phone-input.png" alt="Phone view of the Input tab showing Missions, Quick entry, Read a screenshot, Points goal and the sticky bottom bar" width="260">
   <img src="docs/screenshots/phone-result.png" alt="Phone view of the Result tab showing the recommended Saryn loadout, weapon boxes, skip suggestion and 34 of 37 points bar" width="260">
-  <img src="docs/screenshots/phone-tips.png" alt="Phone view of the Missions and tips card showing Mirror Defense and Disruption deviations, risks and folded mission tips" width="260">
+  <img src="docs/screenshots/phone-tips.png" alt="Phone view of the Tips, mods and arcanes card showing restriction tips, folded mod and arcane lists, and Good to know every week" width="260">
 </p>
 
 ![Desktop view in dark theme showing Input on the left and the recommended Saryn loadout with the skip impact chart on the right](docs/screenshots/desktop-dark.png)
@@ -26,7 +26,7 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 
 - **EDA and ETA modes** with dedicated missions, deviations, risks, restrictions and color themes (teal for EDA, red for ETA), plus **dark and light** themes.
 - **One-tap weekly mission loader** (`Load this week`) pulling the current rotation from `api.warframestat.us`, with a compact summary and expandable manual editor.
-- **Local screenshot reader** (`Read a screenshot` or clipboard paste) that recognises all 12 offered Warframes and weapons plus "not owned" warning triangles directly in your browser — pictures never leave your device.
+- **Local screenshot reader** (`Read a screenshot` or clipboard paste) that recognises offered Warframes and weapons plus "not owned" warning triangles directly in your browser (Kitguns and Zaws have no picture and have to be picked by hand) — pictures never leave your device.
 - **Quick entry** with typo tolerance and clickable suggestion chips for Warframes, weapons, missions and restrictions.
 - **Persistent arsenal tracking** stored in your browser: item states (`Built`, `No build`, `Don't own`), weekly slot buffs, personal `https://` build links per item, and persistent **Backup Warframes** and **Backup weapons** used whenever a slot is skipped.
 - **Points goal and skip optimizer** (`37`, `34`, `31` or `28` points, `Squad` or `Solo`), showing the best loadout, which requirement to skip, close-second choices (`Nearly as good` / `or ...`), and a **What skipping gains you** bar chart.
@@ -39,7 +39,7 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 Recommendations combine four sources:
 
 - **218 player runs** from the Warframe forum thread ([Your EDA/ETA experience this week](https://forums.warframe.com/topic/1517346-your-edaeta-experience-this-week/))
-- **Digital Extremes' 2025 play-time statistics** for Mastery Rank 20–30 weapons ([Warframe Stats](https://www.warframe.com/en/community/stats)) and July 2026 EDA/ETA Warframe favorites
+- **Digital Extremes' 2025 play-time statistics** of players with Mastery Rank 20 to 30 ([Warframe Stats](https://www.warframe.com/en/community/stats)) and July 2026 EDA/ETA Warframe favorites
 - **Hand-set rules and wiki-checked tips** covering restrictions, mission deviations, risks, mods, auras, arcanes and companions
 - **Item catalog and images** from [WFCD warframe-items](https://github.com/WFCD/warframe-items)
 
@@ -48,14 +48,15 @@ Tested against the recorded forum runs with known offers (`node test/backtest.js
 | Slot | Choices tested | Blind guessing | Archimedea Advisor | Range |
 |---|---:|---:|---:|---|
 | Weapons | 196 | 34% | **66%** | 60% to 72% |
-| Warframes | 71 | 34% | **44%** | 32% to 55% |
+| Warframes | 71 | 34% | **48%** | 37% to 59% |
 
-Weapon recommendations are fairly reliable, while Warframe scores are still only modestly better than guessing (mostly helpful for ruling out weak picks and restriction traps), so treat the result as a rough guide rather than a damage calculation.
+Here, "right" means the app's first-place pick is the one the player actually took. Weapon recommendations are right in about two of three cases, while Warframe scores are still only modestly better than guessing (mostly helpful for ruling out weak picks and restriction traps), so treat the result as a rough guide rather than a damage calculation.
 
 ## Planned ideas
 
 These are open ideas in [TASKS.md](TASKS.md) with no fixed date:
 
+- **Show per-Warframe tips in the app** — a short wiki-backed tip for every Warframe is already written in `data/rules.js` (#48) and still needs its place in the interface.
 - **Sync item states between PC and phone** so your `Built` / `Don't own` marks and backup lists stay in sync across devices.
 - **Anonymous run submissions from the app** (opt-in after a run, with no player names) so the scoring engine can learn from more real runs.
 
