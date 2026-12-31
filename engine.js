@@ -21,8 +21,8 @@
   HOW THE SCORING WORKS IN ONE PICTURE
   Every item gets a number. Reasons add to it or take from it: "you have it built" adds, "its protection stops
   working under this restriction" takes away. The item with the highest number wins its slot. The size of each
-  reason is called a weight. The weights were chosen by hand, by judging what felt right. They were not
-  measured and not fitted to data, so read the numbers as a ranking aid, not as a fact.
+  reason is called a weight. Most weights were chosen by hand, by judging what felt right. Only the ones for the
+  play time of weapons were chosen with the runs of players, so read the numbers as a ranking aid, not as a fact.
 */
 (function (root) {
   // Makes names comparable: lower case, no " and ", no spaces or signs. "Sirius & Orion" becomes "siriusorion",
@@ -139,6 +139,21 @@
       return reasons;
     }
 
+    // How much experienced players use a weapon in the whole game, turned into a score reason. The number item.u comes
+    // from Digital Extremes: the share of play time of the weapon in its slot, in percent (see data/README.md).
+    // A weapon in the middle of the field (0.3%) gets zero. Every time the share doubles, the weapon gains about 0.4.
+    // Example: Torid with 11.8% gets +1.5 (the most possible), Sporothrix with 0.7% gets +0.5, Obex with 0.14% gets -0.3.
+    // A weapon that is newer than the numbers gets nothing. Warframes are left out: there the numbers do not help to
+    // tell which one players take in EDA and ETA.
+    function fromUsage(item) {
+      if (item.u === undefined) return [];
+      const value = weights.usage * Math.log((item.u + 0.03) / weights.usageMiddle);
+      return [{
+        v: clamp(value, -weights.usageCap, weights.usageCap),
+        t: `experienced players use it ${item.u}% of their time in this slot, ${weights.usageMiddle}% is the middle`,
+      }];
+    }
+
     // The runs behind fromThread(): the ones that used this item, or where it was offered next to other items.
     // The screen shows them under "Why ...?" so you can read the proof.
     const evidence = (slot, name) => runs.filter(run => {
@@ -209,6 +224,10 @@
       if (slot === "F" && item.t.includes("G")) {
         reasons.push({ v: weights.fragile, t: "no lasting protection of its own" });
       }
+      if (slot !== "F") reasons.push(...fromUsage(item));
+      // The few Warframes that most players choose freely in EDA and ETA (numbers of the developers, July 2026).
+      const favorite = slot === "F" && (rules.favorites || {})[name];
+      if (favorite) reasons.push({ v: weights.favorite, t: `used in ${favorite} of all EDA and ETA runs, says the developer` });
       if (slot !== "F" && item.i) reasons.push({ v: weights.incarnon, t: "has an Incarnon form" });
       if (adversary.length) reasons.push({ v: weights.adversary, t: adversary.join(" / ") + " counts too" });
       if (status === "g") reasons.push({ v: weights.built, t: "you have it built" });
