@@ -730,7 +730,7 @@
       + `${c.note ? `<p>${esc(c.note)}.</p>` : ""}`
       + `<p class="muted">${esc(c.m)}, ${esc(date(c.d))}${c.pt ? `, ${+c.pt} points` : ""}`
       + `${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. `
-      + `${c.own ? "Your own run" : source(c, h)}</p></li>`
+      + `${c.own ? "Your own run" : c.a ? "Sent in by a player of this app" : source(c, h)}</p></li>`
     );
     return `<section class="card"><h2>Similar runs by other players</h2>`
       + `${srcNote ? `<p class="muted source-note">${esc(srcNote)}</p>` : ""}`
@@ -794,7 +794,47 @@
       + (w.feedback
         ? "Saved as your own run on this device. You can still change it here."
         : "Tap one to save it as your own run on this device. Own runs count twice.")
-      + `</p></section>`;
+      + `</p>${SharePanel(h)}</section>`;
+  }
+
+  // Below the outcome buttons, once a run is saved: send it without a name, send a change, or withdraw it.
+  // The folded list shows exactly the data that leaves the device.
+  function SharePanel(h) {
+    const s = h.share;
+    if (!s) return "";
+    const d = s.data;
+    const both = (used, offered) => esc(used || "something else")
+      + (offered ? ` <span class="muted">(offered: ${esc(offered.join(", "))})</span>` : "");
+    const rows = [
+      ["Mode", esc(d.m) + (d.solo ? ", solo" : ", squad")],
+      ["Warframe", both(d.f, d.of)],
+      ...["P", "S", "M"].filter(slot => d["o" + slot]).map(slot => [SLOT[slot], both(d[slot], d["o" + slot])]),
+      ...(d.r ? [["Restrictions", esc(d.r.join(", "))]] : []),
+      ...(d.skip ? [["Switched off", esc(d.skip)]] : []),
+      ["How it went", OUTCOME[d.e]]
+    ];
+    const button = (act, label, cls) => (
+      `<button type="button" class="btn ${cls}" data-act="${act}"${s.busy || !s.online ? " disabled" : ""}>${label}</button>`
+    );
+    const buttons = !s.sent
+      ? button("sendRun", s.busy ? "Sending ..." : "Send anonymously", "primary wide")
+      : `<div class="row">${s.changed ? button("sendRun", s.busy ? "Sending ..." : "Send the change", "primary") : ""}`
+        + button("withdrawRun", "Withdraw", "") + `</div>`;
+    const message = s.note
+      || (!s.online ? "Sending only works on the website of the app."
+        : s.sent && s.changed ? "You changed something after sending."
+          : s.sent ? "Sent. Thank you, this helps other players!" : "");
+    return `<div class="share"><h3>${s.sent ? "Shared with the app" : "Help other players?"}</h3>`
+      + (s.sent
+        ? ""
+        : `<p>Send this run, so that the advice gets better for everyone. No name, no account, no free text.</p>`)
+      + buttons
+      + `<p role="status" class="share-note">${esc(message)}</p>`
+      + `<details data-open="share"${h.isOpen("share") ? " open" : ""}><summary>What is sent?</summary>`
+      + `<dl>${rows.map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join("")}</dl>`
+      + `<p class="muted">The day is added on arrival. Your IP address reaches the server (Cloudflare), as on every `
+      + `website, but it is not saved with the run. Runs are checked and then become part of the public data of this `
+      + `app. Until then you can withdraw yours.</p></details></div>`;
   }
 
   // Full right-hand Result panel: shows an empty-state prompt when no loadout is possible, otherwise stacks

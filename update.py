@@ -17,7 +17,7 @@
 # Changed files in data/ (a copy of the old file is kept as .js.bak) and short messages in the terminal, for
 # example "unknown (P): Boltorr" when a weapon name is not in the item list. "--check" ends with "Errors: 0" when
 # all is fine. The only things sent over the internet are the questions to the local AI program (Ollama) and the
-# downloads of forum pages and item lists.
+# downloads of forum pages, item lists and sent runs.
 #
 # Word list: a "slot" is one of F (Warframe), P (primary), S (secondary) or M (melee). A "run" is one report of a
 # player: what they brought and how it went. A "variant" is a version of an item, like "Boltor Prime".
@@ -28,6 +28,7 @@
   python update.py --json new.json     check finished JSON (Claude, Antigravity) and add it
   python update.py --items             reload frames and weapons from GitHub (WFCD)
   python update.py --usage             reload how much each weapon is used (Digital Extremes, once a year)
+  python update.py --sent              fetch the runs that players sent in with the app
   python update.py --check             validate the existing data
 
 Options: --model gemma4:12b   --ollama http://localhost:11434
@@ -46,6 +47,8 @@ WFCD = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/"
 USAGE = "https://www-static.warframe.com/repos/WarframeUsageData2025.json"
 # The players we look at: Mastery Rank 20 to 30. They are the ones who play EDA and ETA.
 USAGE_RANKS = [str(rank) for rank in range(20, 31)]
+# The runs that players sent in with "Send anonymously" (see server/worker.js). Anybody may read them, they have no names.
+SENT = "https://runs.archimedea.workers.dev/runs?after=%d"
 # Kitguns and Zaws are built from parts, and the usage file counts them by their main part.
 KITGUN_PARTS = {"Catchmoon", "Gaze", "Rattleguts", "Sporelacer", "Tombfinger", "Vermisplicer"}
 ZAW_PARTS = {"Balla", "Cyath", "Dehtat", "Dokrahm", "Kronsh", "Mewan", "Ooltha", "Plague Keewar", "Plague Kripath",
@@ -241,7 +244,7 @@ def check_run(raw, index, mods):
     restrictions = [name for name in raw.get("r") or [] if name in mods]
     if restrictions:
         run["r"] = restrictions
-    for key in ("flex", "solo"):
+    for key in ("flex", "solo", "a"):
         if raw.get(key):
             run[key] = 1
     if raw.get("pt") in range(1, 38):  # research points, 37 is the maximum
@@ -303,6 +306,45 @@ def add_runs(candidates):
         data["updated"] = datetime.date.today().isoformat()
         write_js("runs.js", "RUNS", data, ["runs"])
     print("%d new runs, %d in total." % (added, len(data["runs"])))
+
+
+def load_sent(after, source):
+    """Gets the runs that players sent in, all with a number above "after". "source" is a saved copy of the
+    answer, for a computer that may not open the address itself."""
+    if source:
+        return json.loads(Path(source).read_text(encoding="utf-8"))["runs"]
+    runs, more = [], True
+    while more:
+        address = SENT % (runs[-1]["id"] if runs else after)
+        request = urllib.request.Request(address, headers={"User-Agent": "Mozilla/5.0 (Archimedea Advisor)"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            answer = json.load(response)
+        runs, more = runs + answer["runs"], answer["more"]
+    return runs
+
+
+def add_sent(runs):
+    """Checks the runs that players sent in and adds them to data/runs.js, marked with "a" (from the app).
+    "sent" in the file is the highest number fetched so far, so that no run is added twice. Two players may well
+    send the same loadout, so these runs are not compared with each other. Every added run is printed: look at them
+    before you open the pull request, somebody may have sent nonsense."""
+    data = read_js("runs.js")
+    mods = {x["n"] for x in read_js("rules.js")["mods"]}
+    index, before = name_index(read_js("items.js")), data.get("sent", 0)
+    new = [raw for raw in runs if raw["id"] > before]
+    for raw in new:
+        run, messages = check_run({**raw, "p": 0, "a": 1, "u": None, "note": None}, index, mods)
+        for text in messages:
+            print("  !", text)
+        if run and not messages:
+            data["runs"].append(run)
+            print("  + %s %s %s: %s" % (run["d"], run["m"], run["e"], ", ".join(run.get(k, "-") for k in "fPSM")))
+    if new:
+        data["sent"] = max(raw["id"] for raw in new)
+        data["runs"].sort(key=lambda r: r["d"])
+        data["updated"] = datetime.date.today().isoformat()
+        write_js("runs.js", "RUNS", data, ["runs"])
+    print("%d runs were sent in, %d in total now." % (len(new), len(data["runs"])))
 
 
 # ---------- Local LLM ----------
@@ -374,6 +416,7 @@ def main():
     parser.add_argument("--json")
     parser.add_argument("--items", action="store_true")
     parser.add_argument("--usage", nargs="?", const="", metavar="FILE")
+    parser.add_argument("--sent", nargs="?", const="", metavar="FILE")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--source", help=argparse.SUPPRESS)
     parser.add_argument("--model", default="gemma4:12b")
@@ -396,6 +439,9 @@ def main():
         write_js("items.js", "ITEMS", items, ["frames", "weapons"])
         print("Usage numbers for %d of %d weapons." % (sum("u" in w for w in items["weapons"]), len(items["weapons"])))
         print("No weapon found for: %s" % (", ".join(unknown) or "none"))
+        return
+    if args.sent is not None:
+        add_sent(load_sent(read_js("runs.js").get("sent", 0), args.sent))
         return
     rules = read_js("rules.js")
     mods = {x["n"] for x in rules["mods"]}

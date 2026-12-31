@@ -39,6 +39,7 @@ Top level:
 |---|---|---|
 | `updated` | Date of the last change | `"2026-12-30"` |
 | `source` | The forum thread the runs come from | `"https://forums.warframe.com/topic/1517346-..."` |
+| `sent` | Number of the last run that was fetched from the server with `update.py --sent`. Missing: none yet | `12` |
 | `runs` | The list of runs, one entry per player report, oldest first | `[{...}, {...}]` |
 
 Every run (one report of one player for one mode) can have these fields. Only `m` and `d` are always there.
@@ -46,7 +47,7 @@ Every run (one report of one player for one mode) can have these fields. Only `m
 | Field | Meaning | Example |
 |---|---|---|
 | `m` | Mode | `"EDA"` |
-| `d` | Date of the post, year-month-day. The highest `d` is the last day that is covered | `"2026-07-20"` |
+| `d` | Date of the post, year-month-day. The highest `d` of all runs without `a` is the last day of the thread that is covered | `"2026-07-20"` |
 | `p` | Page of the forum thread. `0` or missing: unknown | `1` |
 | `f` | Warframe that was used | `"Saryn"` |
 | `P`, `S`, `M` | Primary, secondary and melee weapon that were used, with the variant name as the player wrote it | `"Kuva Nukor"` |
@@ -56,13 +57,15 @@ Every run (one report of one player for one mode) can have these fields. Only `m
 | `skip` | The restriction the player left out on purpose (this costs 3 points) | `"Undersupplied"` |
 | `flex` | `1` if the Warframe was not among the offered ones. Only present when true | `1` |
 | `solo` | `1` if the player played alone. Only present when true | `1` |
+| `a` | `1` if a player sent the run in with the app, not from the thread. Such runs have no page, note or link | `1` |
 | `pt` | Research points the player got, 1 to 37, if the post says so | `37` |
 | `e` | How it went: `"g"` went well, `"h"` done but rough or several tries, `"f"` failed. No value counts as `"g"` | `"h"` |
 | `note` | A short note in English, at most 160 characters | `"Two deaths, then a host migration ended the run"` |
 | `u` | Link to the exact post. Only links to `forums.warframe.com`, `wiki.warframe.com`, `reddit.com`, builds on `overframe.gg` and videos on `www.youtube.com` are accepted | `"https://forums.warframe.com/topic/.../#findComment-123"` |
 
-Player names are never stored. The app also keeps your own runs in your browser (with `own:1` and a number
-`id`, both are left out when you copy the runs), but they are not in this file.
+Player names are never stored. The app also keeps your own runs in your browser (with `own:1`, a number
+`id`, and if you sent it `key` and `sent`; all four are left out when you copy the runs), but they are not in this file.
+How sending works stands in [server/README.md](../server/README.md).
 
 Example, written out: `{"m":"EDA","d":"2026-07-20","p":1,"f":"Trinity","P":"Burston Prime","S":"Zymos","M":"Praedos",
 "r":["Hypersensitive","Framecurse Syndrome","Dropped Guard","Untreatable"],"pt":37,"e":"g"}` says: on 20 July, in a
