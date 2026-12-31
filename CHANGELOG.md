@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.59** · `antigravity/keyboard-access`
+  Keyboard and screen-reader pass across the whole app without changing the look or saved data: added a skip link ("Skip to content"), region landmarks on Input and Result, item-specific button labels in the screenshot preview and "Your runs", `Escape` key closing for inline forms, help boxes, suggestions, the guide and the screenshot preview, live-region confirmation for "Copy Discord name", reduced-motion-safe scroll + focus for "Backup Warframes", bottom-bar `scroll-padding-bottom` on phones, and reliable focus retention after every redraw (`New week`/`Undo`, `Close` guide, build-link forms, deleting items/links/runs, mobile theme toggle and bottom-bar tab switches). Added `test/browser_keyboard.py`.
+
 - **1.57** · `claude/send-runs-hardening`
   "Send anonymously" is harder to break, after a stress test by Antigravity. In the app: a run you delete while it is being sent is always withdrawn, even if the answer gets lost, and without the Warframes you were offered the app says what is missing instead of failing. On the server: if the item lists cannot be read as expected, it says so instead of refusing good runs for an hour. In `update.py --sent`: whatever the server answers, nothing hangs, crashes or puts free text into the data.
 
