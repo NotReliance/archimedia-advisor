@@ -56,7 +56,6 @@ Here, "right" means the app's first-place pick is the one the player actually to
 
 These are open ideas in [TASKS.md](TASKS.md) with no fixed date:
 
-- **Show per-Warframe tips in the app** — a short wiki-backed tip for every Warframe is already written in `data/rules.js` (#48) and still needs its place in the interface.
 - **Sync item states between PC and phone** so your `Built` / `Don't own` marks and backup lists stay in sync across devices.
 - **Anonymous run submissions from the app** (opt-in after a run, with no player names) so the scoring engine can learn from more real runs.
 

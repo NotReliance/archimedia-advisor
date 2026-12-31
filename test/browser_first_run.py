@@ -75,10 +75,11 @@ def main():
         assert sum_box["height"] >= 44, f"summary tap target too small: {sum_box}"
 
         # Tapping opens .why-more and it stays open across a re-render (theme switch).
-        collapsed_h = page.locator("#result-panel .card").nth(2).bounding_box()["height"]
+        why_card = page.locator("#result-panel .card", has=page.locator(".why-more"))
+        collapsed_h = why_card.bounding_box()["height"]
         summary.click()
         assert why_details.get_attribute("open") is not None
-        expanded_h = page.locator("#result-panel .card").nth(2).bounding_box()["height"]
+        expanded_h = why_card.bounding_box()["height"]
         assert expanded_h > collapsed_h + 200, f"expected card to expand: {collapsed_h} -> {expanded_h}"
         page.click('[data-act="setTheme"]')
         assert why_details.get_attribute("open") is not None, ".why-more must stay open after re-render"
