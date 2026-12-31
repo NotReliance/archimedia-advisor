@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.67** · `antigravity/faster-start`
+  Faster taps and smaller startup on slower phones without changing the look, offline support, or saved data: lazy-loaded `weekly.js`, `scan.js`, and `data/prompt.js` on demand (cutting startup transfer from 437.4 KB / 12 files to 398.7 KB / 9 files), skipped rebuilding unchanged DOM panels and hidden mobile Result DOM on input taps, updated item state buttons in place (cutting median item-state tap latency from 397 ms to 87 ms and restriction tap latency from 415 ms to 163 ms at 4x CPU), added explicit `width`/`height` on item pictures to prevent layout jumps, and bumped `sw.js` cache to `v2`.
+
 - **1.65** · `claude/rule-letters`
   Fairer scores for Warframes under 12 restrictions, twists and risks, from suggestions of Antigravity's audit. Examples: Hildryn no longer loses points for missing energy she never uses, Fractured Armor only hurts Warframes that rely on armor, and Warframes that rarely get hit are better under Hypersensitive. New in the rules: letters after a `!` must be missing.
 

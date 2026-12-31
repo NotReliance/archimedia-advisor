@@ -18,7 +18,7 @@
 
 // Names of the two local storage shelves (caches). App files and pictures stay separate so pictures can have
 // their own size limit without ever pushing out the app itself.
-const CACHE = "archimedea-advisor-v1";
+const CACHE = "archimedea-advisor-v2";
 const IMG_CACHE = "archimedea-advisor-img-v1";
 
 // Where game pictures live ("origin" means the website address) and how many we keep at most.
