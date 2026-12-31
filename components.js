@@ -540,15 +540,26 @@
       ${h.todo.length ? `<p class="muted">Preliminary, still missing: ${esc(h.todo.join(", "))}.</p>` : ""}</section>`;
   }
 
-  // "How to play ..." card directly below the hero card so newcomers immediately see which ability keeps
-  // the recommended Warframe alive and which one deals damage (also shown when a backup Warframe is picked).
+  // Two-line Warframe play tip (Survive + Damage), shared by "How to play" and "Compare all options".
+  const frameTipLines = (tip, cls) => (
+    `<dl class="${cls}">`
+    + `<div class="tip-row"><dt>Survive</dt><dd>${esc(tip.s)}</dd></div>`
+    + `<div class="tip-row"><dt>Damage</dt><dd>${esc(tip.d)}</dd></div>`
+    + `</dl>`
+  );
+
+  // "How to play ..." card directly below the hero card so newcomers immediately see how to survive
+  // and deal damage with the recommended Warframe (also shown when a backup Warframe is picked).
   function FrameTipCard(e, h) {
     const name = e.frame && e.frame.n;
     const tip = name && h.rules.frameTips && h.rules.frameTips[name];
-    if (!tip || !tip.t) return "";
-    const wiki = tip.u && siteOf(tip.u) ? ` <span class="sources">${link(tip.u, "Wiki")}</span>` : "";
+    if (!tip || !tip.s || !tip.d) return "";
+    const wiki = tip.u && siteOf(tip.u)
+      ? `<p class="muted sources">${link(tip.u, "Wiki")}</p>`
+      : "";
     return `<section class="card frame-tip"><h2>How to play ${esc(name)}</h2>`
-      + `<p class="frame-tip-text">${esc(tip.t)}${wiki}</p></section>`;
+      + frameTipLines(tip, "frame-tip-list")
+      + wiki + `</section>`;
   }
 
   // Horizontal bar chart showing the top 5 single skips and how much each one improves the loadout relative
@@ -692,7 +703,7 @@
         + `<summary><span>${esc(item.n)}</span>`
         + `<span class="num ${item.missing ? "muted" : item.v < 0 ? "minus" : "plus"}">`
         + `${item.missing ? "not owned" : signed(item.v)}</span></summary>`
-        + (tip && tip.t ? `<p class="compare-tip">${esc(tip.t)}</p>` : "")
+        + (tip && tip.s && tip.d ? frameTipLines(tip, "compare-tip") : "")
         + (reasons(item.r) || '<p class="muted">No runs in the thread and no conflicts.</p>')
         + Sources(st, h, slot, item.n)
         + `<p class="build-link"><a href="${esc(overframe(item.n))}">Find builds on Overframe</a></p></details>`;

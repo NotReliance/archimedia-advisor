@@ -223,14 +223,16 @@ Weapons have letters too, also added by `engine.js`: the slot letter (`P`, `S`, 
 Name of a Warframe to its trait letters. `"Dante":"olex"` says: Dante has Overguard from his own ability (`o`),
 heals himself (`l`), casts a lot (`e`) and has his own damage source (`x`). Names must match `items.js`.
 
-### frameTips: one tip for each Warframe
+### frameTips: two short tips for each Warframe
 
-For people who get a Warframe for the first time: what keeps it alive and what does the damage. The numbers are those of
-the wiki at rank 3 without mods. They do not change any score.
+For people who get a Warframe for the first time: one plain sentence on how to stay alive (`s`) and one on how to deal
+damage (`d`), naming each ability with its keyboard number (`1`–`4`). The numbers are those of the wiki at rank 3
+without mods. They do not change any score.
 
 | Field | Meaning | Example |
 |---|---|---|
-| `t` | The tip, at most 220 characters | `"Silence disables enemy and Eximus abilities within 20 m ..."` |
+| `s` | How to stay alive, at most 110 characters | `"Press 3 (Silence): stops enemy and Eximus abilities within 20 m for 30 s."` |
+| `d` | How to deal damage, at most 110 characters | `"Press 2 (Sonar) and shoot the glowing spots for 5x weapon damage for 30 s."` |
 | `u` | The wiki page of the Warframe | `"https://wiki.warframe.com/w/Banshee"` |
 
 ### mods: the restrictions

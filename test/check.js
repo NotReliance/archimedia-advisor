@@ -58,11 +58,12 @@ assert.ok(!R.info.get("FNova").t.includes("G") && R.info.get("FBanshee").t.inclu
 // Every letter used in a rule must be explained in "traits" or be one that engine.js adds itself.
 const rules = read("rules.js"), letters = new Set([...Object.keys(rules.traits), ..."n0AG"]);
 for (const word of Object.values(rules.frames)) assert.ok([...word].every(x => rules.traits[x]) && new Set(word).size === word.length, word);
-// Frame tips: every entry belongs to a known Warframe, has a wiki link and is at most 220 characters long.
+// Frame tips: every entry belongs to a known Warframe, has Survive (s) and Damage (d) <= 110 chars, and a wiki link.
 const knownFrames = new Set(read("items.js").frames.map(f => f.n));
 for (const [name, tip] of Object.entries(rules.frameTips || {})) {
   assert.ok(knownFrames.has(name), `unknown frameTip: ${name}`);
-  assert.ok(tip.t && tip.t.length <= 220, `${name}: tip length ${tip.t && tip.t.length}`);
+  assert.ok(tip.s && tip.s.length <= 110, `${name}: survive tip length ${tip.s && tip.s.length}`);
+  assert.ok(tip.d && tip.d.length <= 110, `${name}: damage tip length ${tip.d && tip.d.length}`);
   assert.ok(/^https:\/\/wiki\.warframe\.com\/w\/\S+$/.test(tip.u || ""), `${name}: bad wiki link ${tip.u}`);
 }
 for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
