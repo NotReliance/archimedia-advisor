@@ -629,9 +629,11 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 /* Recommended Warframe play tip directly below the hero card: two labeled lines (Survive / Damage), >= 16 px. */
 .frame-tip { border-left: 3px solid var(--accent); }
 .frame-tip-list, .compare-tip { margin: 8px 0 0; display: grid; gap: 6px; }
-.frame-tip-list { font-size: 16px; line-height: 1.5; }
+.frame-tip-list, .weapon-tip-text { font-size: 16px; line-height: 1.5; }
+.weapon-tip-text { margin: 8px 0 0; }
 .compare-tip { font-size: 15px; line-height: 1.45; margin: 4px 0 8px; }
 .tip-row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.weapon-tip-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .tip-row dt { font-weight: 700; color: var(--strong); }
 .tip-row dd { margin: 0; overflow-wrap: break-word; }
 

@@ -243,6 +243,16 @@ without mods. They do not change any score.
 | `d` | How to deal damage, at most 110 characters | `"Press 2 (Sonar) and shoot the glowing spots for 5x weapon damage for 30 s."` |
 | `u` | The wiki page of the Warframe | `"https://wiki.warframe.com/w/Banshee"` |
 
+### weaponTips: how to turn on each Incarnon form
+
+One plain sentence for every weapon with `i = 1` in `items.js` (all 53 Incarnon weapons): how to charge and start its
+Incarnon form and what the form does, taken from the Warframe Wiki. Does not change any score.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `t` | How to charge and start the form and what it does, at most 110 characters | `"Hit enemies directly (no headshot needed) and press Alt Fire: 37 m Toxin beam chaining to 5 foes."` |
+| `u` | The wiki page of the weapon or its Incarnon Genesis | `"https://wiki.warframe.com/w/Torid_Incarnon_Genesis"` |
+
 ### mods: the restrictions
 
 The restrictions a player can get. There are 25, in four groups. The patch notes of Update 44 say that each week gets
