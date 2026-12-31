@@ -132,7 +132,7 @@ How much each general reason counts. They are used in `engine.js`.
 | `fragile` | A Warframe with no lasting protection (trait `G`) | `-1` |
 | `mainWeapon` | Share of the best weapon in the total of a loadout | `0.6` |
 | `sideWeapon` | Share of each other weapon in the total | `0.15` |
-| `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`) | `0.4` |
+| `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`). In return the best weapon counts only 60% for it. Both together are one reason in the list, a plus with weak weapons and a minus with very good ones | `0.4` |
 | `solo` | Factor that makes Transference Distortion and Powerless count more when you play alone | `1.35` |
 | `closeFrame` | A second Warframe that is at most this far behind counts as nearly as good (`near` in the result) | `1.5` |
 | `closeWeapon` | The same for a second weapon | `0.6` |

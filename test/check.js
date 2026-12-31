@@ -48,6 +48,21 @@ assert.equal(R.recommend({ ...carry, goal: 37, owned: {}, spare: { M: ["Magistar
 assert.equal(R.recommend({ ...carry, goal: 34, owned: {}, spare: { M: ["Magistar"] } }).gains.find(x => x.s === "M").backup, "Magistar");
 assert.ok(!R.recommend({ ...carry, M: ["Magistar"], owned: {}, goal: 34, spare: { M: ["Magistar"] } }).weapons.M.spare);
 
+// The Warframe is chosen by the value of the whole loadout: Uriel deals the damage himself and would waste a strong
+// weapon. Owning one more Warframe must never make the result worse. The same numbers stand in the ranking.
+const uriel = { F: ["Inaros", "Uriel"], P: ["Latron"], mods: [], goal: 37, owned: { PLatron: "g" } };
+e = R.recommend(uriel);
+assert.ok(e.total >= R.recommend({ ...uriel, owned: { PLatron: "g", FUriel: "x" } }).total && e.ranking.F[0].n === e.frame.n);
+// The order in which something was typed does not matter, not even if two items or restrictions are equally good.
+const answer = week => { const x = R.recommend(week); return [x.frame.n, x.weapons.P && x.weapons.P.n, x.skip.map(s => s.s || s.m)].join(); };
+assert.equal(answer({ F: ["Saryn"], P: ["Ambassador", "Higasa"], goal: 37 }), answer({ F: ["Saryn"], P: ["Higasa", "Ambassador"], goal: 37 }));
+assert.equal(answer({ F: ["Saryn"], mods: ["Dropped Guard", "No Pets Allowed"] }), answer({ F: ["Saryn"], mods: ["No Pets Allowed", "Dropped Guard"] }));
+// Unknown or repeated names, for example in old saved data, are left out. A goal between two steps is not rounded down.
+e = R.recommend({ F: ["NotAFrame", "Saryn", "Saryn"], P: ["Nukor"], mods: ["NotAMod"], goal: 37 });
+assert.ok(e.frame.n === "Saryn" && e.ranking.F.length === 1 && !e.near.F && !e.ranking.P && e.points === 37);
+assert.ok(R.recommend().empty && R.recommend(null).empty);
+assert.equal(R.recommend({ F: ["Saryn"], mods: ["Untreatable"], goal: 35 }).points, 37);
+
 // A row with several letters needs all of them: Channeled Greed hurts shields only together with channeled abilities.
 const cost = (name, mod) => R.score("F", name, { mods: [mod] }).v - R.score("F", name).v;
 assert.equal(cost("Harrow", "Channeled Greed"), 0);

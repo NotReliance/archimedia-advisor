@@ -32,6 +32,12 @@
   // Keeps a number between a lowest and a highest value, so that one odd input cannot dominate the score.
   const clamp = (value, lowest, highest) => Math.max(lowest, Math.min(highest, value));
 
+  // Puts the higher number first. If two numbers are the same, the name decides (A before B), so that the order in
+  // which you typed the items or restrictions never changes the answer. Adding the same numbers in another order can
+  // differ in the 16th digit, that is why the numbers are rounded before they are compared.
+  const highFirst = (valueX, valueY, nameX, nameY) =>
+    Math.round(valueY * 1e6) - Math.round(valueX * 1e6) || (nameX < nameY ? -1 : nameX > nameY ? 1 : 0);
+
   // Builds the tools described at the top. The letters F, P, S and M mean the four item slots in the whole app:
   // Frame (Warframe), Primary, Secondary and Melee.
   function Engine(items, rules, runs) {
@@ -266,27 +272,47 @@
     // up to what the goal allows. Every skipped slot or restriction costs 3 points of the maximum 37.
     // Each plan gets a total (best items, minus the cost of the restrictions you keep) and the best total wins.
     // ---------------------------------------------------------------------------------------------------------
-    function recommend(input) {
+    function recommend(week) {
+      // Only names the data files know are used, each one once. So an item that a game patch renamed, or a wrong entry
+      // in saved data, cannot stop the app.
+      const known = (names, isKnown) => [...new Set(names || [])].filter(isKnown);
+      const knownItems = (slot, names) => known(names, name => info.has(slot + name));
+      const input = { ...week, spare: {}, X: knownItems("F", (week || {}).X) };
+      for (const slot of "FPSM") input[slot] = knownItems(slot, input[slot]);
+      for (const slot of "PSM") input.spare[slot] = knownItems(slot, ((week || {}).spare || {})[slot]);
+      input.mods = known(input.mods, name => rules.mods.some(mod => mod.n === name));
       const stateOf = (slot, name) => (input.owned || {})[slot + name]; // "g", "o", "x" or nothing
       // Offered items you own (state "x" means you do not own it, so it cannot be used).
-      const usable = slot => (input[slot] || []).filter(name => stateOf(slot, name) !== "x");
-      const slots = [..."FPSM"].filter(slot => (input[slot] || []).length); // slots with offered items
-      const open = [..."FPSM"].filter(slot => !(input[slot] || []).length); // slots not filled in yet
+      const usable = slot => input[slot].filter(name => stateOf(slot, name) !== "x");
+      const slots = [..."FPSM"].filter(slot => input[slot].length); // slots with offered items
+      const open = [..."FPSM"].filter(slot => !input[slot].length); // slots not filled in yet
       // A slot where you own nothing must be skipped. It is "forced" into every plan.
       const forced = slots.filter(slot => !usable(slot).length);
       // Backup frames are used only when the frame slot is skipped (the offered frames are then not needed).
-      const backup = (input.X || []).filter(name => stateOf("F", name) !== "x");
+      const backup = input.X.filter(name => stateOf("F", name) !== "x");
       // Backup weapons work the same way. A weapon that is offered this week is no backup, it counts as offered.
-      const spare = slot => ((input.spare || {})[slot] || [])
-        .filter(name => stateOf(slot, name) !== "x" && !(input[slot] || []).includes(name));
+      const spare = slot => input.spare[slot]
+        .filter(name => stateOf(slot, name) !== "x" && !input[slot].includes(name));
       // Everything that can be skipped: the slots and the restrictions.
-      const requirements = [...slots.map(slot => ({ s: slot })), ...(input.mods || []).map(mod => ({ m: mod }))];
+      const requirements = [...slots.map(slot => ({ s: slot })), ...input.mods.map(mod => ({ m: mod }))];
       if (!slots.length) return { empty: true, open };
+
+      // A Warframe with its own damage source (trait x) brings damage, and it needs the weapons less: the best weapon
+      // then counts only 60%. This turns both into one reason of the Warframe, a plus or a minus. Example: with a weapon
+      // of 1.0 the Warframe gains 0.16, with a very good one of 5.0 it loses 0.8, because it wastes that weapon.
+      const withOwnDamage = (frame, main) => {
+        if (!frame.t.includes("x")) return frame;
+        const value = weights.frameDamage - (main ? main.v * weights.mainWeapon * 0.4 : 0);
+        const text = value < 0 ? "deals the damage itself, so your best weapon counts less" : "deals the damage itself";
+        const reasons = Math.abs(value) < 0.05 ? frame.r : [...frame.r, { v: value, t: text }]
+          .sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+        return { ...frame, v: frame.v + value, r: reasons };
+      };
 
       // Works out the best loadout for one plan. "skip" lists what the plan leaves out.
       // Answer: null when no loadout is possible, else the loadout with its total and its points.
       const evaluate = skip => {
-        const mods = (input.mods || []).filter(mod => !skip.some(x => x.m === mod)); // restrictions you keep
+        const mods = input.mods.filter(mod => !skip.some(x => x.m === mod)); // restrictions you keep
         const isSkipped = slot => skip.some(x => x.s === slot);
         // Scores every item of a list and puts the best first. A skipped slot loses its weekly buff.
         const ranked = (slot, list) => list
@@ -296,9 +322,7 @@
             status: stateOf(slot, name),
             buff: isSkipped(slot) ? null : (input.buffs || {})[slot],
           }))
-          .sort((x, y) => y.v - x.v);
-        const frame = slots.includes("F") ? ranked("F", isSkipped("F") ? backup : usable("F"))[0] : null;
-        if (slots.includes("F") && !frame) return null;
+          .sort((x, y) => highFirst(x.v, y.v, x.n, y.n));
         const weapons = {}, parts = [];
         for (const slot of "PSM") {
           if (!slots.includes(slot)) continue;
@@ -315,23 +339,26 @@
           if (!weapons[slot]) return null;
           parts.push(weapons[slot]);
         }
-        parts.sort((x, y) => y.v - x.v); // the best weapon counts as the main weapon
-        // A frame with its own damage source (trait x) needs the weapons less. Its main weapon counts only 60%.
-        const own = Boolean(frame && frame.t.includes("x"));
-        const frameValue = frame ? frame.v + (own ? weights.frameDamage : 0) : 0;
-        const weaponValue = parts.reduce((sum, part, index) => {
-          const share = index ? weights.sideWeapon : own ? weights.mainWeapon * 0.6 : weights.mainWeapon;
-          return sum + part.v * share;
-        }, 0);
+        parts.sort((x, y) => highFirst(x.v, y.v, x.n, y.n)); // the best weapon counts as the main weapon
+        const weaponValue = parts.reduce((sum, part, index) => (
+          sum + part.v * (index ? weights.sideWeapon : weights.mainWeapon)
+        ), 0);
+        // The Warframe comes last, because its value depends on the best weapon.
+        const frame = slots.includes("F")
+          ? ranked("F", isSkipped("F") ? backup : usable("F"))
+            .map(candidate => withOwnDamage(candidate, parts[0]))
+            .sort((x, y) => highFirst(x.v, y.v, x.n, y.n))[0]
+          : null;
+        if (slots.includes("F") && !frame) return null;
         const burdens = mods.reduce((sum, mod) => sum + burden(mod, input.solo), 0);
         return {
           frame,
           weapons,
           main: parts[0] || null,
-          own,
+          own: Boolean(frame && frame.t.includes("x")), // the screen says that the Warframe deals the main damage
           skip,
           mods,
-          total: frameValue + weaponValue - burdens,
+          total: (frame ? frame.v : 0) + weaponValue - burdens,
           points: 37 - 3 * skip.length,
         };
       };
@@ -342,16 +369,18 @@
         ? [[]]
         : requirements.slice(from).flatMap((requirement, index) =>
           combinations(count - 1, from + index + 1).map(rest => [requirement, ...rest]));
+      // The skipped slots and restrictions of a plan as one text, to decide between plans that are equally good.
+      const skipText = plan => plan.skip.map(x => x.s || x.m).sort().join();
       // All plans that skip exactly "count" things, best first. Plans that skip too little (forced slots left in)
       // and plans without a possible loadout are dropped.
       const plansWith = count => combinations(count)
         .filter(plan => forced.every(slot => plan.some(x => x.s === slot)))
         .map(evaluate)
         .filter(Boolean)
-        .sort((x, y) => y.total - x.total);
+        .sort((x, y) => highFirst(x.total, y.total, skipText(x), skipText(y)));
 
       // Every skip costs 3 points. The goal tells how many skips we may afford. 37 - 34 = 3, so one skip is allowed.
-      const allowed = Math.round((37 - (input.goal || 34)) / 3);
+      const allowed = Math.floor((37 - (input.goal || 34)) / 3);
       let list = [], missed = false;
       for (let count = 0; count <= allowed; count++) list.push(...plansWith(count));
       // If nothing fits (for example a forced slot needs more skips than allowed), more skips are tried, and
@@ -361,7 +390,9 @@
         missed = true;
       }
       // Best total first. If totals are equal, more points win.
-      list.sort((x, y) => y.total - x.total || y.points - x.points);
+      list.sort((x, y) => (
+        highFirst(x.total, y.total) || y.points - x.points || highFirst(0, 0, skipText(x), skipText(y))
+      ));
       if (!list.length) return { empty: true, open, forced };
 
       const best = list[0], base = evaluate([]); // base: the plan without any skip
@@ -379,22 +410,22 @@
             gain: plan.total - base.total,
             backup: backupIn(plan),
           }))
-          .sort((x, y) => y.gain - x.gain)
+          .sort((x, y) => highFirst(x.gain, y.gain, x.s || x.m, y.s || y.m))
         : [];
       // The full ranking per slot, scored under the restrictions of the best plan. Items you do not own come last.
       const ranking = {};
       for (const slot of slots) {
         ranking[slot] = input[slot]
-          .map(name => ({
-            ...score(slot, name, {
+          .map(name => {
+            const item = score(slot, name, {
               mods: best.mods,
               conditions: input.conditions,
               status: stateOf(slot, name),
               buff: (input.buffs || {})[slot],
-            }),
-            missing: stateOf(slot, name) === "x",
-          }))
-          .sort((x, y) => x.missing - y.missing || y.v - x.v);
+            });
+            return { ...(slot === "F" ? withOwnDamage(item, best.main) : item), missing: stateOf(slot, name) === "x" };
+          })
+          .sort((x, y) => x.missing - y.missing || highFirst(x.v, y.v, x.n, y.n));
       }
       // "near" names the second best item of a slot when it is almost as good as the first one, for example
       // { F: "Valkyr" }. The scores are not exact enough to tell two such items apart: in the runs of the thread players
