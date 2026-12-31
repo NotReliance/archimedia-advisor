@@ -157,14 +157,15 @@ Result on 31 December 2026:
 
 | | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
 |---|---|---|---|---|---|
-| Warframe | 71 | 34% | 48% | 52% | 47% |
+| Warframe | 71 | 34% | 49% | 52% | 50% |
 | Weapons | 196 | 34% | 66% | 66% | 66% |
 
 What this says: for weapons the engine is clearly better than guessing. The biggest step was the play time of experienced
 players (`u` in `items.js`), before that it was 61%. For Warframes a check of all trait letters against the wiki brought
-it from 44% to 48%. That is still not much better than guessing: with 71 choices the true value lies somewhere between
-37% and 59%. The scores for the restrictions neither help nor hurt here, the
-difference is much smaller than what luck does with so few runs. They rest on what the game does, not on these numbers.
+it from 44% to 48%, and a check of which letters each restriction asks for to 49%. That is still not much better than
+guessing: with 71 choices the true value lies somewhere between 37% and 61%. The scores for the restrictions
+neither help nor hurt here, the difference is much smaller than what luck does with so few runs. They rest on what the
+game does, not on these numbers.
 Players also take what they own and like, so 100% is not the goal.
 
 The result of 30 December said 56% for Warframes. That was too good: in 14 runs the player's own pick stood among the
@@ -175,11 +176,11 @@ A closer look at the choices with three offered items:
 
 | Players took | the first of the engine | the second | the third |
 |---|---|---|---|
-| Warframe | 49% | 34% | 17% |
+| Warframe | 50% | 34% | 16% |
 | Weapons | 66% | 22% | 12% |
 
 So the engine is good at telling what to leave at home, but it cannot decide between the best two Warframes. Up to a
-lead of 1.5 players took the first one 26 times and the second one 19 times. For weapons that is so up to a lead of 0.6
+lead of 1.5 players took the first one 26 times and the second one 18 times. For weapons that is so up to a lead of 0.6
 (26 times and 21 times), with a larger lead the first one wins clearly (100 times and 22 times). That is where `closeFrame`
 and `closeWeapon` come from.
 
@@ -265,7 +266,7 @@ week of 28 December 2026. So the app must not rely on that rule.
 | `g` | Group 1 to 4 in which the game offers it. The app shows the chips in these groups | `1` |
 | `t` | What it does in the game | `"75% less Overguard"` |
 | `l` | Load: how much it costs to keep it instead of skipping it | `0.4` |
-| `w` | Effect on Warframes: a list of `[trait letters, score, reason]` | `[["o",-2.5,"relies on Overguard"]]` |
+| `w` | Effect on Warframes: a list of `[trait letters, score, reason]`. The Warframe needs all letters, and none of those after a `!`: `c!n` means channeled abilities that cost energy | `[["o",-2.5,"relies on Overguard"]]` |
 | `wf` | The same for weapons (letters `G`, `A`, `M`, ...) | `[["G",-0.8,"only a quarter of the ammo"]]` |
 
 How a row works: `["o",-2.5,"relies on Overguard"]` means that every Warframe with the letter `o` loses 2.5 points

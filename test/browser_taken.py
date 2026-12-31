@@ -71,9 +71,11 @@ def main():
         assert run["pt"] == points and f"Up to {points} of 37" in page.inner_text(".taken-points"), run
 
         # The saved points follow every single change at once, down and up again.
-        for slot, other in [("P", ""), ("F", "Revenant")]:  # something else, not offered
+        # Something else costs 3 points. If the app recommends the backup Warframe, an offered one brings them back.
+        frame = ("Revenant", -3) if shown["F"] in run["of"] else ("Saryn", 3)
+        for slot, (other, change) in {"P": ("", -3), "F": frame}.items():
             page.select_option(f"#took-{slot}", other)
-            assert store(page)["ownRuns"][0]["pt"] == points - 3, (slot, store(page)["ownRuns"])
+            assert store(page)["ownRuns"][0]["pt"] == points + change, (slot, store(page)["ownRuns"])
             page.select_option(f"#took-{slot}", shown[slot])
             assert store(page)["ownRuns"][0]["pt"] == points, (slot, store(page)["ownRuns"])
         chip = page.locator('[data-act="toggleTaken"]').first
