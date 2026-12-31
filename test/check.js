@@ -92,6 +92,11 @@ for (const tip of read("rules.js").tips) for (const letter of (tip.f || "") + (t
 const stage = (...active) => read("rules.js").missions.filter(x => x.n === "Stage Defense" && R.tips.fits(x, active)).map(x => x.tip).join(" ");
 assert.ok(/Protective Sling/.test(stage()) && !/Protective Sling/.test(stage("Vamp Rock")) && !/Protective Sling/.test(stage("Transference Distortion")));
 assert.ok(!/Arcane Grace/.test(stage("Vamp Rock")) && /Arcane Grace/.test(stage("Vamp Rock", "Vampyric Liminus")));
+// Every mission, twist and risk says what to do about it, and sources are links.
+for (const x of [...read("rules.js").missions, ...read("rules.js").deviations, ...read("rules.js").risks]) {
+  assert.ok(x.tip, `no tip for ${x.n}`);
+  assert.ok(!x.u || x.u.startsWith("https://"), `source of ${x.n}`);
+}
 // Close seconds: named only when the lead is small, the item is owned and the slot is not skipped.
 const calm = require("../engine.js")(read("items.js"), read("rules.js"), []); // without the runs of the thread
 const pair = { F: ["Valkyr", "Kullervo", "Banshee"], P: ["Latron", "Boar"], S: ["Lex"], M: ["Skana"], mods: [], goal: 37 };

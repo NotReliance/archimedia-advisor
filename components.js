@@ -579,28 +579,36 @@
 
   // "Why ...?" card listing the exact score reasons and sources for the chosen Warframe and weapons.
   // If the Warframe supplies the main damage (e.own), the Warframe's explanation is put first.
+  // Only the top item starts open so the Result page stays short on phones; the other items fold cleanly below.
   function ReasoningPanel(st, e, h) {
     const parts = [e.main, e.frame, ...Object.values(e.weapons)].filter(
       (x, idx, arr) => x && !x.free && (x.r.length || itemLinks(st, x.s + x.n).length) && arr.indexOf(x) === idx
     );
     if (e.own) parts.sort((a, b) => (b === e.frame) - (a === e.frame));
     if (!parts.length) return "";
-    return `<section class="card">`
-      + parts.map((item, index) => (
-        `${index ? "<h3>" : "<h2>"}Why ${esc(item.n)}?${index ? "</h3>" : "</h2>"}`
-        + (item.r.length
-          ? `<div style="margin-top:6px">${reasons(item.r)}</div>`
-          : '<p class="muted">No runs in the thread and no conflicts.</p>')
-        + Sources(st, h, item.s, item.n)
-      )).join("")
-      + `</section>`;
+    const block = (item, heading) => (
+      `<${heading}>Why ${esc(item.n)}?</${heading}>`
+      + (item.r.length
+        ? `<div style="margin-top:6px">${reasons(item.r)}</div>`
+        : '<p class="muted">No runs in the thread and no conflicts.</p>')
+      + Sources(st, h, item.s, item.n)
+    );
+    const [first, ...rest] = parts;
+    const more = !rest.length
+      ? ""
+      : `<details class="why-more" data-open="why-more"${h.isOpen("why-more") ? " open" : ""}>`
+        + `<summary>Why the other ${rest.length} ${rest.length === 1 ? "item" : "items"}?</summary>`
+        + rest.map(item => block(item, "h3")).join("")
+        + `</details>`;
+    return `<section class="card">${block(first, "h2")}${more}</section>`;
   }
 
   // "Missions and tips" card: explains the active deviations and risks for each entered mission, plus
   // mission-specific tips from data/rules.js that still fit the restrictions you are keeping and this week's twist
   // and risks. Example: tips about healing Flare with abilities are hidden while Vamp Rock blocks abilities.
+  // The twist and the risks are always visible, the tips for the mission itself are folded to keep the card short.
   function MissionHints(st, e, h) {
-    const rows = h.week.missions.filter(m => m.n).map(m => {
+    const rows = h.week.missions.filter(m => m.n).map((m, i) => {
       const conditions = [m.dev, ...m.risks]
         .filter(Boolean)
         .map(name => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === name))
@@ -612,9 +620,14 @@
         + conditions.map(x => (
           `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. `
           + `${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}`
-          + `${x.tip ? "<br>" + esc(x.tip) : ""}</p>`
+          + `${x.tip ? "<br>" + esc(x.tip) + (x.u ? " " + source(x, h) : "") : ""}</p>`
         )).join("")
-        + tips.map(x => `<p class="muted">${esc(x.tip)} ${source(x, h)}</p>`).join("")
+        + (tips.length
+          ? `<details data-open="mission-${i}"${h.isOpen("mission-" + i) ? " open" : ""}>`
+            + `<summary>Tips for this mission (${tips.length})</summary>`
+            + tips.map(x => `<p>${esc(x.tip)} ${source(x, h)}</p>`).join("")
+            + `</details>`
+          : "")
         + `</li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
@@ -739,8 +752,8 @@
     const body = `<span class="names">${esc(e.empty ? "No loadout yet" : names(e).join(" · "))}</span>`
       + `<span class="num">${e.empty ? "" : e.points + "/37"}</span>`;
     return view === "result"
-      ? `<a href="#input">${icon("back")}${body}<span class="sr">Back to input</span></a>`
-      : `<a href="#result">${body}${icon("next")}<span class="sr">Show result</span></a>`;
+      ? `<a href="#input">${icon("back")}<span class="bar-action">Input</span>${body}</a>`
+      : `<a href="#result">${body}<span class="bar-action">Result</span>${icon("next")}</a>`;
   }
 
   // List of runs you recorded yourself (shown inside "Data and method") with a delete button on each row.

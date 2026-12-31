@@ -301,6 +301,7 @@ A twist that changes one mission this week.
 | `t` | What it does | `"Toxin damage everywhere except at the Hell-Scrubbers"` |
 | `w`, `wf` | Rows for Warframes and for weapons, as for restrictions. They count 70% as much as a restriction | `[["s",-0.5,"Toxin bypasses shields"]]` |
 | `tip` | A tip, may be empty | `"Destroy the tumors on the scrubbers first."` |
+| `u` | Link to the source of the tip, if it is not the page about Archimedea. Can be left out | `"https://wiki.warframe.com/w/Eximus"` |
 
 ### risks: the risks of the week
 
