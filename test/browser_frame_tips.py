@@ -67,12 +67,31 @@ def main():
             assert d_key in crows.nth(1).locator("dd").inner_text(), crows.nth(1).locator("dd").inner_text()
             csize = crows.nth(0).locator("dd").evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
             assert csize >= 14, f"Compare tip < 14 px for {frame_name}: {csize}"
-        weapon_row = compare.locator('details[data-open="PLatron"]')
-        weapon_row.locator("> summary").click()
-        assert weapon_row.locator(".compare-tip").count() == 0, "Weapons must not have a Warframe compare tip"
+        # 3. Compare all options: Warframes show Survive & Damage; Incarnon weapons show Incarnon; non-Incarnon weapons show none.
+        wtip_card = page.locator("#result-panel .weapon-tip")
+        assert wtip_card.count() == 1, "Sample week recommends Latron (Incarnon), so weapon-tip card must show"
+        assert wtip_card.locator("h2").inner_text() == "Incarnon form: Latron"
+        assert "Alt Fire" in wtip_card.locator(".weapon-tip-text").inner_text()
+        assert wtip_card.locator("a", has_text="Wiki").get_attribute("href") == "https://wiki.warframe.com/w/Latron_Incarnon_Genesis"
+        wtip_size = wtip_card.locator(".weapon-tip-text").evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+        assert wtip_size >= 16, f"Expected >= 16 px in weapon tip card, got {wtip_size}"
+        # "?" button on the Incarnon card opens the Incarnon glossary term
+        wtip_card.locator('[data-act="toggleTerm"][data-arg="incarnon"]').click()
+        assert "Incarnon:" in wtip_card.locator(".help-box").inner_text()
+
+        latron_row = compare.locator('details[data-open="PLatron"]')
+        latron_row.locator("> summary").click()
+        ltip = latron_row.locator(".compare-tip")
+        assert ltip.count() == 1, "Incarnon weapon Latron must show compare-tip"
+        assert ltip.locator("dt").inner_text() == "Incarnon"
+        assert "Alt Fire" in ltip.locator("dd").inner_text()
+
+        non_incarnon_row = compare.locator('details[data-open="SNukor"]')
+        non_incarnon_row.locator("> summary").click()
+        assert non_incarnon_row.locator(".compare-tip").count() == 0, "Non-Incarnon weapon must not show compare-tip"
         page.close()
 
-        # 2. Backup Warframe recommended: "How to play Revenant" appears below hero card with Survive & Damage.
+        # 2. Backup Warframe recommended + multiple Incarnon weapons (Latron + Lex): both cards show cleanly.
         bp = open_page(390, 844)
         bp.evaluate("""() => {
           localStorage.setItem('archimedea-advisor-1', JSON.stringify({
@@ -88,7 +107,7 @@ def main():
               missions: [{ n: '', dev: '', risks: ['', ''] }, { n: '', dev: '', risks: ['', ''] }, { n: '', dev: '', risks: ['', ''] }]
             },
             ETA: {
-              F: [], P: [], S: [], M: [],
+              F: ['Saryn'], P: ['Ignis'], S: ['Nukor'], M: ['War'],
               buffs: { F: '', P: '', S: '', M: '' },
               mods: [],
               missions: [{ n: '', dev: '', risks: ['', ''] }, { n: '', dev: '', risks: ['', ''] }, { n: '', dev: '', risks: ['', ''] }]
@@ -99,15 +118,23 @@ def main():
         bp.click("#bottom-bar a")
         bp.wait_for_function("document.body.dataset.view === 'result'")
         assert "Backup Warframe" in bp.locator(".hero").inner_text()
-        b_tip = bp.locator("#result-panel .frame-tip")
+        b_tip = bp.locator("#result-panel .frame-tip:not(.weapon-tip)")
         assert b_tip.count() == 1
         assert b_tip.locator("h2").inner_text() == "How to play Revenant"
         assert "2 (Mesmer Skin)" in b_tip.locator(".tip-row").nth(0).locator("dd").inner_text()
         assert "3 (Reave)" in b_tip.locator(".tip-row").nth(1).locator("dd").inner_text()
         assert b_tip.locator("a", has_text="Wiki").get_attribute("href") == "https://wiki.warframe.com/w/Revenant"
+        # Multiple Incarnons (Latron + Lex) show under "Incarnon forms"
+        w_multi = bp.locator("#result-panel .weapon-tip")
+        assert w_multi.count() == 1
+        assert w_multi.locator("h2").inner_text() == "Incarnon forms"
+        assert w_multi.locator(".weapon-tip-row").count() == 2
+        # ETA has only non-Incarnon weapons (Ignis, Nukor, War): weapon-tip card is hidden
+        bp.click('[data-act="setMode"][data-arg="ETA"]')
+        assert bp.locator("#result-panel .weapon-tip").count() == 0, "No weapon-tip card when no Incarnon is recommended"
         bp.close()
 
-        # 4. Viewport / mode / theme matrix: 360, 390, 768, 1440 px, EDA & ETA (long name Sirius & Orion), dark & light.
+        # 4. Viewport / mode / theme matrix: 360, 390, 768, 1440 px, EDA & ETA (long name Sirius & Orion + Torid + Magistar), dark & light.
         for w, h in [(360, 844), (390, 844), (768, 1024), (1440, 900)]:
             vp = open_page(w, h)
             vp.click('[data-act="setMode"][data-arg="ETA"]')
@@ -132,19 +159,25 @@ def main():
                     }""")
                     metrics = vp.evaluate("""() => {
                       const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
-                      const card = document.querySelector('#result-panel .frame-tip');
+                      const card = document.querySelector('#result-panel .frame-tip:not(.weapon-tip)');
+                      const wcard = document.querySelector('#result-panel .weapon-tip');
                       const dd = card && card.querySelector('.frame-tip-list dd');
+                      const wdd = wcard && (wcard.querySelector('.weapon-tip-text') || wcard.querySelector('.frame-tip-list dd'));
                       const cdd = document.querySelector('#result-panel .compare .compare-tip dd');
                       return {
                         overflow,
                         cardOverflow: card ? card.scrollWidth > card.clientWidth + 1 : false,
+                        wcardOverflow: wcard ? wcard.scrollWidth > wcard.clientWidth + 1 : false,
                         tipSize: dd ? parseFloat(getComputedStyle(dd).fontSize) : 0,
+                        wtipSize: wdd ? parseFloat(getComputedStyle(wdd).fontSize) : 0,
                         compareTipSize: cdd ? parseFloat(getComputedStyle(cdd).fontSize) : 0,
                       };
                     }""")
                     assert not metrics["overflow"], f"Page overflow at {w}x{h} {mode} {theme}: {metrics}"
                     assert not metrics["cardOverflow"], f"Card overflow at {w}x{h} {mode} {theme}: {metrics}"
+                    assert not metrics["wcardOverflow"], f"Weapon tip overflow at {w}x{h} {mode} {theme}: {metrics}"
                     assert metrics["tipSize"] >= 16, f"Tip text < 16px at {w}x{h} {mode} {theme}: {metrics}"
+                    assert metrics["wtipSize"] >= 16, f"Weapon tip text < 16px at {w}x{h} {mode} {theme}: {metrics}"
                     assert metrics["compareTipSize"] >= 14, f"Compare tip < 14px at {w}x{h} {mode} {theme}: {metrics}"
             vp.close()
 

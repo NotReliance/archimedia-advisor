@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.62** · `antigravity/incarnon-tips`
+  Added `weaponTips` in `data/rules.js` for all 53 Incarnon weapons (`i = 1` in `data/items.js`): one plain-English sentence (at most 110 characters) from the Warframe Wiki explaining how to charge and activate the Incarnon form and what it does, plus its Wiki link. Shown directly below the Warframe tip card for recommended Incarnon weapons (with a `?` link to the Incarnon glossary term, 16 px text) and inside each offered Incarnon weapon's row in "Compare all options". No scores changed.
+
 - **1.59** · [#59](https://github.com/NotReliance/archimedia-advisor/pull/59)
   Three mistakes in the recommendation are fixed, found by Antigravity with thousands of random weeks. (1) The Warframe is now chosen by the value of the whole loadout. Before, one that deals the damage itself could win although it wasted a very good weapon. This changes about 3 of 100 weeks, and the reason is shown under "Compare all options". (2) The order in which you type your items never changes the result. (3) Unknown names in old saved data can no longer stop the app. New test: `test/fuzz.js` checks 2,000 random weeks against a simple calculation of all combinations.
 
