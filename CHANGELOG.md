@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.68**
+  Stress-tested the screenshot reader (`scan.js`) across 30 synthetic EDA and ETA screens built from public item pictures (16:9, 16:10, 21:9, 32:9, 4:3, 720p to 4K, 75%–125% UI scale, UI themes, bright/dark/washed-out HDR, strong JPG compression, cropped views, black bars, and phone photos). Added 2D grid refinement (`fitGrid`) in `scan.js` so scaled menus, cropped views, and slightly tilted phone photos keep outer rows and warning triangles aligned; added black-bar trimming (`trimBars`) and 32:9/4:3 fast paths (cutting 32:9 centered, 4:3 width-scaled, and black-bar reads by 70–85%); added clear one-sentence error messages in `app.js` for tilted or unreadable photos; extended `test/scan.js` and `test/browser_screenshot_ui.py`; and fixed `test/browser_scan.py` for lazy-loaded `scan.js`. Zero wrong-but-sure items across all found screens.
+
 - **1.67** · `antigravity/faster-start`
   Faster taps and smaller startup on slower phones without changing the look, offline support, or saved data: lazy-loaded `weekly.js`, `scan.js`, and `data/prompt.js` on demand (cutting startup transfer from 437.4 KB / 12 files to 398.7 KB / 9 files), skipped rebuilding unchanged DOM panels and hidden mobile Result DOM on input taps, updated item state buttons in place (cutting median item-state tap latency from 397 ms to 87 ms and restriction tap latency from 415 ms to 163 ms at 4x CPU), added explicit `width`/`height` on item pictures to prevent layout jumps, and bumped `sw.js` cache to `v2`.
 

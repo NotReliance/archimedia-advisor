@@ -171,11 +171,17 @@ def main():
             assert page.locator(".scan-panel").count() == 0
             assert page.evaluate(STATE)["EDA"] == before_week
 
-            # 3. found: false shows a clear message and does not change the week.
+            # 3. found: false shows a clear message (general or tilted photo) and does not change the week.
             page.evaluate("res => { window.Scan.fromFile = async () => res; }", NOT_FOUND)
             page.set_input_files("#shot", dummy_img.name)
             page.wait_for_selector(".scan-error")
             assert "does not look like the Archimedea screen" in page.text_content(".scan-error")
+            assert page.evaluate(STATE)["EDA"] == before_week
+
+            page.evaluate("res => { window.Scan.fromFile = async () => res; }", {**NOT_FOUND, "reason": "tilted"})
+            page.set_input_files("#shot", dummy_img.name)
+            page.wait_for_selector(".scan-error")
+            assert "too tilted, blurry or cut off" in page.text_content(".scan-error")
             assert page.evaluate(STATE)["EDA"] == before_week
 
             # 4. File that is not a picture: both real Scan.fromFile and rejected stub are caught cleanly.

@@ -216,20 +216,89 @@
     return best.sort((a, b) => b.v - a.v);
   }
 
+  // Fits a linear grid (a + b * col + c * row) to measured tile centers by least squares.
+  // Recovers the exact scale and slight rotation/tilt from the clear tiles so outer rows and warning signs stay aligned.
+  function fitPlane(points, pick) {
+    let n = points.length, sc = 0, sr = 0, scc = 0, scr = 0, srr = 0, sv = 0, scv = 0, srv = 0;
+    for (const p of points) {
+      const c = p.col, r = p.row, v = pick(p);
+      sc += c; sr += r; scc += c * c; scr += c * r; srr += r * r; sv += v; scv += c * v; srv += r * v;
+    }
+    const m = [[n, sc, sr, sv], [sc, scc, scr, scv], [sr, scr, srr, srv]];
+    for (let col = 0; col < 3; col++) {
+      let piv = col;
+      for (let r = col + 1; r < 3; r++) if (Math.abs(m[r][col]) > Math.abs(m[piv][col])) piv = r;
+      if (Math.abs(m[piv][col]) < 1e-6) return null;
+      [m[col], m[piv]] = [m[piv], m[col]];
+      for (let j = col + 1; j < 4; j++) m[col][j] /= m[col][col];
+      for (let r = 0; r < 3; r++) if (r !== col) {
+        const f = m[r][col];
+        for (let j = col + 1; j < 4; j++) m[r][j] -= f * m[col][j];
+      }
+    }
+    return [m[0][3], m[1][3], m[2][3]];
+  }
+
+  function fitGrid(clear, unit) {
+    if (clear.length < 4) return null;
+    const fx = fitPlane(clear, p => p.cx), fy = fitPlane(clear, p => p.cy);
+    if (!fx || !fy) return null;
+    const ux = fx[1], vx = fx[2], uy = fy[1], vy = fy[2];
+    const expRight = LAYOUT.right * unit, expDown = LAYOUT.down * unit;
+    if (ux < expRight * .86 || ux > expRight * 1.14 || vy < expDown * .86 || vy > expDown * 1.14) return null;
+    if (Math.abs(vx) > ux * .22 || Math.abs(uy) > vy * .22) return null;
+    const fitUnit = (Math.hypot(ux, uy) / LAYOUT.right + Math.hypot(vx, vy) / LAYOUT.down) / 2;
+    const scaleDiff = Math.abs(fitUnit / unit - 1), skew = Math.max(Math.abs(vx) / ux, Math.abs(uy) / vy);
+    const maxShift = Math.max(...clear.map(p => Math.max(Math.abs(p.at[0]), Math.abs(p.at[1]))));
+    if (scaleDiff < .015 && skew < .015 && maxShift <= 2) return null;
+    return {
+      unit: fitUnit,
+      at: (row, col) => [fx[0] + col * ux + row * vx, fy[0] + col * uy + row * vy]
+    };
+  }
+
   // Reads all twelve tiles. (left, top) is the corner of the picture where the block of tiles is measured from, and
   // "unit" says how many pixels of the screenshot one unit has.
   function readTiles(gray, width, height, left, top, unit, items) {
-    const tile = (row, column, near) => readTile(gray, width, height, left + (LAYOUT.x + column * LAYOUT.right) * unit,
-      top + (LAYOUT.y + row * LAYOUT.down) * unit, unit, items[SLOTS[row]], near);
-    const all = SLOTS.map((slot, row) => [0, 1, 2].map(column => tile(row, column)));
-    // All tiles are shifted by the same amount. So the clear ones show where to look for the unclear ones.
-    const clear = all.flat().filter(list => list[0].v >= CLEAR).map(list => list[0].at);
+    const baseAt = (row, col) => [left + (LAYOUT.x + col * LAYOUT.right) * unit, top + (LAYOUT.y + row * LAYOUT.down) * unit];
+    const tile = (row, col, cx, cy, u, near) => readTile(gray, width, height, cx, cy, u, items[SLOTS[row]], near);
+    const all = SLOTS.map((slot, row) => [0, 1, 2].map(col => {
+      const [cx, cy] = baseAt(row, col);
+      return tile(row, col, cx, cy, unit);
+    }));
+    // All tiles lie on one regular grid. The clear ones show the exact position, size and any slight tilt for the rest.
+    const clear = [];
+    all.forEach((lists, row) => lists.forEach((list, col) => {
+      if (list[0].v < CLEAR) return;
+      const [bx, by] = baseAt(row, col), at = list[0].at, step = LAYOUT.picture * at[2] * unit / PIC;
+      clear.push({ row, col, at, cx: bx + at[0] * step, cy: by + at[1] * step });
+    }));
     if (clear.length >= 4) {
-      const middle = k => clear.map(at => at[k]).sort((a, b) => a - b)[clear.length >> 1], near = [0, 1, 2].map(middle);
-      all.forEach((list, row) => list.forEach((found, column) => {
-        if (found[0].v < CLEAR) list[column] = tile(row, column, near);
-      }));
-      findSigns(gray, width, height, left, top, unit, near, all);
+      const grid = fitGrid(clear, unit);
+      if (grid) {
+        all.forEach((list, row) => list.forEach((found, col) => {
+          if (found[0].v < CLEAR) {
+            const [cx, cy] = grid.at(row, col);
+            list[col] = tile(row, col, cx, cy, grid.unit, [0, 0, 1]);
+          }
+        }));
+        const center = (row, col) => [...grid.at(row, col), grid.unit];
+        findSigns(gray, width, height, center, all);
+      } else {
+        const middle = k => clear.map(p => p.at[k]).sort((a, b) => a - b)[clear.length >> 1], near = [0, 1, 2].map(middle);
+        all.forEach((list, row) => list.forEach((found, col) => {
+          if (found[0].v < CLEAR) {
+            const [cx, cy] = baseAt(row, col);
+            list[col] = tile(row, col, cx, cy, unit, near);
+          }
+        }));
+        const size = LAYOUT.picture * near[2] / PIC;
+        const center = (row, col) => {
+          const [bx, by] = baseAt(row, col);
+          return [bx + near[0] * size * unit, by + near[1] * size * unit, unit];
+        };
+        findSigns(gray, width, height, center, all);
+      }
     }
     return all;
   }
@@ -249,13 +318,12 @@
     });
   });
   const SAME = 4;   // brightness values that differ by up to 4 of 255 count as the same
-  function findSigns(gray, width, height, left, top, unit, near, all) {
-    const size = LAYOUT.picture * near[2] / PIC;   // the shift was measured in small pixels, this makes it units
+  function findSigns(gray, width, height, center, all) {
     const middle = list => list.sort((a, b) => a - b)[list.length >> 1];
     const tiles = all.flatMap((lists, row) => lists.map((list, column) => {
+      const [cx, cy, u] = center(row, column, list);
       const bright = ([x, y]) => {
-        const px = left + (LAYOUT.x + column * LAYOUT.right + near[0] * size + x) * unit - .5;
-        const py = top + (LAYOUT.y + row * LAYOUT.down + near[1] * size + y) * unit - .5;
+        const px = cx + x * u - .5, py = cy + y * u - .5;
         return gray[Math.min(height - 1, Math.max(0, Math.round(py))) * width + Math.min(width - 1, Math.max(0, Math.round(px)))];
       };
       // How bright is the ground? Items never reach the strips to the left and right of the tile.
@@ -265,20 +333,24 @@
       const inner = SIDES.map(pair => pair.map(point => bright(point) - ground))
         .filter(([, outside]) => Math.abs(outside) <= SAME).map(([inside]) => inside);
       // The number of inner points that are brighter than the ground by about this much.
-      const count = step => inner.filter(v => Math.abs(v - step) <= SAME).length;
+      const count = (step, tol = SAME) => inner.filter(v => Math.abs(v - step) <= tol).length;
       return { list, count, dark: count(0) };
     }));
     // The step is taken from the tiles where it is easy to see.
     const steps = [];
     for (const tile of tiles) {
       let best = 0, step = 0;
-      for (let test = 8; test <= 60; test++) if (tile.count(test) > best) { best = tile.count(test); step = test; }
+      for (let test = 6; test <= 65; test++) if (tile.count(test) > best) { best = tile.count(test); step = test; }
       if (best >= 20 && best > 2 * tile.dark) steps.push(step);
     }
     const step = steps.length ? middle(steps) : 0;
+    const tol = Math.min(SAME, Math.max(2, Math.floor(step * .35)));
     // Three bright pairs are enough, because Warframes cover nearly the whole edge. What counts more is that there are
     // hardly any dark ones: without a sign a tile has many of them.
-    for (const { list, count, dark } of tiles) list.sign = step > 0 && count(step) >= 3 && count(step) > 2 * dark;
+    for (const { list, count } of tiles) {
+      const brightCount = count(step, SAME), darkCount = count(0, tol);
+      list.sign = step > 0 && brightCount >= 3 && brightCount > 2 * darkCount;
+    }
   }
 
   // From this similarity on a tile is clear enough to tell where the others are.
@@ -374,16 +446,41 @@
     return out;
   }
 
+  // Finds solid black bars (letterbox or pillarbox) along the edges so screenshots with bars still hit the fast path.
+  function trimBars(gray, width, height) {
+    const darkRow = y => { for (let x = 0; x < width; x += 4) if (gray[y * width + x] > 8) return false; return true; };
+    const darkCol = x => { for (let y = 0; y < height; y += 4) if (gray[y * width + x] > 8) return false; return true; };
+    let left = 0, right = width - 1, top = 0, bottom = height - 1;
+    while (top < bottom && darkRow(top)) top++;
+    while (bottom > top && darkRow(bottom)) bottom--;
+    while (left < right && darkCol(left)) left++;
+    while (right > left && darkCol(right)) right--;
+    const w = right - left + 1, h = bottom - top + 1;
+    const trimmed = left >= 16 || width - 1 - right >= 16 || top >= 16 || height - 1 - bottom >= 16;
+    return trimmed && w >= 300 && h >= 300 ? { left, top, w, h } : { left: 0, top: 0, w: width, h: height };
+  }
+
   // Reads the whole screen. "image" is {data, width, height}, the same form that a canvas gives (getImageData).
-  // Returns {found, F, P, S, M}. "found" is false when this is probably not a picture of the Archimedea screen.
+  // Returns {found, reason?, F, P, S, M}. "found" is false when this is probably not a picture of the Archimedea screen.
   // Every slot has three tiles: {n: name, sure, sign, others: [the next best names]}.
   //   sure  false: show it as "please check". The right name can be missing completely.
   //   sign  true: the item is not in the arsenal of the player (warning triangle in the game).
   function read(image, prints) {
     const { width, height } = image, gray = toGray(image.data, width * height), items = known(prints);
     const sure = tiles => tiles.flat().filter(isSure).length;
-    // First the normal place. Only if that does not work, search the whole picture, because it takes longer.
-    let tiles = readTiles(gray, width, height, 0, 0, height / LAYOUT.height, items);
+    const box = trimBars(gray, width, height);
+    // First the normal place (after trimming any black bars). On 32:9 and 4:3, also try the game's centered safe zone
+    // before falling back to the slower full-picture search.
+    let tiles = readTiles(gray, width, height, box.left, box.top, box.h / LAYOUT.height, items);
+    const ratio = box.w / box.h;
+    if (sure(tiles) < ENOUGH && ratio > 2.4) {
+      const other = readTiles(gray, width, height, box.left + (box.w - box.h * 16 / 9) / 2, box.top, box.h / LAYOUT.height, items);
+      if (sure(other) > sure(tiles)) tiles = other;
+    }
+    if (sure(tiles) < ENOUGH && ratio < 1.5) {
+      const other = readTiles(gray, width, height, box.left, box.top + (box.h - box.w * 9 / 16) / 2, box.w / 2560, items);
+      if (sure(other) > sure(tiles)) tiles = other;
+    }
     if (sure(tiles) < ENOUGH) {
       for (const place of find(gray, width, height, items).slice(0, 3)) {
         const other = readTiles(gray, width, height, place.left, place.top, place.unit, items);
@@ -391,7 +488,9 @@
         if (sure(tiles) >= ENOUGH) break;
       }
     }
-    const result = { found: sure(tiles) >= ENOUGH };
+    const sureCount = sure(tiles);
+    const result = { found: sureCount >= ENOUGH };
+    if (!result.found && sureCount >= 2) result.reason = "tilted";
     SLOTS.forEach((slot, row) => {
       result[slot] = tiles[row].map(list => ({ n: list[0].n, v: list[0].v, sure: isSure(list), sign: Boolean(list.sign),
         others: list.slice(1, 4).map(x => x.n) }));
