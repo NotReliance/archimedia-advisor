@@ -124,7 +124,7 @@ window.RULES={"updated":"2026-12-30",
 "Thalys":{"t":"Reach 6x combo and Heavy Attack (90 s): light hits embed shards that trigger all shards on new hits.","u":"https://wiki.warframe.com/w/Thalys"},
 "Torid":{"t":"Hit enemies directly (no headshot needed) and press Alt Fire: 37 m Toxin beam chaining to 5 foes.","u":"https://wiki.warframe.com/w/Torid_Incarnon_Genesis"},
 "Vasto":{"t":"Hit weakpoints and press Alt Fire: fires a rapid 6-round burst of 6 pellets each (no zoom).","u":"https://wiki.warframe.com/w/Vasto_Incarnon_Genesis"},
-"Vectis":{"t":"Hit weakpoints and press Alt Fire: fires slowing Cold shots that explode in an area on headshots.","u":"https://wiki.warframe.com/w/Vectis_Incarnon_Genesis"},
+"Vectis":{"t":"Hit weakpoints, unzoom and press Alt Fire: fires slowing Cold shots that explode in an area on headshots.","u":"https://wiki.warframe.com/w/Vectis_Incarnon_Genesis"},
 "Zylok":{"t":"Hit weakpoints and press Alt Fire: charges (0.6 s) a laser shot that explodes for Heat in 6 m.","u":"https://wiki.warframe.com/w/Zylok_Incarnon_Genesis"}
 },
 "mods":[
