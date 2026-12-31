@@ -70,6 +70,18 @@ def main():
         points = int(re.search(r"(\d+) of 37", page.inner_text(".hero")).group(1))
         assert run["pt"] == points and f"Up to {points} of 37" in page.inner_text(".taken-points"), run
 
+        # The saved points follow every single change at once, down and up again.
+        for slot, other in [("P", ""), ("F", "Revenant")]:  # something else, not offered
+            page.select_option(f"#took-{slot}", other)
+            assert store(page)["ownRuns"][0]["pt"] == points - 3, (slot, store(page)["ownRuns"])
+            page.select_option(f"#took-{slot}", shown[slot])
+            assert store(page)["ownRuns"][0]["pt"] == points, (slot, store(page)["ownRuns"])
+        chip = page.locator('[data-act="toggleTaken"]').first
+        step = -3 if chip.get_attribute("aria-pressed") == "true" else 3
+        for expected in (points + step, points):
+            page.locator('[data-act="toggleTaken"]').first.click()
+            assert store(page)["ownRuns"][0]["pt"] == expected, (expected, store(page)["ownRuns"])
+
         # 2. Something else was taken: the same run is corrected, no second one appears.
         page.select_option("#took-F", "Koumei")
         page.select_option("#took-P", "")

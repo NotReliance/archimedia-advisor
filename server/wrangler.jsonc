@@ -1,0 +1,17 @@
+// Settings of the server program for Cloudflare Workers. See server/README.md.
+{
+  "name": "runs",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Nothing about single requests is recorded.
+  "observability": { "enabled": false },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "runs", "database_id": "f81df1a3-62ee-4902-bca3-255aec8b4fe7" }
+  ],
+  // At most 10 requests per minute from one address.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "1", "simple": { "limit": 10, "period": 60 } }
+  ]
+}

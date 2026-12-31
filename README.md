@@ -33,6 +33,7 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 - **Transparent explanations and tips**: per-item score reasons (`Why ...?`), full option comparison, similar runs from the forum thread linked to their exact posts, folded mission/deviation/risk hints, and restriction-specific tips, mods, auras, arcanes and companions (automatically hiding anything blocked by active restrictions or incompatible Warframes).
 - **Built-in newcomer help**: a 3-step **Getting started** guide on first visit, unlock requirements, a 12-term glossary, and inline `?` explanations.
 - **Offline PWA support**: installable on phones and desktops, works offline (caching shown item pictures), and lets you log your own runs (what you really took, not only what the app suggested) or import/export run JSON.
+- **Send a run anonymously** (only if you press the button after "How did it go?"): no name, no account, no free text. The app shows exactly what is sent, and you can withdraw it. Sent runs are checked before they count ([how it works](server/README.md)).
 
 ## Data and accuracy
 
@@ -54,10 +55,9 @@ Here, "right" means the app's first-place pick is the one the player actually to
 
 ## Planned ideas
 
-These are open ideas in [TASKS.md](TASKS.md) with no fixed date:
+This is an open idea in [TASKS.md](TASKS.md) with no fixed date:
 
 - **Sync item states between PC and phone** so your `Built` / `Don't own` marks and backup lists stay in sync across devices.
-- **Anonymous run submissions from the app** (opt-in after a run, with no player names) so the scoring engine can learn from more real runs.
 
 ## Changelog
 
@@ -71,6 +71,8 @@ With a local LLM (Ollama, 16 GB graphics card):
     python update.py --pages 10-12
 
 If the forum blocks the download, copy the page text into `thread.txt` and run `python update.py thread.txt`. Another model: `--model gpt-oss:20b`.
+
+Runs that players sent in with the app: `python update.py --sent`. Look at the printed list before you open a pull request.
 
 With Claude or Antigravity: open the repo and ask for "update the runs". The steps are in `AGENTS.md`.
 

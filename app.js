@@ -28,6 +28,9 @@
   // Storage keys in the browser. OLD_KEY is from the earlier German version so old saved data still loads.
   const KEY = "archimedea-advisor-1";
   const OLD_KEY = "archimedea-berater-1";
+  // Where "Send anonymously" sends a run (see server/worker.js). The server only accepts the real page of the app.
+  const RUNS_URL = "https://runs.archimedea.workers.dev/runs";
+  const LIVE_SITE = "https://notreliance.github.io";
 
   // ---------------------------------------------------------------------------------------------------------
   // SECTION 1: Empty templates and the starting state.
@@ -80,6 +83,7 @@
     links: {},
     ownRuns: [],
     addedRuns: [],
+    withdraw: [],
     EDA: sampleWeek(),
     ETA: emptyWeek()
   });
@@ -91,6 +95,7 @@
   // - undo / undoOwned: snapshots right after "New week", "Load this week" or screenshot apply, so Undo restores them
   // - weeklyBusy / weeklyNote / weeklyReq: tracks the "Load this week" download so stale answers are ignored
   // - scan / scanReq: holds the temporary screenshot preview (never saved until "Use these items" is pressed)
+  // - sending / sendNote: true while a run is on its way to the server, and the message if that did not work
   // - open: remembers which expandable <details> boxes and "?" help boxes are currently open
   let state = initial();
   let engine;
@@ -102,6 +107,8 @@
   let weeklyReq = 0;
   let scan = null;
   let scanReq = 0;
+  let sending = false;
+  let sendNote = "";
   const open = new Set();
   // Shortcut for the currently active mode's week (either state.EDA or state.ETA).
   const week = () => state[state.mode];
@@ -199,6 +206,7 @@
     source: RUNS.source,
     week: week(),
     taken: result.empty ? null : taken(),
+    share: shareState(),
     canUndo: Boolean(undo),
     weeklyBusy,
     weeklyNote,
@@ -293,9 +301,10 @@
     $("contact").innerHTML = UI.Contact();
     $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
     $("own-runs").innerHTML = UI.OwnRuns(state);
-    $("method").innerHTML = `Based on ${RUNS.runs.length + state.addedRuns.length} runs from the `
+    const sentIn = RUNS.runs.filter(run => run.a).length;
+    $("method").innerHTML = `Based on ${RUNS.runs.length - sentIn + state.addedRuns.length} runs from the `
       + `<a href="${UI.esc(RUNS.source)}">forum thread “Your EDA/ETA Experience this week?”</a> `
-      + `(updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it `
+      + `${sentIn ? `and ${sentIn} sent in by players of this app ` : ""}(updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it `
       + `was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara `
       + `and Frost rank high. Which Warframes fit which restrictions is derived from ability texts. The weights `
       + `are set by hand, not measured, and live in data/rules.js. Damage is not calculated. `
@@ -550,11 +559,16 @@
         choice[slot] = weapon && !weapon.free ? weapon.n : "";
       }
     }
-    // Everything that was not offered this week, and every restriction you switched off, costs 3 of the 37 points.
+    choice.points = pointsOf(choice);
+    return choice;
+  }
+
+  // Everything that was not offered this week, and every restriction you switched off, costs 3 of the 37 points.
+  function pointsOf(choice) {
+    const w = week();
     const missed = [..."FPSM"].filter(slot => w[slot].length && !w[slot].includes(choice[slot])).length
       + w.mods.length - choice.mods.length;
-    choice.points = 37 - 3 * missed;
-    return choice;
+    return 37 - 3 * missed;
   }
 
   // Packages what you took and your feedback ("g", "h" or "f") as a personal run (own: 1).
@@ -575,7 +589,8 @@
       own: 1,
       id: (old && old.id) || Date.now()
     };
-    if (outcome !== "f") entry.pt = choice.points; // a failed run did not get these points
+    for (const key of ["key", "sent"]) if (old && old[key]) entry[key] = old[key]; // see SECTION 6b
+    if (outcome !== "f") entry.pt = pointsOf(choice); // a failed run did not get these points
     if (choice.F) entry.f = choice.F;
     if (choice.F && w.F.length && !w.F.includes(choice.F)) entry.flex = 1;
     if (state.solo) entry.solo = 1;
@@ -601,6 +616,98 @@
       delete choice.points;
       w.taken = choice;
     }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------
+  // SECTION 6b: Sending a run without a name.
+  // Nothing leaves the device before you press "Send anonymously". Then exactly the fields below go to the server.
+  // A sent run remembers two things: "key", a random code that lets only this browser change or withdraw the run,
+  // and "sent", a copy of what was sent. If the two differ later, the card offers to send the change.
+  // ---------------------------------------------------------------------------------------------------------
+  const SENT_FIELDS = ["m", "of", "oP", "oS", "oM", "f", "P", "S", "M", "r", "skip", "solo", "e"];
+  function outgoing(run) {
+    const out = {};
+    for (const field of SENT_FIELDS) {
+      if (Array.isArray(run[field]) ? run[field].length : run[field]) out[field] = run[field];
+    }
+    // Runs of an older version left the restriction that was switched off out of "r".
+    if (out.skip) out.r = [...new Set([...(out.r || []), ...out.skip.split(", ")])];
+    return out;
+  }
+
+  // What the card "How did it go?" has to show about sending. null: there is no saved run to send.
+  function shareState() {
+    const run = result.empty ? undefined : savedRun();
+    if (!run) return null;
+    const data = outgoing(run);
+    return {
+      data,
+      online: location.origin === LIVE_SITE,
+      sent: Boolean(run.sent),
+      changed: Boolean(run.sent) && run.sent !== JSON.stringify(data),
+      busy: sending,
+      note: sendNote
+    };
+  }
+
+  // Asks the server. Answer: "" if it worked, else the message for the user.
+  async function askServer(method, body) {
+    try {
+      const response = await fetch(RUNS_URL, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        credentials: "omit",
+        referrerPolicy: "origin"
+      });
+      if (response.ok) return "";
+      const answer = await response.json();
+      return String(answer.error || "").slice(0, 200) || "The server did not accept this.";
+    } catch (e) {
+      return "The server could not be reached. Nothing changed, please try again later.";
+    }
+  }
+
+  // Remembers that a sent run was deleted here, so that it is withdrawn from the server too. The key is enough: the
+  // run may have arrived although the answer got lost.
+  const alsoWithdraw = run => {
+    if (run && run.key) state.withdraw = [...(state.withdraw || []), run.key];
+  };
+
+  // Withdraws the runs that were deleted on this device. Without internet they stay on the list for the next time.
+  async function withdrawDeleted() {
+    if (location.origin !== LIVE_SITE) return;
+    for (const key of [...(state.withdraw || [])]) {
+      if (await askServer("DELETE", { key })) return;
+      state.withdraw = state.withdraw.filter(other => other !== key);
+      save();
+    }
+  }
+
+  // Sends or withdraws the run of this week and shows how it went.
+  async function shareRun(method) {
+    const run = savedRun();
+    if (!run || sending) return;
+    if (!run.id) run.id = Date.now(); // a run of an older version has no number yet
+    if (!run.key) run.key = crypto.randomUUID();
+    const { id, key } = run;
+    const data = outgoing(run);
+    week().run = id;
+    sending = true;
+    sendNote = "";
+    update();
+    sendNote = await askServer(method, method === "POST" ? { key, run: data } : { key });
+    sending = false;
+    // The run may have been changed or deleted while the answer was on its way.
+    const now = state.ownRuns.find(other => other.id === id);
+    if (!sendNote && now) {
+      if (method === "POST") now.sent = JSON.stringify(data);
+      else for (const field of ["sent", "key"]) delete now[field];
+    } else if (!sendNote && method === "POST") {
+      state.withdraw = [...(state.withdraw || []), key];
+      withdrawDeleted();
+    }
+    update();
   }
 
   // Copies text to the clipboard. If the browser blocks clipboard access, puts the text into the JSON text
@@ -634,6 +741,7 @@
   const actions = {
     // Switch between EDA and ETA, cancelling any pending "Load this week" request and undo snapshot.
     setMode: d => {
+      sendNote = "";
       undo = null;
       undoOwned = null;
       weeklyReq++;
@@ -863,6 +971,8 @@
         const choice = taken();
         if (turningOff) {
           if (old) state.ownRuns.splice(state.ownRuns.indexOf(old), 1);
+          alsoWithdraw(old);
+          withdrawDeleted();
           delete choice.points;
           delete w.run;
           w.taken = choice;
@@ -888,8 +998,13 @@
         delete state[mode].run;
       }
       state.ownRuns.splice(+d.arg, 1);
+      alsoWithdraw(run);
+      withdrawDeleted();
       rebuildEngine();
     }),
+    // Send this week's run without a name, or take it back.
+    sendRun: () => shareRun("POST"),
+    withdrawRun: () => shareRun("DELETE"),
     // Copy the AI extraction prompt (data/prompt.js) to the clipboard.
     copyPrompt: () => copy(PROMPT, "Prompt copied."),
     // Copy the Discord name of the owner from the contact card. The button itself says if it worked.
@@ -902,9 +1017,9 @@
       }
       document.querySelectorAll('[data-act="copyName"]').forEach(button => { button.textContent = answer; });
     },
-    // Copy all imported and personal runs as JSON (without the internal "own" and "id", so it matches runs.js).
+    // Copy all imported and personal runs as JSON (without the internal fields, so it matches runs.js).
     exportRuns: () => {
-      const list = [...state.addedRuns, ...state.ownRuns].map(({ own, id, ...run }) => run);
+      const list = [...state.addedRuns, ...state.ownRuns].map(({ own, id, key, sent, ...run }) => run);
       copy(
         JSON.stringify({ runs: list }),
         `${list.length} ${list.length === 1 ? "run" : "runs"} copied.`
@@ -1267,6 +1382,7 @@
     state.links = cleanLinks;
     rebuildEngine();
     update();
+    withdrawDeleted();
   }
 
   // Hot-reload hook (used when previewing inside an artifact): keeps your state across reloads.
