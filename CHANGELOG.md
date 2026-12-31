@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.56** · [#56](https://github.com/NotReliance/archimedia-advisor/pull/56)
+  Split every Warframe tip in `data/rules.js` into two plain-English sentences (`Survive` and `Damage`, each at most 110 characters) that start with what to do and name each ability with its keyboard number (`1`–`4`) from the Warframe Wiki, shown as two labeled lines in "How to play" (16 px) and "Compare all options".
+
 - **1.55** · [#55](https://github.com/NotReliance/archimedia-advisor/pull/55)
   New button "Send anonymously" below "How did it go?": a saved run can be sent in, so that the advice gets better for everyone. Nothing leaves your device before you press it, the app lists exactly what is sent, and you can change or withdraw it later. No name, no account, no free text, no saved IP address. Sent runs are checked by hand before they count. For this the project has its first small server (`server/`). Also fixed: the points of a saved run now follow every change in "How did it go?" at once.
 
