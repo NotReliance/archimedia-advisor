@@ -13,14 +13,15 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/phone-input.png" alt="Phone view of the Input tab showing Missions, Quick entry, Read a screenshot, Points goal and the sticky bottom bar" width="260">
-  <img src="docs/screenshots/phone-result.png" alt="Phone view of the Result tab showing the recommended Saryn loadout, weapon boxes, skip suggestion and 34 of 37 points bar" width="260">
-  <img src="docs/screenshots/phone-tips.png" alt="Phone view of the Tips, mods and arcanes card showing restriction tips, folded mod and arcane lists, and Good to know every week" width="260">
+  <img src="docs/screenshots/phone-input.png" alt="Phone view of the Input tab showing Missions, Quick entry, Read a screenshot, Points goal and the sticky bottom bar" width="210">
+  <img src="docs/screenshots/phone-result.png" alt="Phone view of the Result tab showing the recommended Saryn loadout, weapon boxes, skip suggestion and 34 of 37 points bar" width="210">
+  <img src="docs/screenshots/phone-guides.png" alt="Phone view of the Result tab showing How to play Saryn (Survive and Damage lines) and the Incarnon forms card for Latron and Lex" width="210">
+  <img src="docs/screenshots/phone-tips.png" alt="Phone view of the Tips, mods and arcanes card showing restriction tips, folded mod and arcane lists, and Good to know every week" width="210">
 </p>
 
-![Desktop view in dark theme showing Input on the left and the recommended Saryn loadout with the skip impact chart on the right](docs/screenshots/desktop-dark.png)
+![Desktop view in dark theme showing Input on the left and the recommended Saryn loadout with How to play Saryn below on the right](docs/screenshots/desktop-dark.png)
 
-![Desktop view in light theme showing Input on the left and the recommended Saryn loadout on the right](docs/screenshots/desktop-light.png)
+![Desktop view in light theme showing Input on the left and the recommended Saryn loadout with How to play Saryn below on the right](docs/screenshots/desktop-light.png)
 
 ## Features
 
@@ -30,8 +31,11 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 - **Quick entry** with typo tolerance and clickable suggestion chips for Warframes, weapons, missions and restrictions.
 - **Persistent arsenal tracking** stored in your browser: item states (`Built`, `No build`, `Don't own`), weekly slot buffs, personal `https://` build links per item, and persistent **Backup Warframes** and **Backup weapons** used whenever a slot is skipped.
 - **Points goal and skip optimizer** (`37`, `34`, `31` or `28` points, `Squad` or `Solo`), showing the best loadout, which requirement to skip, close-second choices (`Nearly as good` / `or ...`), and a **What skipping gains you** bar chart.
-- **Transparent explanations and tips**: per-item score reasons (`Why ...?`), full option comparison, similar runs from the forum thread linked to their exact posts, folded mission/deviation/risk hints, and restriction-specific tips, mods, auras, arcanes and companions (automatically hiding anything blocked by active restrictions or incompatible Warframes).
+- **How to play each Warframe**: a **How to play** card below the recommended loadout (and inside **Compare all options**) with two plain-English lines — **Survive** and **Damage** — naming abilities with their keyboard numbers (`1`–`4`) and a Wiki link.
+- **How to switch on each Incarnon form**: an **Incarnon forms** card below the Warframe tip (and inside **Compare all options**) explaining how to charge and activate the Incarnon form of each recommended Incarnon weapon, with a Wiki link.
+- **Transparent explanations and tips**: per-item score reasons (`Why ...?`), full option comparison, similar runs from the forum thread linked to their exact posts, folded mission/deviation/risk hints, and restriction-specific tips, mods, auras, arcanes, companions and Helminth notes (automatically hiding anything blocked by active restrictions or incompatible Warframes).
 - **Built-in newcomer help**: a 3-step **Getting started** guide on first visit, unlock requirements, a 12-term glossary, and inline `?` explanations.
+- **Keyboard and screen-reader support**: skip link (`Skip to content`), region landmarks, `Escape` to close inline forms, help boxes, suggestions and the screenshot preview, preserved focus across redraws, and accessible button labels with live-region announcements.
 - **Offline PWA support**: installable on phones and desktops, works offline (caching shown item pictures), and lets you log your own runs (what you really took, not only what the app suggested) or import/export run JSON.
 - **Send a run anonymously** (only if you press the button after "How did it go?"): no name, no account, no free text. The app shows exactly what is sent, and you can withdraw it. Sent runs are checked before they count ([how it works](server/README.md)).
 
@@ -41,14 +45,14 @@ Recommendations combine four sources:
 
 - **218 player runs** from the Warframe forum thread ([Your EDA/ETA experience this week](https://forums.warframe.com/topic/1517346-your-edaeta-experience-this-week/))
 - **Digital Extremes' 2025 play-time statistics** of players with Mastery Rank 20 to 30 ([Warframe Stats](https://www.warframe.com/en/community/stats)) and July 2026 EDA/ETA Warframe favorites
-- **Hand-set rules and wiki-checked tips** covering restrictions, mission deviations, risks, mods, auras, arcanes and companions
+- **Hand-set rules and wiki-checked tips** covering Warframes, Incarnon weapons, restrictions, mission deviations, risks, mods, auras, arcanes, companions and Helminth abilities
 - **Item catalog and images** from [WFCD warframe-items](https://github.com/WFCD/warframe-items)
 
 Tested against the recorded forum runs with known offers (`node test/backtest.js`, hiding each run while predicting it):
 
 | Slot | Choices tested | Blind guessing | Archimedea Advisor | Range |
 |---|---:|---:|---:|---|
-| Weapons | 196 | 34% | **66%** | 60% to 72% |
+| Weapons | 196 | 34% | **66%** | 59% to 72% |
 | Warframes | 71 | 34% | **48%** | 37% to 59% |
 
 Here, "right" means the app's first-place pick is the one the player actually took. Weapon recommendations are right in about two of three cases, while Warframe scores are still only modestly better than guessing (mostly helpful for ruling out weak picks and restriction traps), so treat the result as a rough guide rather than a damage calculation.

@@ -6,8 +6,11 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
-- **1.62** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)
+- **1.63** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)
   Docs only: `AGENTS.md` now covers the server, the runs that players send in, and the new tests.
+
+- **1.62** · [#63](https://github.com/NotReliance/archimedia-advisor/pull/63)
+  Docs and screenshots only: updated `README.md` with the Warframe Survive/Damage tips, Incarnon form activation tips, and keyboard/screen-reader support, refreshed all five screenshots on the current app, and added a new phone screenshot (`phone-guides.png`) showing "How to play" and "Incarnon forms" (Latron and Lex).
 
 - **1.61** · [#61](https://github.com/NotReliance/archimedia-advisor/pull/61)
   Added `weaponTips` in `data/rules.js` for all 53 Incarnon weapons (`i = 1` in `data/items.js`): one plain-English sentence (at most 110 characters) from the Warframe Wiki explaining how to charge and activate the Incarnon form and what it does, plus its Wiki link. Shown directly below the Warframe tip card for recommended Incarnon weapons (with a `?` link to the Incarnon glossary term, 16 px text) and inside each offered Incarnon weapon's row in "Compare all options". No scores changed.
