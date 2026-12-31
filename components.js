@@ -105,6 +105,7 @@
     [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"],
     [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"],
     [/^https:\/\/overframe\.gg\/build\/\d+\/\S*$/, "Overframe guide"],
+    [/^https:\/\/overframe\.gg\/tier-list\/\S*$/, "Overframe ranking"],
     [/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/, "Video"]
   ];
 

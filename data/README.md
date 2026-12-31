@@ -180,6 +180,11 @@ lead of 1.5 players took the first one 26 times and the second one 19 times. For
 (26 times and 21 times), with a larger lead the first one wins clearly (100 times and 22 times). That is where `closeFrame`
 and `closeWeapon` come from.
 
+The community rankings of Overframe (patch 45.0.5) were compared too. On its own the ranking of weapons is right in 49% of
+the choices, that is better than guessing. But added to the scores of the app it brings nothing (65% instead of 66%), because the
+play time already says the same. For Warframes it is right in 36%, hardly more than guessing: it rates them for the whole game. Hildryn
+stands in 40th place there, but takes part in almost 40% of the EDA and ETA runs. So the scores do not use the rankings.
+
 What was tried and does not help, so that nobody has to try it again: the play time of Warframes in the whole game, their
 health, shields, armor and speed, the damage, magazine and status chance of weapons, and the old Riven dispositions (they
 said the same as the play time, and all are equal since autumn 2026).
