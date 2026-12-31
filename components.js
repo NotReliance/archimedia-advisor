@@ -540,6 +540,17 @@
       ${h.todo.length ? `<p class="muted">Preliminary, still missing: ${esc(h.todo.join(", "))}.</p>` : ""}</section>`;
   }
 
+  // "How to play ..." card directly below the hero card so newcomers immediately see which ability keeps
+  // the recommended Warframe alive and which one deals damage (also shown when a backup Warframe is picked).
+  function FrameTipCard(e, h) {
+    const name = e.frame && e.frame.n;
+    const tip = name && h.rules.frameTips && h.rules.frameTips[name];
+    if (!tip || !tip.t) return "";
+    const wiki = tip.u && siteOf(tip.u) ? ` <span class="sources">${link(tip.u, "Wiki")}</span>` : "";
+    return `<section class="card frame-tip"><h2>How to play ${esc(name)}</h2>`
+      + `<p class="frame-tip-text">${esc(tip.t)}${wiki}</p></section>`;
+  }
+
   // Horizontal bar chart showing the top 5 single skips and how much each one improves the loadout relative
   // to the best single skip. Hidden when the goal is 37 (no skips allowed).
   function ImpactChart(st, e) {
@@ -675,15 +686,17 @@
   // Collapsible "Compare all options" card: lists every offered item per slot with its score, expandable
   // score breakdown, sources and an Overframe build search link.
   function OptionComparison(st, e, h) {
-    const itemRow = (slot, item) => (
-      `<details data-open="${esc(slot + item.n)}"${h.isOpen(slot + item.n) ? " open" : ""}>`
-      + `<summary><span>${esc(item.n)}</span>`
-      + `<span class="num ${item.missing ? "muted" : item.v < 0 ? "minus" : "plus"}">`
-      + `${item.missing ? "not owned" : signed(item.v)}</span></summary>`
-      + (reasons(item.r) || '<p class="muted">No runs in the thread and no conflicts.</p>')
-      + Sources(st, h, slot, item.n)
-      + `<p class="build-link"><a href="${esc(overframe(item.n))}">Find builds on Overframe</a></p></details>`
-    );
+    const itemRow = (slot, item) => {
+      const tip = slot === "F" && h.rules.frameTips && h.rules.frameTips[item.n];
+      return `<details data-open="${esc(slot + item.n)}"${h.isOpen(slot + item.n) ? " open" : ""}>`
+        + `<summary><span>${esc(item.n)}</span>`
+        + `<span class="num ${item.missing ? "muted" : item.v < 0 ? "minus" : "plus"}">`
+        + `${item.missing ? "not owned" : signed(item.v)}</span></summary>`
+        + (tip && tip.t ? `<p class="compare-tip">${esc(tip.t)}</p>` : "")
+        + (reasons(item.r) || '<p class="muted">No runs in the thread and no conflicts.</p>')
+        + Sources(st, h, slot, item.n)
+        + `<p class="build-link"><a href="${esc(overframe(item.n))}">Find builds on Overframe</a></p></details>`;
+    };
     const totalCount = Object.values(e.ranking).flat().length;
     return `<section class="card compare"><details class="outer" data-open="compare"${h.isOpen("compare") ? " open" : ""}>`
       + `<summary><h2>Compare all options (${totalCount})</h2></summary>`
@@ -748,6 +761,7 @@
         + `<p style="margin-top:16px">${msg}</p></section>` + Contact();
     }
     return RecommendationCard(st, e, h)
+      + FrameTipCard(e, h)
       + ImpactChart(st, e)
       + ReasoningPanel(st, e, h)
       + MissionHints(st, e, h)

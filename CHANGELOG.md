@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.52** · `antigravity/frame-tips`
+  Added a "How to play <Warframe>" card (16 px text and Wiki link) directly below the hero card for both rolled and backup Warframes, showed each offered Warframe's tip inside its opened row in "Compare all options", and applied the 11 clearer newcomer wordings from PR #47 to `data/rules.js`.
+
 - **1.51** · [#50](https://github.com/NotReliance/archimedia-advisor/pull/50)
   Docs and screenshots only: added `CHANGELOG.md`, rewrote `README.md` as the project info page with live app link, features and backtest accuracy, and added sample-week screenshots via `test/screenshots.py`.
 

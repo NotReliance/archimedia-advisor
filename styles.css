@@ -607,6 +607,10 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .compare h3 { margin-bottom: 4px; }
 .compare .build-link { margin: 2px 0 4px; }
 .compare .build-link a { display: inline-flex; align-items: center; min-height: 44px; }
+/* Recommended Warframe play tip directly below the hero card: 16 px readable text across all viewports. */
+.frame-tip { border-left: 3px solid var(--accent); }
+.frame-tip-text { font-size: 16px; line-height: 1.5; overflow-wrap: break-word; }
+.compare-tip { font-size: 15px; line-height: 1.45; margin: 4px 0 8px; overflow-wrap: break-word; }
 
 .badge { display: inline-block; border: 1px solid currentColor; border-radius: 6px; padding: 0 7px; font-size: 14px; margin-right: 8px; }
 .badge.g { color: var(--good); }
@@ -677,8 +681,8 @@ main { padding: 0 16px calc(116px + env(safe-area-inset-bottom)); }
 }
 /* On narrow 360 px phones, give the three weapon boxes a few extra pixels so "(Secondary)" does not split its ")". */
 @container (max-width: 360px) {
-  .loadout { gap: 6px; margin-inline: -4px; }
-  .weapon { padding: 10px 3px; }
+  .loadout { gap: 4px; margin-inline: -10px; }
+  .weapon { padding: 10px 2px; }
 }
 @container (min-width: 500px) {
   .bar { grid-template-columns: minmax(0, 14em) minmax(0, 1fr) 3.4em; }
