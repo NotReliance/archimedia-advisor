@@ -2,7 +2,8 @@
 # Takes the README screenshots directly from the app using the built-in sample week (no player names):
 # - docs/screenshots/phone-input.png  (390 x 844, dark, Input tab)
 # - docs/screenshots/phone-result.png (390 x 844, dark, Result tab top)
-# - docs/screenshots/phone-tips.png   (390 x 844, dark, Result tab scrolled to Missions & Tips)
+# - docs/screenshots/phone-guides.png (390 x 844, dark, Result tab scrolled to How to play & Incarnon forms)
+# - docs/screenshots/phone-tips.png   (390 x 844, dark, Result tab scrolled to Tips, mods and arcanes)
 # - docs/screenshots/desktop-dark.png (1440 x 900, dark)
 # - docs/screenshots/desktop-light.png (1440 x 900, light)
 # Waits briefly for game images from cdn.warframestat.us if reachable, otherwise keeps the drawn icons.
@@ -79,6 +80,27 @@ def main():
         phone.wait_for_timeout(150)
         save_shot(phone, "phone-tips.png")
         phone.close()
+
+        # Phone screenshot of the Warframe tip ("How to play ...") and Incarnon forms card (Latron + Lex).
+        guides = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1).new_page()
+        guides.goto(URL)
+        guides.click('[data-act="closeGuide"]')
+        guides.click('[data-act="newWeek"]')
+        guides.click('[data-act="setGoal"][data-arg="37"]')
+        guides.fill("#quick", "Saryn, Latron, Lex, Galatine")
+        guides.press("#quick", "Enter")
+        guides.click("#bottom-bar a")
+        guides.wait_for_function("document.body.dataset.view === 'result'")
+        wait_for_assets(guides)
+        guides.evaluate("""() => {
+          const cards = [...document.querySelectorAll('#result-panel .card')];
+          const target = cards.find(c => c.querySelector('h2') && c.querySelector('h2').textContent.includes('How to play'));
+          if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' });
+          window.scrollBy(0, -12);
+        }""")
+        guides.wait_for_timeout(150)
+        save_shot(guides, "phone-guides.png")
+        guides.close()
 
         # Desktop screenshots (1440 x 900, dark and light themes, sample week)
         desk = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1).new_page()
