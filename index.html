@@ -47,13 +47,16 @@
 <!-- data-mode, data-theme and data-view tell styles.css which colors and mobile tab to show. -->
 <body data-mode="EDA" data-theme="dark" data-view="input">
 
+<!-- Skip link for keyboard and screen-reader users (hidden until focused). -->
+<a class="skip-link" href="#main">Skip to content</a>
+
 <!-- Top bar: app title, EDA/ETA switch, help "?" button and dark/light theme switch (filled by app.js). -->
 <header id="header"></header>
 
 <!-- Main area: on desktop, Input sits on the left and Result sits on the right. -->
-<main>
+<main id="main" tabindex="-1">
   <!-- Left panel: everything you enter for the week. -->
-  <div class="panel" id="input-panel" aria-label="Input">
+  <div class="panel" id="input-panel" role="region" aria-label="Input" tabindex="-1">
     <!-- Guide and Missions ("Load this week") (filled by app.js). -->
     <div id="run-settings"></div>
 
@@ -69,13 +72,13 @@
         placeholder="Type Warframes, weapons, missions and restrictions …"
       ></textarea>
       <div class="row quick-actions">
-        <button class="btn primary" data-act="quickAdd">
+        <button type="button" class="btn primary" data-act="quickAdd">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add
         </button>
         <button type="button" class="btn" id="scan-btn" data-act="pickShot">Read a screenshot</button>
       </div>
       <!-- Hidden file picker triggered by "Read a screenshot". Accepts any image file. -->
-      <input type="file" id="shot" accept="image/*" aria-label="Screenshot" class="sr" tabindex="-1">
+      <input type="file" id="shot" accept="image/*" aria-label="Screenshot" class="sr" tabindex="-1" aria-hidden="true">
       <p class="muted scan-note">The picture stays on your device.</p>
       <!-- Status and preview while/after reading a screenshot (filled by app.js). -->
       <div id="scan-preview"></div>
@@ -98,12 +101,12 @@
         <p id="method"></p>
         <h3>Feed new runs</h3>
         <p>Copy the prompt, give it to any LLM together with new forum posts, and paste the answer here.</p>
-        <div class="row"><button class="btn" data-act="copyPrompt">Copy prompt</button></div>
+        <div class="row"><button type="button" class="btn" data-act="copyPrompt">Copy prompt</button></div>
         <label for="json" style="margin-top:12px">JSON answer from the LLM</label>
         <textarea id="json" rows="4" spellcheck="false" placeholder='{"runs":[ ... ]}'></textarea>
         <div class="row">
-          <button class="btn" data-act="importRuns">Import</button>
-          <button class="btn" data-act="exportRuns">Copy my and imported runs</button>
+          <button type="button" class="btn" data-act="importRuns">Import</button>
+          <button type="button" class="btn" data-act="exportRuns">Copy my and imported runs</button>
         </div>
         <p id="data-message" role="status"></p>
         <div id="own-runs"></div>
@@ -116,7 +119,7 @@
   </div>
 
   <!-- Right panel: recommended loadout, skip chart, reasons, mission tips, all options and feedback. -->
-  <div class="panel" id="result-panel" aria-label="Result"></div>
+  <div class="panel" id="result-panel" role="region" aria-label="Result" tabindex="-1"></div>
 </main>
 
 <!-- Sticky bottom bar shown only on phones/tablets to jump between Input and Result. -->

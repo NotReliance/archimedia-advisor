@@ -98,6 +98,20 @@ a { color: var(--strong); }
 .muted { color: var(--muted); font-size: 14px; }
 /* Visually hidden text that screen readers still announce (for example "Show result" or "dark theme"). */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Skip link stays hidden until focused with the keyboard, then appears at the top-left corner. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus-visible { left: 16px; }
 .ico {
   width: 20px;
   height: 20px;
@@ -112,6 +126,11 @@ button, select, textarea, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 /* Clear keyboard focus ring so Tab navigation is always visible. */
 :focus-visible { outline: 3px solid var(--strong); outline-offset: 2px; }
+/* Programmatic focus on landmark containers (for example jumping to Backup Warframes) does not show a box for mouse users. */
+#main:focus:not(:focus-visible),
+#input-panel:focus:not(:focus-visible),
+#result-panel:focus:not(:focus-visible),
+#backup-frames:focus:not(:focus-visible) { outline: none; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
 /* Each panel is a "container" so inner grids (like 2-column equipment groups) adapt to the panel's width. */
@@ -652,6 +671,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
    --------------------------------------------------------------------------------------------------------- */
 main { padding: 0 16px calc(116px + env(safe-area-inset-bottom)); }
 @media (max-width: 999px) {
+  html { scroll-padding-bottom: 96px; }
   body[data-view=input] #result-panel,
   body[data-view=result] #input-panel { display: none; }
 }
