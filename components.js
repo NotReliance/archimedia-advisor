@@ -321,14 +321,18 @@
   );
 
   // Banner reminding whether you are viewing the starter sample week or your own week, with New week / Undo.
-  const WeekNotice = (st, h) => (
-    `<section class="card notice"><p>`
-    + (h.week.sample
+  // When no equipment is entered yet on your own week, point straight to adding items instead of build states.
+  const WeekNotice = (st, h) => {
+    const hasItems = [..."FPSM"].some(slot => h.week[slot].length);
+    const text = h.week.sample
       ? "Sample week from the forum thread. Start a new week to enter your own."
-      : "This is your week. States like “Built” are remembered for next time.")
-    + `</p><button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">`
-    + `${h.canUndo ? "Undo" : "New week"}</button></section>`
-  );
+      : hasItems
+        ? "This is your week. States like “Built” are remembered for next time."
+        : "This is your week. Add your offered equipment above, or read a screenshot.";
+    return `<section class="card notice"><p>${text}</p>`
+      + `<button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">`
+      + `${h.canUndo ? "Undo" : "New week"}</button></section>`;
+  };
 
   // Renders one Warframe or weapon row: picture, name, Incarnon/variant subtitle, the three ownership state
   // buttons (Built / No build / Don't own), delete button, saved https:// build links, and "Add build link" form.
@@ -634,21 +638,23 @@
   }
 
   // "Tips, mods and arcanes" card: for each restriction you keep it shows the tips, and below them a folded list of
-  // mods, arcanes and companions that help. General tips for every week come last. engine.tips hides what does not
-  // work with your restrictions or your Warframe. An entry in the folded list starts with its name in bold, for
-  // example "Molt Reconstruct: Heals you by ...".
+  // mods, arcanes and companions that help. General tips that apply every week come last inside a folded list
+  // ("Good to know every week (N)") so this week's restriction tips stay first and the card stays short on phones.
+  // engine.tips hides what does not work with your restrictions or your Warframe. An entry in the folded list
+  // starts with its name in bold, for example "Molt Reconstruct: Heals you by ...".
   function PlayerTips(st, e, h) {
     const tipSources = tip => tip.u.filter(siteOf).map(url => link(url, siteOf(url))).join(", ");
     const line = t => `<p>${t.a ? `<b>${esc(t.a)}:</b> ` : ""}${esc(t.t)} <span class="muted sources">${tipSources(t)}</span></p>`;
     const frame = e.frame && e.frame.n;
     // The same mod or arcane can help against two restrictions of the week. It is only shown once, at the first one.
     const shown = new Set();
-    const groupRow = (title, name) => {
-      const list = h.engine.tips.of(name, e.mods, frame).filter(t => !t.a || (!shown.has(t.a) && shown.add(t.a)));
-      const items = name ? list.filter(t => t.a) : [];
+    const pick = name => h.engine.tips.of(name, e.mods, frame).filter(t => !t.a || (!shown.has(t.a) && shown.add(t.a)));
+    const groupRow = name => {
+      const list = pick(name);
+      const items = list.filter(t => t.a);
       const key = "tips-" + name;
       return list.length
-        ? `<li><strong>${esc(title)}</strong>`
+        ? `<li><strong>${esc(name)}</strong>`
           + list.filter(t => !items.includes(t)).map(line).join("")
           + (items.length
             ? `<details data-open="${esc(key)}"${h.isOpen(key) ? " open" : ""}>`
@@ -657,7 +663,12 @@
           + `</li>`
         : "";
     };
-    const rows = e.mods.map(name => groupRow(name, name)).join("") + groupRow("Every week", "");
+    const always = pick("");
+    const alwaysRow = always.length
+      ? `<li><details class="tips-always" data-open="tips-always"${h.isOpen("tips-always") ? " open" : ""}>`
+        + `<summary>Good to know every week (${always.length})</summary>${always.map(line).join("")}</details></li>`
+      : "";
+    const rows = e.mods.map(groupRow).join("") + alwaysRow;
     return rows ? `<section class="card"><h2>Tips, mods and arcanes</h2><ul class="list tips">${rows}</ul></section>` : "";
   }
 
