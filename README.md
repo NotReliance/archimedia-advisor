@@ -32,7 +32,7 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 - **Points goal and skip optimizer** (`37`, `34`, `31` or `28` points, `Squad` or `Solo`), showing the best loadout, which requirement to skip, close-second choices (`Nearly as good` / `or ...`), and a **What skipping gains you** bar chart.
 - **Transparent explanations and tips**: per-item score reasons (`Why ...?`), full option comparison, similar runs from the forum thread linked to their exact posts, folded mission/deviation/risk hints, and restriction-specific tips, mods, auras, arcanes and companions (automatically hiding anything blocked by active restrictions or incompatible Warframes).
 - **Built-in newcomer help**: a 3-step **Getting started** guide on first visit, unlock requirements, a 12-term glossary, and inline `?` explanations.
-- **Offline PWA support**: installable on phones and desktops, works offline (caching shown item pictures), and lets you log your own runs or import/export run JSON.
+- **Offline PWA support**: installable on phones and desktops, works offline (caching shown item pictures), and lets you log your own runs (what you really took, not only what the app suggested) or import/export run JSON.
 
 ## Data and accuracy
 

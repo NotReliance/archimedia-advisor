@@ -198,6 +198,7 @@
     help: HELP,
     source: RUNS.source,
     week: week(),
+    taken: result.empty ? null : taken(),
     canUndo: Boolean(undo),
     weeklyBusy,
     weeklyNote,
@@ -207,6 +208,7 @@
       .filter(d => inMode(d) && (d.z === "*" || !missionName || d.z === missionName))
       .map(d => d.n),
     riskNames: RULES.risks.filter(inMode).map(r => r.n),
+    frameNames: ITEMS.frames.map(frame => frame.n).sort((a, b) => a.localeCompare(b)),
     scanMatches: (slot, query) => scanMatches(slot, query),
     todo: [
       ...(result.open || []).map(slot => UI.SLOT[slot]),
@@ -514,32 +516,91 @@
       .join("-");
   };
 
-  // Packages the current recommendation and your feedback ("g", "h" or "f") as a personal run (own: 1).
+  // The run you already saved for the current week, or undefined. Runs saved by an older version have no "id",
+  // there the last run of this mode is the right one.
+  function savedRun(mode = state.mode) {
+    const w = state[mode];
+    if (!w.feedback || w.sample) return undefined;
+    if (w.run) return state.ownRuns.find(run => run.id === w.run);
+    return [...state.ownRuns].reverse().find(run => run.m === mode);
+  }
+
+  // What you took this week: { F, P, S, M: item names, mods: restrictions you kept on, points }.
+  // An empty name means "something else". Asked in this order: the run you saved, then what you picked in the card
+  // "How did it go?", then the recommendation (that is only a guess until you save it).
+  function taken() {
+    const w = week();
+    const run = savedRun();
+    let choice;
+    if (run) {
+      const skipped = (run.skip || "").split(", ");
+      choice = {
+        F: run.f || "",
+        P: run.P || "",
+        S: run.S || "",
+        M: run.M || "",
+        mods: w.mods.filter(mod => (run.r || []).includes(mod) && !skipped.includes(mod))
+      };
+    } else if (w.taken) {
+      choice = { ...w.taken, mods: [...w.taken.mods] };
+    } else {
+      choice = { F: result.frame ? result.frame.n : "", mods: [...(result.mods || [])] };
+      for (const slot of "PSM") {
+        const weapon = (result.weapons || {})[slot];
+        choice[slot] = weapon && !weapon.free ? weapon.n : "";
+      }
+    }
+    // Everything that was not offered this week, and every restriction you switched off, costs 3 of the 37 points.
+    const missed = [..."FPSM"].filter(slot => w[slot].length && !w[slot].includes(choice[slot])).length
+      + w.mods.length - choice.mods.length;
+    choice.points = 37 - 3 * missed;
+    return choice;
+  }
+
+  // Packages what you took and your feedback ("g", "h" or "f") as a personal run (own: 1).
+  // "old" is the run it replaces, if you change your mind: the number and the day stay the same.
   // This is the interface for saving feedback; a backend could hook in here.
-  function ownRun(outcome) {
+  function ownRun(outcome, choice, old) {
     const w = week();
     const entry = {
       m: state.mode,
-      d: today(),
+      d: old ? old.d : today(),
       p: 0,
-      of: w.F,
-      oP: w.P,
-      oS: w.S,
-      oM: w.M,
-      r: result.mods,
-      pt: result.points,
+      of: [...w.F],
+      oP: [...w.P],
+      oS: [...w.S],
+      oM: [...w.M],
+      r: [...w.mods],
       e: outcome,
-      own: 1
+      own: 1,
+      id: (old && old.id) || Date.now()
     };
-    if (result.frame) entry.f = result.frame.n;
-    if (result.skip.some(x => x.s === "F")) entry.flex = 1;
+    if (outcome !== "f") entry.pt = choice.points; // a failed run did not get these points
+    if (choice.F) entry.f = choice.F;
+    if (choice.F && w.F.length && !w.F.includes(choice.F)) entry.flex = 1;
     if (state.solo) entry.solo = 1;
-    for (const slot of "PSM") {
-      if (result.weapons[slot] && !result.weapons[slot].free) entry[slot] = result.weapons[slot].n;
-    }
-    const skippedMods = result.skip.filter(x => x.m).map(x => x.m).join(", ");
+    for (const slot of "PSM") if (choice[slot]) entry[slot] = choice[slot];
+    const skippedMods = w.mods.filter(mod => !choice.mods.includes(mod)).join(", ");
     if (skippedMods) entry.skip = skippedMods;
     return entry;
+  }
+
+  // Changes one thing in "what you took". Before you press an outcome button it is only remembered in the week,
+  // afterwards the saved run is corrected.
+  function changeTaken(change) {
+    const w = week();
+    const run = savedRun();
+    const choice = taken();
+    change(choice);
+    if (run) {
+      const entry = ownRun(w.feedback, choice, run);
+      state.ownRuns[state.ownRuns.indexOf(run)] = entry;
+      w.run = entry.id;
+      rebuildEngine();
+    } else {
+      delete choice.points;
+      w.taken = choice;
+    }
   }
 
   // Copies text to the clipboard. If the browser blocks clipboard access, puts the text into the JSON text
@@ -561,9 +622,13 @@
   // below looks up actions[name] and runs it.
   // ---------------------------------------------------------------------------------------------------------
 
-  // Your feedback belongs to the week as it was. After a change by hand the button is no longer pressed.
+  // Your feedback belongs to the week as it was. After a change by hand the button is no longer pressed, and
+  // "what you took" starts again with the recommendation. A run that was saved before stays in "Your runs".
   const edited = () => {
-    delete week().feedback;
+    const w = week();
+    delete w.feedback;
+    delete w.run;
+    delete w.taken;
   };
 
   const actions = {
@@ -741,7 +806,6 @@
     setState: d => update(() => {
       if (state.owned[d.arg] === d.state) delete state.owned[d.arg];
       else state.owned[d.arg] = d.state;
-      delete week().feedback;
     }),
     // Remove one Warframe or weapon from the offered list or from a backup list ("X" = backup frames,
     // "XP"/"XS"/"XM" = backup weapons).
@@ -782,23 +846,48 @@
         edited();
       });
     },
-    // Save or change your feedback ("Went well", "Rough", "Failed") on this week's run.
+    // Switch one restriction on or off in "How did it go?": did you play with it or not?
+    toggleTaken: d => update(() => changeTaken(choice => {
+      const list = choice.mods;
+      if (list.includes(d.arg)) list.splice(list.indexOf(d.arg), 1);
+      else list.push(d.arg);
+    })),
+    // Save or change your feedback ("Went well", "Rough", "Failed") on this week's run. Pressing the active button
+    // again removes the run, but what you took stays filled in.
     // Sample weeks only highlight the button and do not save a personal run.
     setFeedback: d => update(() => {
       const w = week();
       const turningOff = w.feedback === d.arg;
       if (!w.sample) {
-        if (w.feedback) state.ownRuns.pop();
-        if (!turningOff) state.ownRuns.push(ownRun(d.arg));
+        const old = savedRun();
+        const choice = taken();
+        if (turningOff) {
+          if (old) state.ownRuns.splice(state.ownRuns.indexOf(old), 1);
+          delete choice.points;
+          delete w.run;
+          w.taken = choice;
+        } else {
+          const entry = ownRun(d.arg, choice, old);
+          if (old) state.ownRuns[state.ownRuns.indexOf(old)] = entry;
+          else state.ownRuns.push(entry);
+          w.run = entry.id;
+          delete w.taken;
+        }
         rebuildEngine();
       }
       if (turningOff) delete w.feedback;
       else w.feedback = d.arg;
     }),
-    // Remove one of your recorded personal runs and rebuild the scoring engine without it.
+    // Remove one of your recorded personal runs and rebuild the scoring engine without it. If it was the run of the
+    // week you see in EDA or ETA, its button is no longer pressed.
     deleteRun: d => update(() => {
+      const run = state.ownRuns[+d.arg];
+      for (const mode of ["EDA", "ETA"]) {
+        if (savedRun(mode) !== run) continue;
+        delete state[mode].feedback;
+        delete state[mode].run;
+      }
       state.ownRuns.splice(+d.arg, 1);
-      for (const mode of ["EDA", "ETA"]) delete state[mode].feedback;
       rebuildEngine();
     }),
     // Copy the AI extraction prompt (data/prompt.js) to the clipboard.
@@ -813,9 +902,9 @@
       }
       document.querySelectorAll('[data-act="copyName"]').forEach(button => { button.textContent = answer; });
     },
-    // Copy all imported and personal runs as JSON (stripping the internal "own" flag so it matches runs.js).
+    // Copy all imported and personal runs as JSON (without the internal "own" and "id", so it matches runs.js).
     exportRuns: () => {
-      const list = [...state.addedRuns, ...state.ownRuns].map(({ own, ...run }) => run);
+      const list = [...state.addedRuns, ...state.ownRuns].map(({ own, id, ...run }) => run);
       copy(
         JSON.stringify({ runs: list }),
         `${list.length} ${list.length === 1 ? "run" : "runs"} copied.`
@@ -1013,8 +1102,14 @@
     });
   });
 
-  // Changing a weekly buff dropdown (buff-F/P/S/M) or a mission/deviation/risk dropdown (m0-n, m0-dev, m0-risk0).
+  // Changing a weekly buff dropdown (buff-F/P/S/M), a mission/deviation/risk dropdown (m0-n, m0-dev, m0-risk0) or
+  // what you took this week (took-F/P/S/M).
   document.addEventListener("change", event => {
+    const tookMatch = event.target.id.match(/^took-([FPSM])$/);
+    if (tookMatch) {
+      update(() => changeTaken(choice => { choice[tookMatch[1]] = event.target.value; }));
+      return;
+    }
     const buffMatch = event.target.id.match(/^buff-([FPSM])$/);
     if (buffMatch) {
       update(() => {
