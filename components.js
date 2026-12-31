@@ -660,10 +660,8 @@
     return `<section class="card">${block(first, "h2")}${more}</section>`;
   }
 
-  // "Missions and tips" card: explains the active deviations and risks for each entered mission, plus
-  // mission-specific tips from data/rules.js that still fit the restrictions you are keeping and this week's twist
-  // and risks. Example: tips about healing Flare with abilities are hidden while Vamp Rock blocks abilities.
-  // The twist and the risks are always visible, the tips for the mission itself are folded to keep the card short.
+  // "Missions and tips" card: each mission starts folded with its name, twist and risks in the summary line so
+  // the Result page stays short on phones. Opening a mission shows the twist/risk explanations and matching tips.
   function MissionHints(st, e, h) {
     const rows = h.week.missions.filter(m => m.n).map((m, i) => {
       const conditions = [m.dev, ...m.risks]
@@ -673,19 +671,18 @@
       const tips = h.rules.missions.filter(
         x => x.m === st.mode && x.n === m.n && x.tip && h.engine.tips.fits(x, [...e.mods, m.dev, ...m.risks])
       );
-      return `<li><strong>${esc(m.n)}</strong>`
+      const subtitle = conditions.map(x => x.n).join(" · ");
+      const key = "mission-" + i;
+      return `<li><details class="mission-row" data-open="${key}"${h.isOpen(key) ? " open" : ""}>`
+        + `<summary><span><strong>${i + 1}. ${esc(m.n)}</strong>`
+        + `${subtitle ? `<span class="muted">${esc(subtitle)}</span>` : ""}</span></summary>`
         + conditions.map(x => (
           `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. `
           + `${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}`
           + `${x.tip ? "<br>" + esc(x.tip) + (x.u ? " " + source(x, h) : "") : ""}</p>`
         )).join("")
-        + (tips.length
-          ? `<details data-open="mission-${i}"${h.isOpen("mission-" + i) ? " open" : ""}>`
-            + `<summary>Tips for this mission (${tips.length})</summary>`
-            + tips.map(x => `<p>${esc(x.tip)} ${source(x, h)}</p>`).join("")
-            + `</details>`
-          : "")
-        + `</li>`;
+        + tips.map(x => `<p>${esc(x.tip)} ${source(x, h)}</p>`).join("")
+        + `</details></li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
   }
@@ -753,8 +750,8 @@
       + `</details></section>`;
   }
 
-  // "Similar runs by other players" card: shows up to 5 past runs from engine.similar() with outcome badges,
-  // notes, shared restrictions and links to the original forum/Reddit posts.
+  // Collapsible "Similar runs by other players" card: shows up to 5 past runs from engine.similar() with outcome
+  // badges, notes, shared restrictions and links to the original forum/Reddit posts.
   function CommunityRuns(st, e, h) {
     const list = h.engine.similar(e, st.mode);
     const srcNote = note(h, "source");
@@ -766,12 +763,13 @@
       + `${c.solo ? ", solo" : ""}${r.length ? `. Same restrictions: ${esc(r.join(", "))}` : ""}. `
       + `${c.own ? "Your own run" : c.a ? "Sent in by a player of this app" : source(c, h)}</p></li>`
     );
-    return `<section class="card"><h2>Similar runs by other players</h2>`
+    return `<section class="card"><details class="outer" data-open="similar"${h.isOpen("similar") ? " open" : ""}>`
+      + `<summary><h2>Similar runs by other players${list.length ? ` (${list.length})` : ""}</h2></summary>`
       + `${srcNote ? `<p class="muted source-note">${esc(srcNote)}</p>` : ""}`
       + (list.length
         ? `<ul class="list">${list.map(runRow).join("")}</ul>`
         : '<p class="muted">Nobody in the thread used these items.</p>')
-      + `</section>`;
+      + `</details></section>`;
   }
 
   // One dropdown "what did you take" for a slot: this week's offer, your backups, and everything else. For a weapon
@@ -895,13 +893,13 @@
     return RecommendationCard(st, e, h)
       + FrameTipCard(e, h)
       + WeaponTipsCard(e, h)
-      + ImpactChart(st, e)
-      + ReasoningPanel(st, e, h)
       + MissionHints(st, e, h)
       + PlayerTips(st, e, h)
+      + FeedbackButtons(st, h)
+      + ReasoningPanel(st, e, h)
+      + ImpactChart(st, e)
       + OptionComparison(st, e, h)
       + CommunityRuns(st, e, h)
-      + FeedbackButtons(st, h)
       + Contact();
   }
 

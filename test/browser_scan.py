@@ -29,7 +29,11 @@ with sync_playwright() as p:
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.route("**/cdn.warframestat.us/**", lambda route: route.abort())
         page.goto(place)
-        page.evaluate("() => { const i = document.createElement('input'); i.type = 'file'; i.id = 'test-shot'; document.body.append(i); }")
+        page.evaluate("""() => new Promise((ok, fail) => {
+          const i = document.createElement('input'); i.type = 'file'; i.id = 'test-shot'; document.body.append(i);
+          if (window.Scan) return ok();
+          const s = document.createElement('script'); s.src = 'scan.js'; s.onload = ok; s.onerror = fail; document.head.append(s);
+        })""")
         for name in sys.argv[1:]:
             page.set_input_files("#test-shot", name)
             print(place.split(":")[0], os.path.basename(name), page.evaluate(READ))
