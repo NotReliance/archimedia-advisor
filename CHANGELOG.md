@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.58** · `claude/engine-order`
+  Three mistakes in the recommendation are fixed, found by Antigravity with thousands of random weeks. (1) The Warframe is now chosen by the value of the whole loadout. Before, one that deals the damage itself could win although it wasted a very good weapon. This changes about 3 of 100 weeks, and the reason is shown under "Compare all options". (2) The order in which you type your items never changes the result. (3) Unknown names in old saved data can no longer stop the app. New test: `test/fuzz.js` checks 2,000 random weeks against a simple calculation of all combinations.
+
 - **1.57** · `claude/send-runs-hardening`
   "Send anonymously" is harder to break, after a stress test by Antigravity. In the app: a run you delete while it is being sent is always withdrawn, even if the answer gets lost, and without the Warframes you were offered the app says what is missing instead of failing. On the server: if the item lists cannot be read as expected, it says so instead of refusing good runs for an hour. In `update.py --sent`: whatever the server answers, nothing hangs, crashes or puts free text into the data.
 
