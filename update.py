@@ -57,6 +57,11 @@ ZAW_PARTS = {"Balla", "Cyath", "Dehtat", "Dokrahm", "Kronsh", "Mewan", "Ooltha",
              "Rabvee", "Sepfahn"}
 # Weapons that have an Incarnon form from the start. The others are found through their "Incarnon Genesis" item.
 NATIVE_INCARNON = {"Felarx", "Innodem", "Laetum", "Phenmor", "Praedos", "Onos", "Ruvox", "Thalys"}
+# Guns with area damage that WFCD does not mark as shot_type "AoE":
+# - Komorex: 3.5x Zoom Radial Attack has no shot_type (https://wiki.warframe.com/w/Komorex)
+# - Ignis: beam endpoint has a 3 m blast radius (https://wiki.warframe.com/w/Ignis)
+# - Embolist: beam endpoint has a 1 m blast radius (https://wiki.warframe.com/w/Embolist)
+EXTRA_AOE = {"Komorex", "Ignis", "Embolist"}
 # Words in front of or behind a name that make a variant, not a new item: "Kuva Bramma" is a Bramma,
 # "Boltor Prime" is a Boltor. They let us group variants into one family.
 PREFIX = re.compile(r"^(Kuva|Tenet|Coda|Prisma|Dex|Mara|Rakta|Sancti|Secura|Synoid|Telos|Vaykor|Carmine|Ceti) ")
@@ -146,9 +151,9 @@ def build_items(source=None):
         for entry in entries:
             families.setdefault(family(entry["name"]), []).append(entry)
         for base, variants in families.items():
-            # Area damage: a gun whose first three attacks include an explosion (AoE).
-            area = slot != "M" and any(
-                attack.get("shot_type") == "AoE" for x in variants for attack in (x.get("attacks") or [])[:3])
+            # Area damage: a gun with an AoE attack (including alt-fire and Incarnon forms) or in EXTRA_AOE.
+            area = slot != "M" and (base in EXTRA_AOE or any(
+                attack.get("shot_type") == "AoE" for x in variants for attack in (x.get("attacks") or [])))
             weapons.append({"n": base, "s": slot, "v": sorted({x["name"] for x in variants}),
                             "i": int(base in genesis), "a": int(area), **picture_and_page(base, variants)})
     # Kitguns and Zaws are built by the player from parts, so the game data has no single item for them.
