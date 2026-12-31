@@ -270,11 +270,11 @@
   }
 
   // The single doorway for state changes: apply the change, recalculate, save to browser, redraw screen.
-  function update(change) {
+  function update(change, opts) {
     change && change();
     compute();
     save();
-    render();
+    render(opts);
   }
 
   // On phones, the URL hash (#result vs anything else) switches between the Input view and the Result view.
@@ -310,7 +310,7 @@
   // Redraws every dynamic area of index.html from the current state and result.
   // Before replacing HTML, it remembers which button or input had keyboard focus and restores focus afterwards,
   // so keyboard users do not lose their place when clicking a toggle.
-  function render() {
+  function render(opts) {
     const active = document.activeElement;
     let restoreSelector = null;
     let activeAct = "";
@@ -346,9 +346,21 @@
     const scanBtn = $("scan-btn");
     if (scanBtn) scanBtn.disabled = Boolean(scan && scan.busy);
     setHTML("scan-preview", UI.ScanPreview(state, scan, h));
-    setHTML("equipment", UI.Equipment(state, h));
+    if (opts && opts.stateKey) {
+      // Fast path for item state taps (Built / No build / Don't own): toggle buttons in place instead of rebuilding all equipment rows.
+      const code = state.owned[opts.stateKey];
+      for (const btn of document.querySelectorAll(`[data-act="setState"][data-arg="${CSS.escape(opts.stateKey)}"]`)) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.state === code));
+        const item = btn.closest(".item");
+        if (item) item.classList.toggle("missing", code === "x");
+      }
+      lastHtml.equipment = null;
+    } else {
+      setHTML("equipment", UI.Equipment(state, h));
+    }
     setHTML("restrictions", UI.RestrictionPanel(state, h));
-    setHTML("result-panel", UI.ResultPanel(state, result, h));
+    const resultVisible = view() === "result" || !window.matchMedia || window.matchMedia("(min-width: 1000px)").matches;
+    if (resultVisible) setHTML("result-panel", UI.ResultPanel(state, result, h));
     setHTML("contact", UI.Contact());
     setHTML("bottom-bar", UI.MobileBottomBar(result, view()));
     setHTML("own-runs", UI.OwnRuns(state));
@@ -988,7 +1000,7 @@
     setState: d => update(() => {
       if (state.owned[d.arg] === d.state) delete state.owned[d.arg];
       else state.owned[d.arg] = d.state;
-    }),
+    }, { stateKey: d.arg }),
     // Remove one Warframe or weapon from the offered list or from a backup list ("X" = backup frames,
     // "XP"/"XS"/"XM" = backup weapons). Move focus to a neighbouring remove button so keyboard users keep their place.
     removeItem: d => {
@@ -1531,6 +1543,9 @@
       focusEl($(view() === "result" ? "result-panel" : "input-panel"));
     }
   });
+  if (window.matchMedia) {
+    window.matchMedia("(min-width: 1000px)").addEventListener("change", () => render());
+  }
 
   // ---------------------------------------------------------------------------------------------------------
   // SECTION 9: Startup.
