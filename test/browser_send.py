@@ -63,7 +63,8 @@ def main():
             route.fulfill(body=open(path, "rb").read(), content_type=mimetypes.guess_type(path)[0] or "text/plain")
 
         def open_page(saved, width=390, height=844, url=LIVE):
-            page = browser.new_context(viewport={"width": width, "height": height}).new_page()
+            # Without the service worker: the real one would answer with the files of the live site.
+            page = browser.new_context(viewport={"width": width, "height": height}, service_workers="block").new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.route(re.compile("^https://"), lambda route: route.abort())
             page.route(re.compile("^" + re.escape(LIVE)), files)

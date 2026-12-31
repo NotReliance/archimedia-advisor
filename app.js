@@ -559,11 +559,16 @@
         choice[slot] = weapon && !weapon.free ? weapon.n : "";
       }
     }
-    // Everything that was not offered this week, and every restriction you switched off, costs 3 of the 37 points.
+    choice.points = pointsOf(choice);
+    return choice;
+  }
+
+  // Everything that was not offered this week, and every restriction you switched off, costs 3 of the 37 points.
+  function pointsOf(choice) {
+    const w = week();
     const missed = [..."FPSM"].filter(slot => w[slot].length && !w[slot].includes(choice[slot])).length
       + w.mods.length - choice.mods.length;
-    choice.points = 37 - 3 * missed;
-    return choice;
+    return 37 - 3 * missed;
   }
 
   // Packages what you took and your feedback ("g", "h" or "f") as a personal run (own: 1).
@@ -585,7 +590,7 @@
       id: (old && old.id) || Date.now()
     };
     for (const key of ["key", "sent"]) if (old && old[key]) entry[key] = old[key]; // see SECTION 6b
-    if (outcome !== "f") entry.pt = choice.points; // a failed run did not get these points
+    if (outcome !== "f") entry.pt = pointsOf(choice); // a failed run did not get these points
     if (choice.F) entry.f = choice.F;
     if (choice.F && w.F.length && !w.F.includes(choice.F)) entry.flex = 1;
     if (state.solo) entry.solo = 1;
