@@ -402,7 +402,7 @@
   // weekly buff select, and item rows.
   const EquipmentGroup = (st, h, slot) => {
     const list = h.week[slot];
-    return `<section class="card group"><h3>${icon(slot)}${SLOT[slot]}<span class="muted">${list.length}/3</span></h3>`
+    return `<section class="card group" id="group-${slot}" tabindex="-1"><h3>${icon(slot)}${SLOT[slot]}<span class="muted">${list.length}/3</span></h3>`
       + `${BuffSelect(h, slot)}`
       + (list.map(name => EquipmentItem(st, h, slot, slot, name)).join("")
         || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>')
@@ -421,7 +421,7 @@
 
   // Persistent list of Backup weapons used when skipping a rolled weapon slot pays off.
   const BackupWeapons = (st, h) => (
-    `<section class="card group"><h3>${icon("M")}Backup weapons</h3>`
+    `<section class="card group" id="backup-weapons" tabindex="-1"><h3>${icon("M")}Backup weapons</h3>`
     + `<p class="muted" style="margin:0 0 6px">Used when giving up the points of a weapon slot pays off. `
     + `A fourth weapon you add to a slot lands here.</p>`
     + [..."PSM"].flatMap(s => st.spare[s].map(name => EquipmentItem(st, h, s, "X" + s, name))).join("")

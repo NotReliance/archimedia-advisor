@@ -967,8 +967,12 @@
       });
       const buttons = [...document.querySelectorAll(`[data-act="removeItem"][data-arg="${CSS.escape(d.arg)}"]`)];
       const next = buttons[Math.min(idx, buttons.length - 1)];
-      if (next) focusEl(next);
-      else focusFirst(["#quick"]);
+      if (next) {
+        focusEl(next);
+      } else {
+        const groupId = d.arg === "X" ? "backup-frames" : d.arg[0] === "X" ? "backup-weapons" : `group-${d.arg}`;
+        focusFirst([`#${groupId}`]);
+      }
     },
     // Open or close the "Add build link" form beneath one equipment item.
     toggleLink: d => {
@@ -1266,8 +1270,13 @@
   // page and check which control was clicked, submitted or changed.
   // ---------------------------------------------------------------------------------------------------------
 
-  // Clicks on any button or link that has a data-act attribute.
+  // Clicks on the skip link or any button/link that has a data-act attribute.
   document.addEventListener("click", event => {
+    if (event.target.closest(".skip-link")) {
+      event.preventDefault();
+      focusFirst(view() === "result" ? ["#result-panel", "#input-panel"] : ["#input-panel", "#result-panel"], true);
+      return;
+    }
     const button = event.target.closest("[data-act]");
     if (button) actions[button.dataset.act](button.dataset);
   });

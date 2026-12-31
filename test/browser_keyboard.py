@@ -127,10 +127,13 @@ def main():
         assert page.locator(".build-item a").count() == 0
         assert active_info(page)["act"] == "toggleLink" and active_info(page)["arg"] == link_arg
 
-        # removeItem keeps focus on neighbouring remove button
-        page.locator('[data-act="removeItem"]').first.focus()
+        # removeItem keeps focus on neighbouring remove button, and focuses the group section (not #quick) when empty
+        page.locator('[data-act="removeItem"][data-arg="F"]').first.focus()
         page.keyboard.press("Enter")
         assert active_info(page)["act"] == "removeItem", "removeItem must keep focus on next item's remove button"
+        while page.locator('[data-act="removeItem"][data-arg="F"]').count() > 0:
+            page.keyboard.press("Enter")
+        assert active_info(page)["id"] == "group-F", "Emptying a group must focus the group section, not #quick"
 
         # jumpBackup moves focus to #backup-frames
         page.locator('[data-act="jumpBackup"]').focus()
@@ -257,6 +260,12 @@ def main():
         mob.keyboard.press("Enter")
         mob.wait_for_function("document.body.dataset.view === 'result'")
         assert active_info(mob)["id"] == "result-panel", "Switching to Result via bottom bar must move focus to #result-panel"
+        # Skip link on mobile #result must not change the hash or leave the result view
+        mob.locator(".skip-link").focus()
+        mob.keyboard.press("Enter")
+        assert mob.evaluate("location.hash") == "#result", "Skip link must not change location.hash"
+        assert mob.evaluate("document.body.dataset.view") == "result", "Skip link must stay on result view"
+        assert active_info(mob)["id"] == "result-panel", "Skip link must focus the visible panel"
         mob.close()
 
         # 3. 200% zoom (720x450 and 640x360) and prefers-reduced-motion: reduce

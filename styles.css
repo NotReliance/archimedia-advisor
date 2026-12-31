@@ -130,7 +130,7 @@ button { cursor: pointer; }
 #main:focus:not(:focus-visible),
 #input-panel:focus:not(:focus-visible),
 #result-panel:focus:not(:focus-visible),
-#backup-frames:focus:not(:focus-visible) { outline: none; }
+.group:focus:not(:focus-visible) { outline: none; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
 /* Each panel is a "container" so inner grids (like 2-column equipment groups) adapt to the panel's width. */
