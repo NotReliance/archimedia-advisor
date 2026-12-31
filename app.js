@@ -279,10 +279,9 @@
     }
 
     $("header").innerHTML = UI.Header(state);
-    $("run-settings").innerHTML = UI.GuidePanel(state, h)
-      + UI.MissionPanel(state, h)
-      + UI.TargetSelector(state, h)
-      + UI.WeekNotice(state, h);
+    $("run-settings").innerHTML = UI.GuidePanel(state, h) + UI.MissionPanel(state, h);
+    const weekOptions = $("week-options");
+    if (weekOptions) weekOptions.innerHTML = UI.TargetSelector(state, h) + UI.WeekNotice(state, h);
     const scanBtn = $("scan-btn");
     if (scanBtn) scanBtn.disabled = Boolean(scan && scan.busy);
     const scanBox = $("scan-preview");
@@ -697,6 +696,7 @@
     quickAdd: () => {
       const messages = [];
       const unknown = [];
+      let addedCount = 0;
       undo = null;
       undoOwned = null;
       const prefixRe = /^\s*(warframes?|frames?|primary|primaries|secondary|secondaries|melee|missions?|restrictions?)\s*:\s*/i;
@@ -707,11 +707,19 @@
           .filter(Boolean);
         for (const part of parts) {
           const term = recognize(part);
-          if (term) messages.push(addTerm(term));
-          else unknown.push(part);
+          if (term) {
+            const note = addTerm(term);
+            if (note) messages.push(note);
+            else addedCount++;
+          } else {
+            unknown.push(part);
+          }
         }
       });
       $("quick").value = unknown.join(", ");
+      if (addedCount && !messages.length && !unknown.length) {
+        messages.push(`Added ${addedCount} ${addedCount === 1 ? "item" : "items"}.`);
+      }
       if (unknown.length) messages.push("Not recognized: " + unknown.join(", "));
       $("message").textContent = messages.filter(Boolean).join(" ");
       renderSuggestions();
