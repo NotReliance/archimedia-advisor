@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.56** · `antigravity/easier-frame-tips`
+  Split every Warframe tip in `data/rules.js` into two plain-English sentences (`Survive` and `Damage`, each at most 110 characters) that start with what to do and name each ability with its keyboard number (`1`–`4`) from the Warframe Wiki, shown as two labeled lines in "How to play" (16 px) and "Compare all options".
+
 - **1.54** · [#54](https://github.com/NotReliance/archimedia-advisor/pull/54)
   "How did it go?" now asks what you really took. The recommendation is filled in, and you can change the Warframe, the weapons and the restrictions before or after you save. Until now the app always saved its own recommendation, even if you played something else, and so it learned from itself. Also fixed: changing the answer in EDA could delete the run you saved in ETA, and a failed run no longer claims to have reached its points.
 
