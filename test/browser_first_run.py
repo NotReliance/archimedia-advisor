@@ -62,6 +62,7 @@ def main():
         assert action_el.is_visible() and action_el.inner_text() == "Result"
         assert bar_box["height"] >= 44
         page.click("#bottom-bar a")
+        page.wait_for_function("document.body.dataset.view === 'result'")
         assert action_el.is_visible() and action_el.inner_text() == "Input"
 
         # Fix 3: ReasoningPanel keeps only the top item open and folds the other 3 into .why-more.
@@ -99,6 +100,7 @@ def main():
                             cur = vp.evaluate("document.body.getAttribute('data-view')")
                             if cur != view:
                                 vp.click("#bottom-bar a")
+                                vp.wait_for_function(f"document.body.dataset.view === '{view}'")
                         metrics = vp.evaluate("""() => {
                           const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
                           const bar = document.querySelector('#bottom-bar a');
