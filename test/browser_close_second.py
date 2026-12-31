@@ -2,7 +2,7 @@
 # Tests the close-second Warframe and weapon hints in the hero card "Take this loadout",
 # including long names ("Sirius & Orion", "Kitgun (Secondary)"), backup Warframes, free choices,
 # and layout/font-size checks at 390x844, 768x1024 and 1440x900 in both modes and both themes.
-import json, os, shutil
+import json, os, re, shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,7 +52,7 @@ def main():
             ctx = browser.new_context(viewport={"width": width, "height": height})
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.route("https://**", lambda r: r.abort())
+            page.route(re.compile("^https://"), lambda r: r.abort())
             page.goto(URL)
             page.evaluate("s => localStorage.setItem('archimedea-advisor-1', JSON.stringify(s))", state_obj)
             page.reload()
