@@ -23,6 +23,8 @@ The recording of single requests ("Workers Logs") is switched off. The database 
   new Warframe works without a change here.
 - At most 10 requests per minute from one address and 300 new runs per day.
 - Browsers may only send from the page of the app. A program can pretend to be the app, so this alone is no protection.
+- If the names in those files cannot be read as expected, the answer is an error (500) and nothing is saved.
+- `update.py --sent` checks everything again, so even a wrong answer of this server cannot spoil the data files.
 - Sent runs change nothing by themselves. Somebody fetches them with `python update.py --sent`, looks at them, and
   opens a pull request.
 
@@ -33,7 +35,7 @@ If a free limit of Cloudflare is reached, sending stops until midnight (UTC). It
 The Cloudflare account belongs to the owner ("archimedea", separate from his other account). There is no automatic
 upload and no access token in this repo.
 
-1. Change `worker.js` and run `node test/server.mjs`.
+1. Change `worker.js` and run `node test/server.mjs`. For `update.py --sent` there is `python test/sent.py`.
 2. After the merge, the owner (or Claude in his browser) opens **Workers & Pages > runs > Edit code**, replaces the
    code with the new `worker.js` and presses **Deploy**.
 3. Then send and withdraw one run in the live app.

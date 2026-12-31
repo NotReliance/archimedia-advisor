@@ -813,15 +813,17 @@
       ...(d.skip ? [["Switched off", esc(d.skip)]] : []),
       ["How it went", OUTCOME[d.e]]
     ];
-    const button = (act, label, cls) => (
-      `<button type="button" class="btn ${cls}" data-act="${act}"${s.busy || !s.online ? " disabled" : ""}>${label}</button>`
-    );
+    const button = (act, label, cls) => {
+      const off = s.busy || !s.online || (act === "sendRun" && !s.complete);
+      return `<button type="button" class="btn ${cls}" data-act="${act}"${off ? " disabled" : ""}>${label}</button>`;
+    };
     const buttons = !s.sent
       ? button("sendRun", s.busy ? "Sending ..." : "Send anonymously", "primary wide")
       : `<div class="row">${s.changed ? button("sendRun", s.busy ? "Sending ..." : "Send the change", "primary") : ""}`
         + button("withdrawRun", "Withdraw", "") + `</div>`;
     const message = s.note
       || (!s.online ? "Sending only works on the website of the app."
+        : !s.complete ? "To send this run, enter the Warframes you were offered this week."
         : s.sent && s.changed ? "You changed something after sending."
           : s.sent ? "Sent. Thank you, this helps other players!" : "");
     return `<div class="share"><h3>${s.sent ? "Shared with the app" : "Help other players?"}</h3>`

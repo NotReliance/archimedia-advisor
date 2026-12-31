@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.57** · `claude/send-runs-hardening`
+  "Send anonymously" is harder to break, after a stress test by Antigravity. In the app: a run you delete while it is being sent is always withdrawn, even if the answer gets lost, and without the Warframes you were offered the app says what is missing instead of failing. On the server: if the item lists cannot be read as expected, it says so instead of refusing good runs for an hour. In `update.py --sent`: whatever the server answers, nothing hangs, crashes or puts free text into the data.
+
 - **1.56** · [#56](https://github.com/NotReliance/archimedia-advisor/pull/56)
   Split every Warframe tip in `data/rules.js` into two plain-English sentences (`Survive` and `Damage`, each at most 110 characters) that start with what to do and name each ability with its keyboard number (`1`–`4`) from the Warframe Wiki, shown as two labeled lines in "How to play" (16 px) and "Compare all options".
 
