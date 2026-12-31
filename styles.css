@@ -598,6 +598,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .list > li:first-child { border: 0; }
 .list p { margin: 3px 0 0; }
 .tips p { margin-top: 8px; }
+.tips-always > summary { font-weight: 600; }
 .sources a { padding: 2px 3px; overflow-wrap: anywhere; }
 
 .compare .outer details > summary { border-top: 1px solid var(--line); }
@@ -671,6 +672,11 @@ main { padding: 0 16px calc(116px + env(safe-area-inset-bottom)); }
   .loadout { gap: 8px; }
   .weapon { padding: 10px 5px; }
   .weapon strong { font-size: 14px; }
+}
+/* On narrow 360 px phones, give the three weapon boxes a few extra pixels so "(Secondary)" does not split its ")". */
+@container (max-width: 360px) {
+  .loadout { gap: 6px; margin-inline: -4px; }
+  .weapon { padding: 10px 3px; }
 }
 @container (min-width: 500px) {
   .bar { grid-template-columns: minmax(0, 14em) minmax(0, 1fr) 3.4em; }
