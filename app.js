@@ -118,6 +118,7 @@
   let engine;
   let result;
   let undo = null;
+  let copyNameTimer = 0;
   let undoOwned = null;
   let weeklyBusy = false;
   let weeklyNote = "";
@@ -1135,7 +1136,7 @@
         $("data-message").textContent = "Could not load the prompt file.";
       }
     },
-    // Copy the Discord name of the owner from the contact card. The button itself says if it worked, and #live announces it.
+    // Copy the Discord name of the owner from the contact card. The button says if it worked and resets after 2 s.
     copyName: async d => {
       let answer = "Copied";
       try {
@@ -1143,10 +1144,15 @@
       } catch (e) {
         answer = "Please copy it by hand";
       }
-      document.querySelectorAll('[data-act="copyName"]').forEach(button => { button.textContent = answer; });
+      const buttons = () => document.querySelectorAll('[data-act="copyName"]');
+      buttons().forEach(button => { button.textContent = answer; });
       $("live").textContent = answer === "Copied"
         ? "Discord name copied."
         : `Could not copy automatically. Discord name is ${d.arg}.`;
+      clearTimeout(copyNameTimer);
+      copyNameTimer = setTimeout(() => {
+        buttons().forEach(button => { button.textContent = "Copy Discord name"; });
+      }, 2000);
     },
     // Copy all imported and personal runs as JSON (without the internal fields, so it matches runs.js).
     exportRuns: () => {

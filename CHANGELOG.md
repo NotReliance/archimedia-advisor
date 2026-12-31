@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.69** · [#68](https://github.com/NotReliance/archimedia-advisor/pull/68)
+  Shortened and reordered the Result page for phones (`390 × 844`) without changing the look, functions or saved data: folded each mission in "Missions and tips" into a tappable row showing its number, name, twist and risks (shrinking the card from ~1,460 px to 332 px), folded "Similar runs by other players (N)" like "Compare all options" (shrinking it from ~848 px to 82 px), and placed "Missions and tips", "Tips, mods and arcanes", and "How did it go?" ahead of the scoring breakdown ("Why ...?" and "What skipping gains you"). Total phone length drops from 7.1–7.8 screens to 4.7–5.5 screens and "How did it go?" moves from 6.5 screens to 2.9 screens. Also fixed "Copy Discord name" so the button label resets back after 2 seconds.
+
 - **1.68**
   Stress-tested the screenshot reader (`scan.js`) across 30 synthetic EDA and ETA screens built from public item pictures (16:9, 16:10, 21:9, 32:9, 4:3, 720p to 4K, 75%–125% UI scale, UI themes, bright/dark/washed-out HDR, strong JPG compression, cropped views, black bars, and phone photos). Added 2D grid refinement (`fitGrid`) in `scan.js` so scaled menus, cropped views, and slightly tilted phone photos keep outer rows and warning triangles aligned; added black-bar trimming (`trimBars`) and 32:9/4:3 fast paths (cutting 32:9 centered, 4:3 width-scaled, and black-bar reads by 70–85%); added clear one-sentence error messages in `app.js` for tilted or unreadable photos; extended `test/scan.js` and `test/browser_screenshot_ui.py`; and fixed `test/browser_scan.py` for lazy-loaded `scan.js`. Zero wrong-but-sure items across all found screens.
 
