@@ -58,14 +58,14 @@ async function names() {
     return JSON.parse(text.slice(text.indexOf("=") + 1).trim().replace(/;$/, ""));
   };
   const [items, rules] = await Promise.all([read("items.js"), read("rules.js")]);
-  const slot = letter => new Set(items.weapons.filter(w => w.s === letter).map(w => w.n));
-  lists = {
-    F: new Set(items.frames.map(f => f.n)),
-    P: slot("P"),
-    S: slot("S"),
-    M: slot("M"),
-    mods: new Set(rules.mods.map(m => m.n)),
+  // If the files ever look different, stop here (answer 500) instead of refusing good runs for an hour.
+  const namesOf = entries => {
+    const found = entries.map(entry => entry.n);
+    if (!found.length || !found.every(n => n && typeof n === "string")) throw new Error("The names could not be read");
+    return new Set(found);
   };
+  const slot = letter => namesOf(items.weapons.filter(w => w.s === letter));
+  lists = { F: namesOf(items.frames), P: slot("P"), S: slot("S"), M: slot("M"), mods: namesOf(rules.mods) };
   listsFrom = Date.now();
   return lists;
 }

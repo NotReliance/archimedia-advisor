@@ -46,10 +46,13 @@ def main():
                               "Access-Control-Allow-Methods": "POST, DELETE", "Access-Control-Allow-Headers": "Content-Type"})
                 return
             calls.append((request.method, json.loads(request.post_data)))
+            if mood["answer"] == "slow" and request.method == "POST":
+                mood["held"] = route  # answered later by the test
+                return
             if mood["answer"] == "offline":
                 route.abort()
                 return
-            ok = mood["answer"] == "ok"
+            ok = mood["answer"] in ("ok", "slow")
             route.fulfill(status=200 if ok else 429, content_type="application/json",
                           headers={"Access-Control-Allow-Origin": "https://notreliance.github.io"},
                           body=json.dumps({"ok": True} if ok else {"error": "Too many <b>requests</b>."}))
@@ -138,6 +141,21 @@ def main():
         page.wait_for_function("key => JSON.parse(localStorage.getItem(key)).withdraw.length === 0", arg=KEY)
         assert calls[-1] == ("DELETE", {"key": key}), calls
 
+        # Deleted while the run is on its way, and then the answer gets lost: withdrawn all the same, after the sending.
+        press(page, "g")
+        calls.clear()
+        mood["answer"] = "slow"
+        page.click("[data-act=sendRun]")
+        page.wait_for_function("document.querySelector('[data-act=sendRun]').disabled")
+        press(page, "g")
+        assert store(page)["ownRuns"] == []
+        mood["answer"] = "ok"
+        with page.expect_request(lambda r: r.method == "DELETE"):
+            mood.pop("held").abort()
+        page.wait_for_function("key => JSON.parse(localStorage.getItem(key)).withdraw.length === 0", arg=KEY)
+        assert calls[0][0] == "POST" and calls[-1] == ("DELETE", {"key": calls[0][1]["key"]}), calls
+        calls.clear()
+
         # 3. Messages of the server are shown as plain text, the run stays unsent.
         press(page, "h")
         for answer, text in [("refused", "Too many <b>requests</b>."), ("offline", "could not be reached")]:
@@ -172,6 +190,14 @@ def main():
         assert len(store(page)["ownRuns"]) == 1 and calls[0][1]["run"]["f"] == "Saryn", calls
         sent = calls[0][1]["run"]
         assert set(sent.get("skip", "").split(", ")) <= set(sent["r"]), sent
+        page.close()
+
+        # Only a backup Warframe, no offered ones: the server could not use this run, so the app says what is missing.
+        calls.clear()
+        page = open_page(state(backup=["Dante"], EDA=week(F=[])))
+        press(page, "g")
+        assert page.locator("[data-act=sendRun]").is_disabled()
+        assert "enter the Warframes" in page.inner_text(".share-note") and calls == []
         page.close()
 
         # 5. Sizes, modes and themes.

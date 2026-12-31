@@ -8,9 +8,10 @@ import worker, { clean } from "../server/worker.js";
 
 const file = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 let siteWorks = true;
+let other = {}; // other contents for single data files
 globalThis.fetch = async url => {
   const name = String(url).split("/archimedia-advisor/")[1];
-  return siteWorks ? new Response(file(name)) : new Response("", { status: 500 });
+  return siteWorks ? new Response(other[name] || file(name)) : new Response("", { status: 500 });
 };
 
 const db = new DatabaseSync(":memory:");
@@ -48,6 +49,15 @@ const good = {
 siteWorks = false;
 assert.equal((await ask("POST", { key: key(1), run: good })).status, 500);
 siteWorks = true;
+// The same if the files look different than expected. Such lists are not remembered, the next request reads again.
+for (const items of [
+  { frames: [{ name: "Saryn" }], weapons: [{ name: "Latron", slot: "P" }] }, { frames: [], weapons: [] },
+  { frames: [{ n: "Saryn" }, { n: null }], weapons: [{ n: "Latron", s: "P" }, { n: "Nukor", s: "S" }, { n: "Tekko", s: "M" }] },
+]) {
+  other = { "data/items.js": `window.ITEMS=${JSON.stringify(items)};` };
+  assert.equal((await ask("POST", { key: key(1), run: good })).status, 500, JSON.stringify(items));
+}
+other = {};
 
 // Save, read. The points are worked out, extra fields and texts are dropped.
 let r = await ask("POST", { key: key(1), run: { ...good, note: "my name is Bob", own: 1, id: 5, d: "1999-01-01" } });

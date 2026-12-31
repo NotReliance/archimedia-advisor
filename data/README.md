@@ -39,7 +39,7 @@ Top level:
 |---|---|---|
 | `updated` | Date of the last change | `"2026-12-30"` |
 | `source` | The forum thread the runs come from | `"https://forums.warframe.com/topic/1517346-..."` |
-| `sent` | Number of the last run that was fetched from the server with `update.py --sent`. Missing: none yet | `12` |
+| `sent` | Highest number of the runs that were added with `update.py --sent`. Missing: none yet | `12` |
 | `runs` | The list of runs, one entry per player report, oldest first | `[{...}, {...}]` |
 
 Every run (one report of one player for one mode) can have these fields. Only `m` and `d` are always there.
