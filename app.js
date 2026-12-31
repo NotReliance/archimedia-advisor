@@ -1298,8 +1298,9 @@
       if (req !== scanReq) return;
       if (!answer || !answer.found) {
         scan = {
-          error: "This does not look like the Archimedea screen. "
-            + "Try a screenshot that shows all twelve offered items."
+          error: answer && answer.reason === "tilted"
+            ? "Some items were found, but the picture is too tilted, blurry or cut off — use a flat screenshot of the game instead."
+            : "This does not look like the Archimedea screen — use a flat game screenshot showing all twelve items, not a tilted photo."
         };
         render();
         return;

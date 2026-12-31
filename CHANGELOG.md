@@ -6,8 +6,11 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
-- **1.69** · `antigravity/result-page`
+- **1.69** · [#68](https://github.com/NotReliance/archimedia-advisor/pull/68)
   Shortened and reordered the Result page for phones (`390 × 844`) without changing the look, functions or saved data: folded each mission in "Missions and tips" into a tappable row showing its number, name, twist and risks (shrinking the card from ~1,460 px to 332 px), folded "Similar runs by other players (N)" like "Compare all options" (shrinking it from ~848 px to 82 px), and placed "Missions and tips", "Tips, mods and arcanes", and "How did it go?" ahead of the scoring breakdown ("Why ...?" and "What skipping gains you"). Total phone length drops from 7.1–7.8 screens to 4.7–5.5 screens and "How did it go?" moves from 6.5 screens to 2.9 screens. Also fixed "Copy Discord name" so the button label resets back after 2 seconds.
+
+- **1.68**
+  Stress-tested the screenshot reader (`scan.js`) across 30 synthetic EDA and ETA screens built from public item pictures (16:9, 16:10, 21:9, 32:9, 4:3, 720p to 4K, 75%–125% UI scale, UI themes, bright/dark/washed-out HDR, strong JPG compression, cropped views, black bars, and phone photos). Added 2D grid refinement (`fitGrid`) in `scan.js` so scaled menus, cropped views, and slightly tilted phone photos keep outer rows and warning triangles aligned; added black-bar trimming (`trimBars`) and 32:9/4:3 fast paths (cutting 32:9 centered, 4:3 width-scaled, and black-bar reads by 70–85%); added clear one-sentence error messages in `app.js` for tilted or unreadable photos; extended `test/scan.js` and `test/browser_screenshot_ui.py`; and fixed `test/browser_scan.py` for lazy-loaded `scan.js`. Zero wrong-but-sure items across all found screens.
 
 - **1.67** · `antigravity/faster-start`
   Faster taps and smaller startup on slower phones without changing the look, offline support, or saved data: lazy-loaded `weekly.js`, `scan.js`, and `data/prompt.js` on demand (cutting startup transfer from 437.4 KB / 12 files to 398.7 KB / 9 files), skipped rebuilding unchanged DOM panels and hidden mobile Result DOM on input taps, updated item state buttons in place (cutting median item-state tap latency from 397 ms to 87 ms and restriction tap latency from 415 ms to 163 ms at 4x CPU), added explicit `width`/`height` on item pictures to prevent layout jumps, and bumped `sw.js` cache to `v2`.
