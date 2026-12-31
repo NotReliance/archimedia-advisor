@@ -89,16 +89,26 @@ def main():
                       const itemOverflow = items.some(el => el.scrollWidth > el.clientWidth + 1);
                       const texts = [...document.querySelectorAll('#selection .item strong, #selection .item .muted')];
                       const smallText = texts.find(el => parseFloat(getComputedStyle(el).fontSize) < 14);
+                      // Check that no item name is split inside a single word (e.g. "Kitgun (Second-ary)").
+                      let splitWord = null;
+                      for (const el of document.querySelectorAll('#selection .item-title strong')) {
+                        const prev = el.style.overflowWrap;
+                        el.style.overflowWrap = 'normal';
+                        if (el.scrollWidth > el.clientWidth + 1) splitWord = el.textContent;
+                        el.style.overflowWrap = prev;
+                      }
                       return {
                         overflow,
                         itemOverflow,
                         smallBtn: smallBtn ? smallBtn.outerHTML.slice(0, 80) : null,
-                        smallText: smallText ? smallText.outerHTML.slice(0, 80) : null
+                        smallText: smallText ? smallText.outerHTML.slice(0, 80) : null,
+                        splitWord
                       };
                     }""")
                     assert not metrics["overflow"] and not metrics["itemOverflow"], f"Overflow at {w}x{h} {mode} {theme}: {metrics}"
                     assert not metrics["smallBtn"], f"Button < 44x44 at {w}x{h}: {metrics['smallBtn']}"
                     assert not metrics["smallText"], f"Text < 14px at {w}x{h}: {metrics['smallText']}"
+                    assert not metrics["splitWord"], f"Word split at {w}x{h} {mode} {theme}: {metrics['splitWord']}"
             vp.close()
 
         assert not errors, errors
