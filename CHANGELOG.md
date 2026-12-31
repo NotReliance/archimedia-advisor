@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.65**
+  Audited all 25 restrictions (`mods`), 35 twists (`deviations`), 33 risks (`risks`) and all `tips` in `data/rules.js` against the Warframe Wiki (`Deep_Archimedea` and `Temporal_Archimedea`). Fixed three factual details without changing any weights or trait letters: `Low Yield` (effect text and tip now say explosion radius is set to 3 m rather than capped/shrunk), `Fissure Cascade` (enemy level rises by 1 every 10 s), and `Sealed Armor` (split into `EDA`/`*` and `ETA`/`Exterminate` to match mission compatibility in both modes). Listed suggested `w`/`wf` trait-letter adjustments separately in the pull request for backtesting.
+
 - **1.63** · `claude/incarnon-numbers`
   Two Incarnon tips no longer name a number on which the Wiki pages disagree: the explosion radius of Despair, and the punch through of Lato, which differs between its variants. Antigravity compared the other 38 tips with the Wiki, all other numbers are right.
 
