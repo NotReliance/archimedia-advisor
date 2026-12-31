@@ -142,7 +142,7 @@ button { cursor: pointer; }
   grid-template-columns: minmax(0, 1fr);
   container-type: inline-size;
 }
-#run-settings, #week-options, #selection { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+#run-settings, #week-options, #selection, #equipment, #restrictions { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .btn {
   display: inline-flex;
   align-items: center;

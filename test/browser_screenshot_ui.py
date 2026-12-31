@@ -80,7 +80,7 @@ def main():
             # Paste with BOTH text/plain and image/png into #quick (like Excel cells) must NOT start scanning.
             paste_prevented = page.evaluate("""() => {
               window.__scanCalled = false;
-              window.Scan.fromFile = async () => { window.__scanCalled = true; return { found: false }; };
+              (window.Scan = window.Scan || {}).fromFile = async () => { window.__scanCalled = true; return { found: false }; };
               const dt = new DataTransfer();
               dt.setData('text/plain', 'Dante, Rhino');
               dt.items.add(new File(['png'], 'cell.png', { type: 'image/png' }));
@@ -188,7 +188,7 @@ def main():
             # 5. Responsive layout, tap targets (>= 44 px) and text size (>= 14 px) across viewports/modes/themes.
             for w, h in [(390, 844), (768, 1024), (1440, 900)]:
                 vp = open_page(w, h)
-                vp.evaluate("res => { window.Scan.fromFile = async () => res; }", MOCK_RESULT)
+                vp.evaluate("res => { (window.Scan = window.Scan || {}).fromFile = async () => res; }", MOCK_RESULT)
                 vp.set_input_files("#shot", dummy_img.name)
                 vp.wait_for_selector(".scan-panel h3")
                 vp.locator('[data-act="scanEdit"][data-arg="M1"]').click()
