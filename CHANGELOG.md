@@ -6,10 +6,16 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
-- **1.52** · `antigravity/frame-tips`
+- **1.54** · [#54](https://github.com/NotReliance/archimedia-advisor/pull/54)
+  "How did it go?" now asks what you really took. The recommendation is filled in, and you can change the Warframe, the weapons and the restrictions before or after you save. Until now the app always saved its own recommendation, even if you played something else, and so it learned from itself. Also fixed: changing the answer in EDA could delete the run you saved in ETA, and a failed run no longer claims to have reached its points.
+
+- **1.53** · [#53](https://github.com/NotReliance/archimedia-advisor/pull/53)
+  Two new tips under "Good to know every week": which companions players rate highest, and which Helminth favorites fit EDA and ETA and which do not. Compared the community rankings of Overframe with the known runs. They do not make the recommendation better, so the scores stay as they are.
+
+- **1.52** — 04:57 CET · [#52](https://github.com/NotReliance/archimedia-advisor/pull/52)
   Added a "How to play <Warframe>" card (16 px text and Wiki link) directly below the hero card for both rolled and backup Warframes, showed each offered Warframe's tip inside its opened row in "Compare all options", and applied the 11 clearer newcomer wordings from PR #47 to `data/rules.js`.
 
-- **1.51** · [#50](https://github.com/NotReliance/archimedia-advisor/pull/50)
+- **1.51** — 04:48 CET · [#50](https://github.com/NotReliance/archimedia-advisor/pull/50)
   Docs and screenshots only: added `CHANGELOG.md`, rewrote `README.md` as the project info page with live app link, features and backtest accuracy, and added sample-week screenshots via `test/screenshots.py`.
 
 - **1.50** — 04:44 CET · [#51](https://github.com/NotReliance/archimedia-advisor/pull/51)

@@ -61,8 +61,8 @@ Every run (one report of one player for one mode) can have these fields. Only `m
 | `note` | A short note in English, at most 160 characters | `"Two deaths, then a host migration ended the run"` |
 | `u` | Link to the exact post. Only links to `forums.warframe.com`, `wiki.warframe.com`, `reddit.com`, builds on `overframe.gg` and videos on `www.youtube.com` are accepted | `"https://forums.warframe.com/topic/.../#findComment-123"` |
 
-Player names are never stored. The app also keeps your own runs in your browser (with `own:1`), but they are
-not in this file.
+Player names are never stored. The app also keeps your own runs in your browser (with `own:1` and a number
+`id`, both are left out when you copy the runs), but they are not in this file.
 
 Example, written out: `{"m":"EDA","d":"2026-07-20","p":1,"f":"Trinity","P":"Burston Prime","S":"Zymos","M":"Praedos",
 "r":["Hypersensitive","Framecurse Syndrome","Dropped Guard","Untreatable"],"pt":37,"e":"g"}` says: on 20 July, in a
@@ -179,6 +179,11 @@ So the engine is good at telling what to leave at home, but it cannot decide bet
 lead of 1.5 players took the first one 26 times and the second one 19 times. For weapons that is so up to a lead of 0.6
 (26 times and 21 times), with a larger lead the first one wins clearly (100 times and 22 times). That is where `closeFrame`
 and `closeWeapon` come from.
+
+The community rankings of Overframe (patch 45.0.5) were compared too. On its own the ranking of weapons is right in 49% of
+the choices, that is better than guessing. But added to the scores of the app it brings nothing (65% instead of 66%), because the
+play time already says the same. For Warframes it is right in 36%, hardly more than guessing: it rates them for the whole game. Hildryn
+stands in 40th place there, but takes part in almost 40% of the EDA and ETA runs. So the scores do not use the rankings.
 
 What was tried and does not help, so that nobody has to try it again: the play time of Warframes in the whole game, their
 health, shields, armor and speed, the damage, magazine and status chance of weapons, and the old Riven dispositions (they

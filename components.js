@@ -105,6 +105,7 @@
     [/^https:\/\/(www\.|old\.)?reddit\.com\/\S+$/, "Reddit post"],
     [/^https:\/\/wiki\.warframe\.com\/\S+$/, "Wiki"],
     [/^https:\/\/overframe\.gg\/build\/\d+\/\S*$/, "Overframe guide"],
+    [/^https:\/\/overframe\.gg\/tier-list\/\S*$/, "Overframe ranking"],
     [/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/, "Video"]
   ];
 
@@ -739,18 +740,62 @@
       + `</section>`;
   }
 
-  // Three buttons ("Went well", "Rough", "Failed") to save this week's result as your own run (counts twice).
-  const FeedbackButtons = (st, h) => (
-    `<section class="card"><h2>How did it go?</h2><div class="feedback">`
-    + ["g", "h", "f"]
-      .map(code => toggle("setFeedback", code, h.week.feedback === code, `<span>${OUTCOME[code]}</span>`, "btn " + code))
-      .join("")
-    + `</div><p class="muted">`
-    + (h.week.sample
-      ? "This is the sample week, so nothing is saved."
-      : "Saves this loadout as your own run. Own runs count twice.")
-    + `</p></section>`
-  );
+  // One dropdown "what did you take" for a slot: this week's offer, your backups, and everything else. For a weapon
+  // that is one entry "Something else", because the full list would be too long.
+  function TakenSelect(st, h, slot) {
+    const now = h.taken[slot];
+    const offered = h.week[slot];
+    const saved = (slot === "F" ? st.backup : (st.spare || {})[slot]) || [];
+    const backups = saved.filter(name => !offered.includes(name));
+    const option = name => `<option value="${esc(name)}"${name === now ? " selected" : ""}>${esc(name)}</option>`;
+    const group = (label, list) => (
+      list.length ? `<optgroup label="${label}">${list.map(option).join("")}</optgroup>` : ""
+    );
+    // A backup weapon you have removed from the list since then must still be shown.
+    if (slot !== "F" && now && ![...offered, ...backups].includes(now)) backups.push(now);
+    const others = slot === "F"
+      ? h.frameNames.filter(name => ![...offered, ...backups].includes(name))
+      : [];
+    return `<label>${SLOT[slot]}<select id="took-${slot}">`
+      + group("Offered this week", offered)
+      + group("Your backups", backups)
+      + (slot === "F"
+        ? group("Other Warframes", others)
+        : `<option value=""${now ? "" : " selected"}>Something else</option>`)
+      + `</select></label>`;
+  }
+
+  // "How did it go?" card: first what you really took (the recommendation is filled in), then three buttons
+  // ("Went well", "Rough", "Failed") that save it as your own run (counts twice).
+  function FeedbackButtons(st, h) {
+    const w = h.week;
+    const buttons = `<div class="feedback">`
+      + ["g", "h", "f"]
+        .map(code => toggle("setFeedback", code, w.feedback === code, `<span>${OUTCOME[code]}</span>`, "btn " + code))
+        .join("")
+      + `</div>`;
+    if (w.sample) {
+      return `<section class="card"><h2>How did it go?</h2>${buttons}`
+        + `<p class="muted">This is the sample week, so nothing is saved.</p></section>`;
+    }
+    const mods = w.mods.map(name => {
+      const on = h.taken.mods.includes(name);
+      return toggle("toggleTaken", name, on, esc(name) + (on ? icon("built") : ""), "chip");
+    });
+    return `<section class="card"><h2>How did it go?</h2>`
+      + `<p class="muted">What did you really take? The recommendation is filled in, change what was different.</p>`
+      + `<div class="taken">${[..."FPSM"].filter(slot => w[slot].length).map(slot => TakenSelect(st, h, slot)).join("")}</div>`
+      + (mods.length
+        ? `<p class="muted">Restrictions you played with</p><div class="chips">${mods.join("")}</div>`
+        : "")
+      + `<p class="num taken-points">Up to ${h.taken.points} of 37 points</p>`
+      + buttons
+      + `<p class="muted" role="status">`
+      + (w.feedback
+        ? "Saved as your own run on this device. You can still change it here."
+        : "Tap one to save it as your own run on this device. Own runs count twice.")
+      + `</p></section>`;
+  }
 
   // Full right-hand Result panel: shows an empty-state prompt when no loadout is possible, otherwise stacks
   // all eight result cards in order.

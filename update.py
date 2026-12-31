@@ -60,7 +60,7 @@ FRAME_CATEGORIES = {"Suits", "SpecialItems"}  # leaves out Necramechs and Helmin
 # Links the app shows as a source. components.js has the same list. Only these sites are accepted, so that no
 # other address ends up in the data by mistake.
 SOURCE = re.compile(r"https://(forums\.warframe\.com|wiki\.warframe\.com|(www\.|old\.)?reddit\.com)/[^\s\"'<>]+"
-                    r"|https://overframe\.gg/build/\d+/[^\s\"'<>]*"
+                    r"|https://overframe\.gg/(build/\d+|tier-list)/[^\s\"'<>]*"
                     r"|https://www\.youtube\.com/watch\?v=[\w-]{11}(&t=\d+s)?")
 
 
