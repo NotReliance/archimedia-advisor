@@ -22,9 +22,26 @@
   - Optional requests to warframestat.us when you click "Load this week"
 */
 {
-  const { RULES, ITEMS, RUNS, PROMPT, HELP, Engine, Weekly, UI } = window;
+  const { RULES, ITEMS, RUNS, HELP, Engine, UI } = window;
   // Short helper to find one element on the page by its HTML id, for example $("quick").
   const $ = id => document.getElementById(id);
+  // Loads optional scripts (weekly.js, scan.js, data/prompt.js) on demand so startup stays small and works on file:// too.
+  const loadedScripts = new Map();
+  function loadScript(src) {
+    if (loadedScripts.has(src)) return loadedScripts.get(src);
+    const promise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => {
+        loadedScripts.delete(src);
+        reject(new Error(`Could not load ${src}`));
+      };
+      document.head.appendChild(script);
+    });
+    loadedScripts.set(src, promise);
+    return promise;
+  }
   // Storage keys in the browser. OLD_KEY is from the earlier German version so old saved data still loads.
   const KEY = "archimedea-advisor-1";
   const OLD_KEY = "archimedea-berater-1";
@@ -279,6 +296,17 @@
     return false;
   };
 
+  // Cache of the last HTML written into each container, so unchanged parts of the page are not rebuilt on every tap.
+  const lastHtml = Object.create(null);
+  let lastThemeKey = "";
+  function setHTML(id, html) {
+    if (lastHtml[id] === html) return;
+    const el = $(id);
+    if (!el) return;
+    lastHtml[id] = html;
+    el.innerHTML = html;
+  }
+
   // Redraws every dynamic area of index.html from the current state and result.
   // Before replacing HTML, it remembers which button or input had keyboard focus and restores focus afterwards,
   // so keyboard users do not lose their place when clicking a toggle.
@@ -302,27 +330,30 @@
     const h = helpers();
     // Set data attributes on <body> so styles.css applies the right colors (EDA/ETA, dark/light) and mobile view.
     Object.assign(document.body.dataset, { mode: state.mode, theme: state.theme, view: view() });
-    // Keep the mobile browser's top address-bar color matched to the current theme background.
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#07151b";
+    // Keep the mobile browser's top address-bar color matched to the current theme background (only when mode/theme changes).
+    const themeKey = state.mode + ":" + state.theme;
+    if (themeKey !== lastThemeKey) {
+      lastThemeKey = themeKey;
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.content = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#07151b";
+      }
     }
 
-    $("header").innerHTML = UI.Header(state);
-    $("run-settings").innerHTML = UI.GuidePanel(state, h) + UI.MissionPanel(state, h);
-    const weekOptions = $("week-options");
-    if (weekOptions) weekOptions.innerHTML = UI.TargetSelector(state, h) + UI.WeekNotice(state, h);
+    setHTML("header", UI.Header(state));
+    setHTML("run-settings", UI.GuidePanel(state, h) + UI.MissionPanel(state, h));
+    setHTML("week-options", UI.TargetSelector(state, h) + UI.WeekNotice(state, h));
     const scanBtn = $("scan-btn");
     if (scanBtn) scanBtn.disabled = Boolean(scan && scan.busy);
-    const scanBox = $("scan-preview");
-    if (scanBox) scanBox.innerHTML = UI.ScanPreview(state, scan, h);
-    $("selection").innerHTML = UI.Equipment(state, h) + UI.RestrictionPanel(state, h);
-    $("result-panel").innerHTML = UI.ResultPanel(state, result, h);
-    $("contact").innerHTML = UI.Contact();
-    $("bottom-bar").innerHTML = UI.MobileBottomBar(result, view());
-    $("own-runs").innerHTML = UI.OwnRuns(state);
+    setHTML("scan-preview", UI.ScanPreview(state, scan, h));
+    setHTML("equipment", UI.Equipment(state, h));
+    setHTML("restrictions", UI.RestrictionPanel(state, h));
+    setHTML("result-panel", UI.ResultPanel(state, result, h));
+    setHTML("contact", UI.Contact());
+    setHTML("bottom-bar", UI.MobileBottomBar(result, view()));
+    setHTML("own-runs", UI.OwnRuns(state));
     const sentIn = RUNS.runs.filter(run => run.a).length;
-    $("method").innerHTML = `Based on ${RUNS.runs.length - sentIn + state.addedRuns.length} runs from the `
+    setHTML("method", `Based on ${RUNS.runs.length - sentIn + state.addedRuns.length} runs from the `
       + `<a href="${UI.esc(RUNS.source)}">forum thread “Your EDA/ETA Experience this week?”</a> `
       + `${sentIn ? `and ${sentIn} sent in by players of this app ` : ""}(updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it `
       + `was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara `
@@ -332,11 +363,12 @@
       + `<a href="https://www.warframe.com/en/community/stats">Digital Extremes’ annual statistics</a>. `
       + `Restrictions and missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. `
       + `Items and images: <a href="https://github.com/WFCD/warframe-items">WFCD</a>. Game images © Digital Extremes. `
-      + `Fan project, not affiliated with Digital Extremes.`;
+      + `Fan project, not affiliated with Digital Extremes.`);
     // Hidden live region for screen readers: announces the new recommended loadout and points total.
-    $("live").textContent = result.empty ? "" : `${UI.names(result).join(", ")}, ${result.points} of 37`;
+    const liveText = result.empty ? "" : `${UI.names(result).join(", ")}, ${result.points} of 37`;
+    if ($("live").textContent !== liveText) $("live").textContent = liveText;
 
-    if (restoreSelector) {
+    if (restoreSelector && (!document.contains(active) || !isVisible(active))) {
       const target = [...document.querySelectorAll(restoreSelector)].find(isVisible);
       if (target) {
         focusEl(target);
@@ -848,13 +880,16 @@
     // Download this week's missions, deviations, risks and restrictions from warframestat.us.
     // Replaces the sample week cleanly, or keeps your already-entered items and buffs if you edited the week.
     loadWeek: async () => {
-      if (weeklyBusy || !Weekly) return;
+      if (weeklyBusy) return;
       const mode = state.mode;
       const req = ++weeklyReq;
       weeklyBusy = true;
       weeklyNote = "";
       render();
       try {
+        if (!window.Weekly) await loadScript("weekly.js");
+        const Weekly = window.Weekly;
+        if (!Weekly) throw new Error();
         const response = await fetch(Weekly.URL, { cache: "no-cache", credentials: "omit" });
         if (!response.ok) throw new Error();
         const parsed = Weekly.parse(await response.json(), RULES);
@@ -1079,8 +1114,15 @@
     // Send this week's run without a name, or take it back.
     sendRun: () => shareRun("POST"),
     withdrawRun: () => shareRun("DELETE"),
-    // Copy the AI extraction prompt (data/prompt.js) to the clipboard.
-    copyPrompt: () => copy(PROMPT, "Prompt copied."),
+    // Copy the AI extraction prompt (data/prompt.js) to the clipboard, loading the file on demand.
+    copyPrompt: async () => {
+      try {
+        if (!window.PROMPT) await loadScript("data/prompt.js");
+        copy(window.PROMPT, "Prompt copied.");
+      } catch (e) {
+        $("data-message").textContent = "Could not load the prompt file.";
+      }
+    },
     // Copy the Discord name of the owner from the contact card. The button itself says if it worked, and #live announces it.
     copyName: async d => {
       let answer = "Copied";
@@ -1227,11 +1269,13 @@
   // Nothing in the week changes here; the user has to confirm with "Use these items".
   // tile.sign (warning triangle in the game) marks an item as "Not in your arsenal" (toggleable in preview).
   async function readShot(file) {
-    if (!file || !window.Scan) return;
+    if (!file) return;
     const req = ++scanReq;
     scan = { busy: true };
     render();
     try {
+      if (!window.Scan) await loadScript("scan.js");
+      if (!window.Scan) throw new Error();
       const answer = await window.Scan.fromFile(file);
       if (req !== scanReq) return;
       if (!answer || !answer.found) {

@@ -92,7 +92,10 @@
     <div id="week-options"></div>
 
     <!-- Rolled Warframes/weapons, Backup Warframes/weapons, and Restrictions (filled by app.js). -->
-    <div id="selection"></div>
+    <div id="selection">
+      <div id="equipment"></div>
+      <div id="restrictions"></div>
+    </div>
 
     <!-- Collapsible box at the bottom: how scoring works, importing/exporting JSON runs, and your own runs. -->
     <section class="card">
@@ -130,20 +133,17 @@
 
 <!--
   Scripts are loaded in strict order so each file can use the ones above it:
-  1. data/*.js provide the lists of items, rules, past runs, AI prompt and newcomer help texts.
-     (data/prints.js is NOT loaded here; scan.js loads it only when you read a screenshot.)
-  2. engine.js (scoring), weekly.js (weekly API parser) and scan.js (screenshot reader) prepare the logic.
+  1. data/items.js, data/rules.js, data/runs.js and data/help.js provide the core data needed at start.
+     (data/prompt.js, weekly.js, scan.js and data/prints.js are loaded on demand only when used.)
+  2. engine.js prepares the scoring logic.
   3. components.js provides the HTML builders (window.UI).
   4. app.js wires everything together and draws the page.
 -->
 <script src="data/items.js"></script>
 <script src="data/rules.js"></script>
 <script src="data/runs.js"></script>
-<script src="data/prompt.js"></script>
 <script src="data/help.js"></script>
 <script src="engine.js"></script>
-<script src="weekly.js"></script>
-<script src="scan.js"></script>
 <script src="components.js"></script>
 <script src="app.js"></script>
 </body>

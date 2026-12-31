@@ -177,7 +177,7 @@
   const art = (h, slot, name, fallback) => {
     const info = name && h.engine.info.get(slot + name);
     const img = info && info.img
-      ? `<img src="https://cdn.warframestat.us/img/${encodeURIComponent(info.img)}" alt="" decoding="sync">`
+      ? `<img src="https://cdn.warframestat.us/img/${encodeURIComponent(info.img)}" alt="" width="48" height="48" decoding="async">`
       : "";
     return `<span class="art">${fallback}${img}</span>`;
   };
