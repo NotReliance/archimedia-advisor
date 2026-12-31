@@ -90,12 +90,21 @@ const calm = require("../engine.js")(read("items.js"), read("rules.js"), []); //
 const pair = { F: ["Valkyr", "Kullervo", "Banshee"], P: ["Latron", "Boar"], S: ["Lex"], M: ["Skana"], mods: [], goal: 37 };
 e = calm.recommend(pair);
 for (const slot of "FPSM") {
-  const [a, b] = e.ranking[slot], close = b && a.v - b.v <= (slot === "F" ? 1.5 : 0.3);
+  const [a, b] = e.ranking[slot], close = b && a.v - b.v <= (slot === "F" ? 1.5 : 0.6);
   assert.equal(e.near[slot], close ? b.n : undefined);
 }
 assert.ok(e.near.F && e.near.F !== e.frame.n && e.near.F !== "Banshee");
 assert.notEqual(calm.recommend({ ...pair, owned: { ["F" + e.near.F]: "x" } }).near.F, e.near.F);
 assert.equal(calm.recommend({ ...pair, X: ["Revenant"], goal: 34, owned: { FValkyr: "x", FKullervo: "x", FBanshee: "x" } }).near.F, undefined);
+// Play time of weapons: a lot is a plus, little is a minus, a weapon that is newer than the numbers gets nothing.
+const usage = (slot, name) => (calm.score(slot, name).r.find(x => x.t.startsWith("experienced players")) || { v: 0 }).v;
+assert.equal(usage("P", "Torid"), 1.5);
+assert.ok(usage("P", "Veldt") < -0.5 && usage("P", "Enkaus") === 0 && usage("F", "Wisp") === 0);
+assert.ok(read("items.js").weapons.filter(w => w.u >= 0).length > 350, "update.py --items lost the play time");
+// The favorites of EDA and ETA are real Warframes and get their bonus.
+for (const name of Object.keys(read("rules.js").favorites)) {
+  assert.ok(calm.score("F", name).r.some(x => x.v === read("rules.js").weights.favorite && /developer/.test(x.t)), name);
+}
 // Runs: the game offers three items per slot, so a fourth one is the own pick of the player and belongs into "flex".
 for (const run of read("runs.js").runs) assert.ok(!run.of || (run.of.length <= 3 && !(run.flex && run.of.includes(run.f))), JSON.stringify(run));
 // Texts for newcomers: every entry has a text, every term a key of its own.

@@ -27,6 +27,7 @@
   python update.py --pages 10-12       download pages of the forum thread and extract runs
   python update.py --json new.json     check finished JSON (Claude, Antigravity) and add it
   python update.py --items             reload frames and weapons from GitHub (WFCD)
+  python update.py --usage             reload how much each weapon is used (Digital Extremes, once a year)
   python update.py --check             validate the existing data
 
 Options: --model gemma4:12b   --ollama http://localhost:11434
@@ -40,6 +41,15 @@ DATA = HERE / "data"
 THREAD = "https://forums.warframe.com/topic/1517346-your-edaeta-experience-this-week/page/%d/"
 # Where the item lists come from: the public WFCD project, which collects game data.
 WFCD = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/"
+# How much every weapon was used in 2025, published by Digital Extremes on https://www.warframe.com/en/community/stats .
+# The file has shares of play time per Mastery Rank. A new file comes out once a year, change the year then.
+USAGE = "https://www-static.warframe.com/repos/WarframeUsageData2025.json"
+# The players we look at: Mastery Rank 20 to 30. They are the ones who play EDA and ETA.
+USAGE_RANKS = [str(rank) for rank in range(20, 31)]
+# Kitguns and Zaws are built from parts, and the usage file counts them by their main part.
+KITGUN_PARTS = {"Catchmoon", "Gaze", "Rattleguts", "Sporelacer", "Tombfinger", "Vermisplicer"}
+ZAW_PARTS = {"Balla", "Cyath", "Dehtat", "Dokrahm", "Kronsh", "Mewan", "Ooltha", "Plague Keewar", "Plague Kripath",
+             "Rabvee", "Sepfahn"}
 # Weapons that have an Incarnon form from the start. The others are found through their "Incarnon Genesis" item.
 NATIVE_INCARNON = {"Felarx", "Innodem", "Laetum", "Phenmor", "Praedos", "Onos", "Ruvox", "Thalys"}
 # Words in front of or behind a name that make a variant, not a new item: "Kuva Bramma" is a Bramma,
@@ -141,6 +151,45 @@ def build_items(source=None):
                 for n, s in (("Kitgun (Primary)", "P"), ("Kitgun (Secondary)", "S"), ("Zaw", "M"))]
     return {"updated": datetime.date.today().isoformat(), "frames": sorted(frames.values(), key=lambda f: f["n"]),
             "weapons": sorted(weapons, key=lambda w: (w["s"], w["n"]))}
+
+
+# ---------- How much each weapon is used ----------
+def load_usage(source=None):
+    """Gets the usage file of Digital Extremes: from a local file if "source" is given, else from their site."""
+    if source:
+        return json.loads(Path(source).read_text(encoding="utf-8"))
+    with urllib.request.urlopen(USAGE, timeout=120) as response:
+        return json.load(response)
+
+
+def add_usage(items, usage):
+    """Writes "u" into every weapon: its share of the play time of its slot in percent, all variants together.
+    Example: Torid 11.76 means that players of Mastery Rank 20 to 30 spent 11.76% of their time with a primary
+    weapon on the Torid. A weapon that is newer than the usage file gets no "u".
+    Returns the names in the usage file that no weapon fits, so that the person running this can check them."""
+    index, share, unknown = name_index(items), {}, []
+    family = {(name, weapon["s"]): weapon["n"] for weapon in items["weapons"] for name in [weapon["n"], *weapon["v"]]}
+    for category, slot in (("Primary", "P"), ("Secondary", "S"), ("Melee", "M")):
+        for name, ranks in usage["ALL"][category].items():
+            if name.startswith("MK1-") or name in ("Kitgun", "Zaw"):
+                continue  # beginner weapons, and two empty entries
+            plain = re.sub(r" \(.*\)$", "", name)  # "Dark Split-Sword (Dual Swords)" becomes "Dark Split-Sword"
+            if name in KITGUN_PARTS:
+                plain = "Kitgun (Primary)" if slot == "P" else "Kitgun (Secondary)"
+            elif name in ZAW_PARTS:
+                plain = "Zaw"
+            hit = index.get(norm(plain))
+            if not hit or hit[1] != slot:
+                unknown.append("%s (%s)" % (name, slot))
+                continue
+            key = (family[hit[0], slot], slot)
+            # The average of the ranks. Every rank counts the same, however many players it has.
+            share[key] = share.get(key, 0) + 100 * sum(ranks.get(r, 0) for r in USAGE_RANKS) / len(USAGE_RANKS)
+    for weapon in items["weapons"]:
+        weapon.pop("u", None)
+        if (weapon["n"], weapon["s"]) in share:
+            weapon["u"] = round(share[weapon["n"], weapon["s"]], 2)
+    return unknown
 
 
 # ---------- Name checks ----------
@@ -324,6 +373,7 @@ def main():
     parser.add_argument("--pages")
     parser.add_argument("--json")
     parser.add_argument("--items", action="store_true")
+    parser.add_argument("--usage", nargs="?", const="", metavar="FILE")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--source", help=argparse.SUPPRESS)
     parser.add_argument("--model", default="gemma4:12b")
@@ -331,9 +381,21 @@ def main():
     args = parser.parse_args()
     if args.items:
         items = build_items(args.source)
+        # The usage numbers come from another place, so they are taken over from the old file.
+        used = {(w["n"], w["s"]): w["u"] for w in read_js("items.js")["weapons"] if "u" in w}
+        for weapon in items["weapons"]:
+            if (weapon["n"], weapon["s"]) in used:
+                weapon["u"] = used[weapon["n"], weapon["s"]]
         write_js("items.js", "ITEMS", items, ["frames", "weapons"])
         print("%d frames, %d weapons." % (len(items["frames"]), len(items["weapons"])))
         print("Now run: node tools/prints.js (so that screenshots with new items can be read)")
+        return
+    if args.usage is not None:
+        items = read_js("items.js")
+        unknown = add_usage(items, load_usage(args.usage))
+        write_js("items.js", "ITEMS", items, ["frames", "weapons"])
+        print("Usage numbers for %d of %d weapons." % (sum("u" in w for w in items["weapons"]), len(items["weapons"])))
+        print("No weapon found for: %s" % (", ".join(unknown) or "none"))
         return
     rules = read_js("rules.js")
     mods = {x["n"] for x in rules["mods"]}

@@ -73,7 +73,7 @@ Deep Archimedea run, a player used Trinity with Burston Prime, Zymos and Praedos
 
 ## items.js: Warframes and weapons
 
-Made by `update.py --items` from the public WFCD item lists. Never edit it by hand, a hand edit is lost at the next
+Made by `update.py --items` from the public WFCD item lists, and `update.py --usage` for `u`. Never edit it by hand, a hand edit is lost at the next
 update. Variants (Prime, Prisma, Kuva and so on) are grouped into one family, so "Boltor" and "Boltor Prime" are one
 entry.
 
@@ -103,6 +103,7 @@ Fields of an entry in `weapons`:
 | `v` | All spellings (variants) of the name | `["Latron","Latron Prime","Latron Wraith"]` |
 | `i` | `1` if the weapon has an Incarnon form, else `0` | `1` |
 | `a` | `1` if the weapon does area damage (explosions), else `0`. Melee weapons are always `0` | `1` |
+| `u` | Share of play time in its slot in percent, all variants together, for players of Mastery Rank 20 to 30 in 2025. Missing for weapons that are newer. From the [statistics of Digital Extremes](https://www.warframe.com/en/community/stats), written by `update.py --usage` | `11.76` |
 | `img` | File name of the picture | `"Latron.png"` |
 | `wiki` | Page on the Warframe Wiki, only if it differs from `n` | `"Kitgun"` |
 
@@ -112,7 +113,8 @@ Fields of an entry in `weapons`:
 
 This is the file that is written by hand. After a game patch, every new Warframe needs an entry in `frames`.
 All the numbers in this file are *scores*. A plus means "good for this item", a minus means "bad".
-They were set by hand, by judging what felt right. They were not measured and not fitted to data.
+Most were set by hand, by judging what felt right. Only `usage`, `usageMiddle`, `usageCap`, `closeFrame` and `closeWeapon`
+were chosen by looking at the runs, see "How well do the scores fit?".
 
 ### weights
 
@@ -130,7 +132,19 @@ How much each general reason counts. They are used in `engine.js`.
 | `frameDamage` | Bonus for a Warframe with its own damage source (trait `x`) | `0.4` |
 | `solo` | Factor that makes Transference Distortion and Powerless count more when you play alone | `1.35` |
 | `closeFrame` | A second Warframe that is at most this far behind counts as nearly as good (`near` in the result) | `1.5` |
-| `closeWeapon` | The same for a second weapon | `0.3` |
+| `closeWeapon` | The same for a second weapon | `0.6` |
+| `usage` | How strongly the play time of a weapon counts (`u` in `items.js`). Every time the share doubles, the weapon gains about 0.4 | `0.6` |
+| `usageMiddle` | The share in percent that gives zero points, about the middle of all weapons | `0.3` |
+| `usageCap` | The most that the play time can add or take away | `1.5` |
+| `favorite` | Bonus for the Warframes in `favorites` | `1` |
+
+### favorites
+
+The three Warframes that players take most often in EDA and ETA, with their share of the runs. The design director of the
+game showed a chart of four weeks in July 2026. The numbers are taken from the report of
+[PC Games](https://www.pcgames.de/Warframe-Spiel-41747/Kolumnen/Balance-Nerf-ETA-EDA-Hildryn-Probleme-WoW-Path-of-Exile-Destiny-1548497/)
+about it, the chart itself was not at hand. Most of these players gave up 3 points to bring them, so it shows what they
+trust most.
 
 ### How well do the scores fit?
 
@@ -140,14 +154,14 @@ Result on 31 December 2026:
 
 | | Choices | Blind guess | Engine | Without the restrictions | Without the runs of others |
 |---|---|---|---|---|---|
-| Warframe | 71 | 34% | 41% | 45% | 40% |
-| Weapons | 196 | 34% | 61% | 60% | 53% |
+| Warframe | 71 | 34% | 44% | 49% | 42% |
+| Weapons | 196 | 34% | 66% | 66% | 66% |
 
-What this says: for weapons the engine is clearly better than guessing, and the runs of other players help. For
-Warframes it is hardly better than guessing: with 71 choices the true value lies somewhere between 30% and 52%. The
-scores for the restrictions neither help nor hurt here, the difference is much smaller than what luck does with so few
-runs. They rest on what the game does, not on these numbers. Players also take what they own and like, so 100% is not
-the goal.
+What this says: for weapons the engine is clearly better than guessing. The biggest step was the play time of experienced
+players (`u` in `items.js`), before that it was 61%. For Warframes it is only a little better than guessing: with 71
+choices the true value lies somewhere between 32% and 55%. The scores for the restrictions neither help nor hurt here, the
+difference is much smaller than what luck does with so few runs. They rest on what the game does, not on these numbers.
+Players also take what they own and like, so 100% is not the goal.
 
 The result of 30 December said 56% for Warframes. That was too good: in 14 runs the player's own pick stood among the
 offered Warframes by mistake, 9 times it was Frost, who came up nearly every week. The engine only had to repeat that
@@ -157,13 +171,17 @@ A closer look at the choices with three offered items:
 
 | Players took | the first of the engine | the second | the third |
 |---|---|---|---|
-| Warframe | 41% | 43% | 16% |
-| Weapons | 61% | 24% | 15% |
+| Warframe | 44% | 40% | 16% |
+| Weapons | 66% | 22% | 12% |
 
 So the engine is good at telling what to leave at home, but it cannot decide between the best two Warframes. Up to a
-lead of 1.5 players took the first one 21 times and the second one 23 times. For weapons that is so up to a lead of 0.3
-(25 times and 20 times), with a larger lead the first one wins clearly (93 times and 26 times). That is where `closeFrame`
+lead of 1.5 players took the first one 22 times and the second one 23 times. For weapons that is so up to a lead of 0.6
+(26 times and 21 times), with a larger lead the first one wins clearly (100 times and 22 times). That is where `closeFrame`
 and `closeWeapon` come from.
+
+What was tried and does not help, so that nobody has to try it again: the play time of Warframes in the whole game, their
+health, shields, armor and speed, the damage, magazine and status chance of weapons, and the old Riven dispositions (they
+said the same as the play time, and all are equal since autumn 2026).
 
 ### traits: what the letters mean
 
