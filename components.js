@@ -563,6 +563,36 @@
       + wiki + `</section>`;
   }
 
+  // Incarnon form tip card directly below the Warframe tip when one or more recommended weapons have an
+  // Incarnon form (putting the main weapon first). Hidden when none of the recommended weapons is an Incarnon.
+  function WeaponTipsCard(e, h) {
+    const map = h.rules.weaponTips || {};
+    const list = [..."PSM"]
+      .map(s => e.weapons[s])
+      .filter((w, idx, arr) => w && !w.free && map[w.n] && map[w.n].t && arr.indexOf(w) === idx);
+    if (!list.length) return "";
+    if (e.main && list.includes(e.main)) list.sort((a, b) => (b === e.main) - (a === e.main));
+    if (list.length === 1) {
+      const w = list[0];
+      const tip = map[w.n];
+      const wiki = tip.u && siteOf(tip.u) ? `<p class="muted sources">${link(tip.u, "Wiki")}</p>` : "";
+      return `<section class="card frame-tip weapon-tip">`
+        + `<div class="title-with-help"><h2>Incarnon form: ${esc(w.n)}</h2>${termBtn(h, "incarnon")}</div>`
+        + `${termBox(h, "incarnon")}`
+        + `<p class="weapon-tip-text">${esc(tip.t)}</p>`
+        + wiki + `</section>`;
+    }
+    const rows = list.map(w => {
+      const tip = map[w.n];
+      const wiki = tip.u && siteOf(tip.u) ? ` <span class="muted sources">${link(tip.u, "Wiki")}</span>` : "";
+      return `<div class="tip-row weapon-tip-row"><dt>${esc(w.n)}</dt><dd>${esc(tip.t)}${wiki}</dd></div>`;
+    }).join("");
+    return `<section class="card frame-tip weapon-tip">`
+      + `<div class="title-with-help"><h2>Incarnon forms</h2>${termBtn(h, "incarnon")}</div>`
+      + `${termBox(h, "incarnon")}`
+      + `<dl class="frame-tip-list">${rows}</dl></section>`;
+  }
+
   // Horizontal bar chart showing the top 5 single skips and how much each one improves the loadout relative
   // to the best single skip. Hidden when the goal is 37 (no skips allowed).
   function ImpactChart(st, e) {
@@ -700,11 +730,15 @@
   function OptionComparison(st, e, h) {
     const itemRow = (slot, item) => {
       const tip = slot === "F" && h.rules.frameTips && h.rules.frameTips[item.n];
+      const wtip = slot !== "F" && h.rules.weaponTips && h.rules.weaponTips[item.n];
       return `<details data-open="${esc(slot + item.n)}"${h.isOpen(slot + item.n) ? " open" : ""}>`
         + `<summary><span>${esc(item.n)}</span>`
         + `<span class="num ${item.missing ? "muted" : item.v < 0 ? "minus" : "plus"}">`
         + `${item.missing ? "not owned" : signed(item.v)}</span></summary>`
         + (tip && tip.s && tip.d ? frameTipLines(tip, "compare-tip") : "")
+        + (wtip && wtip.t
+          ? `<dl class="compare-tip"><div class="tip-row"><dt>Incarnon</dt><dd>${esc(wtip.t)}</dd></div></dl>`
+          : "")
         + (reasons(item.r) || '<p class="muted">No runs in the thread and no conflicts.</p>')
         + Sources(st, h, slot, item.n)
         + `<p class="build-link"><a href="${esc(overframe(item.n))}">Find builds on Overframe</a></p></details>`;
@@ -860,6 +894,7 @@
     }
     return RecommendationCard(st, e, h)
       + FrameTipCard(e, h)
+      + WeaponTipsCard(e, h)
       + ImpactChart(st, e)
       + ReasoningPanel(st, e, h)
       + MissionHints(st, e, h)

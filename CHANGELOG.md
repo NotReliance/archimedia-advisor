@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.62** · [#61](https://github.com/NotReliance/archimedia-advisor/pull/61)
+  Added `weaponTips` in `data/rules.js` for all 53 Incarnon weapons (`i = 1` in `data/items.js`): one plain-English sentence (at most 110 characters) from the Warframe Wiki explaining how to charge and activate the Incarnon form and what it does, plus its Wiki link. Shown directly below the Warframe tip card for recommended Incarnon weapons (with a `?` link to the Incarnon glossary term, 16 px text) and inside each offered Incarnon weapon's row in "Compare all options". No scores changed.
+
 - **1.61**
   Checked all weapon flags `i` (Incarnon form) and `a` (area damage) in `data/items.js` against the Warframe Wiki. All 53 Incarnon weapons matched in both directions. Fixed `update.py` to check all weapon attacks (not only the first three) and added `EXTRA_AOE` for `Komorex`, `Ignis` and `Embolist`, then regenerated `data/items.js` with `python3 update.py --items`: `Alternox`, `Ignis`, `Komorex`, `Miter`, `Embolist` and `Onos` now have `a: 1`. Backtest accuracy stays unchanged (48% Warframes, 66% weapons).
 

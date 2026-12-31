@@ -81,6 +81,18 @@ for (const [name, tip] of Object.entries(rules.frameTips || {})) {
   assert.ok(tip.d && tip.d.length <= 110, `${name}: damage tip length ${tip.d && tip.d.length}`);
   assert.ok(/^https:\/\/wiki\.warframe\.com\/w\/\S+$/.test(tip.u || ""), `${name}: bad wiki link ${tip.u}`);
 }
+// Weapon tips: every entry belongs to a known weapon, is <= 110 chars, has a wiki link, and every Incarnon weapon has one.
+const itemsData = read("items.js");
+const knownWeapons = new Set(itemsData.weapons.map(w => w.n));
+const weaponTips = rules.weaponTips || {};
+for (const [name, tip] of Object.entries(weaponTips)) {
+  assert.ok(knownWeapons.has(name), `unknown weaponTip: ${name}`);
+  assert.ok(tip.t && tip.t.length <= 110, `${name}: weapon tip length ${tip.t && tip.t.length}`);
+  assert.ok(/^https:\/\/wiki\.warframe\.com\/w\/\S+$/.test(tip.u || ""), `${name}: bad wiki link ${tip.u}`);
+}
+for (const w of itemsData.weapons.filter(x => x.i === 1)) {
+  assert.ok(weaponTips[w.n], `missing weaponTip for Incarnon weapon: ${w.n}`);
+}
 for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
   for (const row of rule.w) assert.ok(row[0] && [...row[0]].every(x => letters.has(x)), `${rule.n}: ${row[0]}`);
   for (const row of rule.wf) assert.ok(row[0] && [...row[0]].every(x => "PSMGA".includes(x)), `${rule.n}: ${row[0]}`);
