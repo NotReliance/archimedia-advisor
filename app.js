@@ -360,7 +360,7 @@
     }
     setHTML("restrictions", UI.RestrictionPanel(state, h));
     const resultVisible = view() === "result" || !window.matchMedia || window.matchMedia("(min-width: 1000px)").matches;
-    if (resultVisible) setHTML("result-panel", UI.ResultPanel(state, result, h));
+    if (resultVisible || !lastHtml["result-panel"]) setHTML("result-panel", UI.ResultPanel(state, result, h));
     setHTML("contact", UI.Contact());
     setHTML("bottom-bar", UI.MobileBottomBar(result, view()));
     setHTML("own-runs", UI.OwnRuns(state));
