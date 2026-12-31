@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.60** · `claude/agents-server`
+  Docs only: `AGENTS.md` now covers the server, the runs that players send in, and the new tests.
+
 - **1.59** · [#59](https://github.com/NotReliance/archimedia-advisor/pull/59)
   Three mistakes in the recommendation are fixed, found by Antigravity with thousands of random weeks. (1) The Warframe is now chosen by the value of the whole loadout. Before, one that deals the damage itself could win although it wasted a very good weapon. This changes about 3 of 100 weeks, and the reason is shown under "Compare all options". (2) The order in which you type your items never changes the result. (3) Unknown names in old saved data can no longer stop the app. New test: `test/fuzz.js` checks 2,000 random weeks against a simple calculation of all combinations.
 
