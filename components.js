@@ -599,8 +599,9 @@
   // "Missions and tips" card: explains the active deviations and risks for each entered mission, plus
   // mission-specific tips from data/rules.js that still fit the restrictions you are keeping and this week's twist
   // and risks. Example: tips about healing Flare with abilities are hidden while Vamp Rock blocks abilities.
+  // The twist and the risks are always visible, the tips for the mission itself are folded to keep the card short.
   function MissionHints(st, e, h) {
-    const rows = h.week.missions.filter(m => m.n).map(m => {
+    const rows = h.week.missions.filter(m => m.n).map((m, i) => {
       const conditions = [m.dev, ...m.risks]
         .filter(Boolean)
         .map(name => [...h.rules.deviations, ...h.rules.risks].find(x => x.n === name))
@@ -612,9 +613,14 @@
         + conditions.map(x => (
           `<p><b>${esc(x.n)}:</b> ${esc(x.t)}. `
           + `${wikiMode(st.mode, h.rules.risks.includes(x) ? "Risk_Variable" : "Deviation")}`
-          + `${x.tip ? "<br>" + esc(x.tip) : ""}</p>`
+          + `${x.tip ? "<br>" + esc(x.tip) + (x.u ? " " + source(x, h) : "") : ""}</p>`
         )).join("")
-        + tips.map(x => `<p class="muted">${esc(x.tip)} ${source(x, h)}</p>`).join("")
+        + (tips.length
+          ? `<details data-open="mission-${i}"${h.isOpen("mission-" + i) ? " open" : ""}>`
+            + `<summary>Tips for this mission (${tips.length})</summary>`
+            + tips.map(x => `<p>${esc(x.tip)} ${source(x, h)}</p>`).join("")
+            + `</details>`
+          : "")
         + `</li>`;
     });
     return rows.length ? `<section class="card"><h2>Missions and tips</h2><ul class="list">${rows.join("")}</ul></section>` : "";
