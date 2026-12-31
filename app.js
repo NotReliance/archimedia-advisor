@@ -667,6 +667,7 @@
     const data = outgoing(run);
     return {
       data,
+      complete: Boolean(data.f && data.of), // the server needs to know which Warframes you could choose from
       online: location.origin === LIVE_SITE,
       sent: Boolean(run.sent),
       changed: Boolean(run.sent) && run.sent !== JSON.stringify(data),
@@ -728,8 +729,9 @@
     if (!sendNote && now) {
       if (method === "POST") now.sent = JSON.stringify(data);
       else for (const field of ["sent", "key"]) delete now[field];
-    } else if (!sendNote && method === "POST") {
-      state.withdraw = [...(state.withdraw || []), key];
+    } else if (!now && method === "POST") {
+      // Deleted in the meantime: withdraw it, even after an error. It may have arrived and only the answer got lost.
+      alsoWithdraw({ key });
       withdrawDeleted();
     }
     update();

@@ -49,6 +49,8 @@ USAGE = "https://www-static.warframe.com/repos/WarframeUsageData2025.json"
 USAGE_RANKS = [str(rank) for rank in range(20, 31)]
 # The runs that players sent in with "Send anonymously" (see server/worker.js). Anybody may read them, they have no names.
 SENT = "https://runs.archimedea.workers.dev/runs?after=%d"
+MAX_ANSWER = 2_000_000  # letters in one answer of that address. 500 runs have about 300,000
+MAX_SENT = 20_000  # new runs in one go. The server takes at most 300 a day
 # Kitguns and Zaws are built from parts, and the usage file counts them by their main part.
 KITGUN_PARTS = {"Catchmoon", "Gaze", "Rattleguts", "Sporelacer", "Tombfinger", "Vermisplicer"}
 ZAW_PARTS = {"Balla", "Cyath", "Dehtat", "Dokrahm", "Kronsh", "Mewan", "Ooltha", "Plague Keewar", "Plague Kripath",
@@ -241,13 +243,13 @@ def check_run(raw, index, mods):
                 messages.append("unknown (%s): %s" % (slot, name))
         if good:
             run[key] = good
-    restrictions = [name for name in raw.get("r") or [] if name in mods]
+    restrictions = [name for name in raw.get("r") or [] if isinstance(name, str) and name in mods]
     if restrictions:
         run["r"] = restrictions
     for key in ("flex", "solo", "a"):
         if raw.get(key):
             run[key] = 1
-    if raw.get("pt") in range(1, 38):  # research points, 37 is the maximum
+    if type(raw.get("pt")) is int and 1 <= raw["pt"] <= 37:  # research points, 37 is the maximum
         run["pt"] = raw["pt"]
     # How it went: g = well, h = rough, f = failed. Anything else counts as "well".
     run["e"] = raw["e"] if raw.get("e") in ("g", "h", "f") else "g"
@@ -310,41 +312,84 @@ def add_runs(candidates):
 
 def load_sent(after, source):
     """Gets the runs that players sent in, all with a number above "after". "source" is a saved copy of the
-    answer, for a computer that may not open the address itself."""
+    answer, for a computer that may not open the address itself.
+    The server sends at most 500 runs at once, in rising order, and says whether there are more. If an answer looks
+    different, everything stops here, so that a broken server can neither keep this running nor fill the memory."""
+    def runs_in(text):
+        try:
+            answer = json.loads(text)
+            runs, more = answer["runs"], answer.get("more", False)
+            numbers = [raw["id"] for raw in runs]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            sys.exit("This is not a list of sent runs. Nothing was changed.")
+        if not all(type(n) is int for n in numbers) or numbers != sorted(set(numbers)) or (more and not numbers):
+            sys.exit("The numbers of the sent runs are not in order. Nothing was changed.")
+        return runs, more
+
     if source:
-        return json.loads(Path(source).read_text(encoding="utf-8"))["runs"]
+        return runs_in(Path(source).read_text(encoding="utf-8"))[0]
     runs, more = [], True
     while more:
-        address = SENT % (runs[-1]["id"] if runs else after)
-        request = urllib.request.Request(address, headers={"User-Agent": "Mozilla/5.0 (Archimedea Advisor)"})
+        last = runs[-1]["id"] if runs else after
+        request = urllib.request.Request(SENT % last, headers={"User-Agent": "Mozilla/5.0 (Archimedea Advisor)"})
         with urllib.request.urlopen(request, timeout=60) as response:
-            answer = json.load(response)
-        runs, more = runs + answer["runs"], answer["more"]
+            text = response.read(MAX_ANSWER + 1)
+        if len(text) > MAX_ANSWER:
+            sys.exit("The answer of the server is too long. Nothing was changed.")
+        page, more = runs_in(text)
+        if page and page[0]["id"] <= last:
+            sys.exit("The server sent the same runs again. Nothing was changed.")
+        runs += page
+        if len(runs) > MAX_SENT:
+            sys.exit("More than %d new runs, that cannot be right. Nothing was changed." % MAX_SENT)
     return runs
+
+
+def sent_problem(raw, mods):
+    """Says what is wrong with the shape of a sent run, or "" if it is fine. The server checks the same things. This
+    is the second lock: whatever the server answers, no free text and no endless list gets into data/runs.js."""
+    for key, most in (("of", 3), ("oP", 3), ("oS", 3), ("oM", 3), ("r", 4)):
+        names = raw.get(key, [])
+        if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+            return '"%s" is not a list of names' % key
+        if len(names) > most or len(set(names)) < len(names):
+            return '"%s" has too many or repeated names' % key
+    if not all(isinstance(raw.get(key, ""), str) for key in ("m", "d", "e", "f", "P", "S", "M", "skip")):
+        return "a text is missing or has the wrong type"
+    if raw.get("e") not in ("g", "h", "f") or not raw.get("f"):
+        return "the outcome or the Warframe is missing"
+    if not set(raw.get("r", [])) <= mods:
+        return "unknown restriction"
+    if raw.get("skip") and not set(raw["skip"].split(", ")) <= set(raw.get("r", [])):
+        return "a restriction was switched off that was not there"
+    return ""
 
 
 def add_sent(runs):
     """Checks the runs that players sent in and adds them to data/runs.js, marked with "a" (from the app).
-    "sent" in the file is the highest number fetched so far, so that no run is added twice. Two players may well
+    "sent" in the file is the highest number added so far, so that no run is added twice. Two players may well
     send the same loadout, so these runs are not compared with each other. Every added run is printed: look at them
-    before you open the pull request, somebody may have sent nonsense."""
+    before you open the pull request, somebody may have sent nonsense. A refused run is printed with its number."""
     data = read_js("runs.js")
     mods = {x["n"] for x in read_js("rules.js")["mods"]}
     index, before = name_index(read_js("items.js")), data.get("sent", 0)
-    new = [raw for raw in runs if raw["id"] > before]
+    new, added = [raw for raw in runs if raw["id"] > before], []
     for raw in new:
-        run, messages = check_run({**raw, "p": 0, "a": 1, "u": None, "note": None}, index, mods)
-        for text in messages:
-            print("  !", text)
+        problem = sent_problem(raw, mods)
+        run, messages = (None, [problem]) if problem else check_run(
+            {**raw, "p": 0, "a": 1, "u": None, "note": None}, index, mods)
         if run and not messages:
             data["runs"].append(run)
+            added.append(raw["id"])
             print("  + %s %s %s: %s" % (run["d"], run["m"], run["e"], ", ".join(run.get(k, "-") for k in "fPSM")))
-    if new:
-        data["sent"] = max(raw["id"] for raw in new)
+        for text in messages:
+            print("  ! run %d left out: %s" % (raw["id"], text))
+    if added:
+        data["sent"] = max(added)
         data["runs"].sort(key=lambda r: r["d"])
         data["updated"] = datetime.date.today().isoformat()
         write_js("runs.js", "RUNS", data, ["runs"])
-    print("%d runs were sent in, %d in total now." % (len(new), len(data["runs"])))
+    print("%d of %d sent runs were added, %d in total now." % (len(added), len(new), len(data["runs"])))
 
 
 # ---------- Local LLM ----------
