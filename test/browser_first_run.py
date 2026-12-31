@@ -36,7 +36,7 @@ def main():
         # 1-3. Newcomer walkthrough on a 390x844 phone.
         page = open_page(390, 844)
         page.click('[data-act="loadWeek"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function("!document.querySelector('.notice p').innerText.includes('Sample week')")
 
         # Fix 1: Quick entry is directly below Missions, above Goal and Notice, and visible above #bottom-bar.
         m_box = page.locator(".missions").bounding_box()

@@ -62,7 +62,7 @@ def main():
         page.wait_for_function("document.body.dataset.view === 'input'")
         assert "Sample week" in page.locator(".notice p").inner_text()
         page.click('[data-act="loadWeek"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function("!document.querySelector('.notice p').innerText.includes('Sample week')")
         empty_notice = page.locator(".notice p").inner_text()
         assert "Add your offered equipment" in empty_notice and "Built" not in empty_notice, empty_notice
         page.fill("#quick", "Dante")
