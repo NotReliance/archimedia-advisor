@@ -6,8 +6,17 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
-- **1.63** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)
+- **1.66** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)
   Docs only: `AGENTS.md` now covers the server, the runs that players send in, and the new tests.
+
+- **1.65** · [#66](https://github.com/NotReliance/archimedia-advisor/pull/66)
+  Fairer scores for Warframes under 12 restrictions, twists and risks, from suggestions of Antigravity's audit. Examples: Hildryn no longer loses points for missing energy she never uses, Fractured Armor only hurts Warframes that rely on armor, and Warframes that rarely get hit are better under Hypersensitive. New in the rules: letters after a `!` must be missing.
+
+- **1.64** · [#65](https://github.com/NotReliance/archimedia-advisor/pull/65)
+  Audited all 25 restrictions (`mods`), 35 twists (`deviations`), 33 risks (`risks`) and all `tips` in `data/rules.js` against the Warframe Wiki (`Deep_Archimedea` and `Temporal_Archimedea`). Fixed three factual details without changing any weights or trait letters: `Low Yield` (effect text and tip now say explosion radius is set to 3 m rather than capped/shrunk), `Fissure Cascade` (enemy level rises by 1 every 10 s), and `Sealed Armor` (split into `EDA`/`*` and `ETA`/`Exterminate` to match mission compatibility in both modes). Listed suggested `w`/`wf` trait-letter adjustments separately in the pull request for backtesting.
+
+- **1.63** · [#64](https://github.com/NotReliance/archimedia-advisor/pull/64)
+  Two Incarnon tips no longer name a number on which the Wiki pages disagree: the explosion radius of Despair, and the punch through of Lato, which differs between its variants. Antigravity compared the other 38 tips with the Wiki, all other numbers are right.
 
 - **1.62** · [#63](https://github.com/NotReliance/archimedia-advisor/pull/63)
   Docs and screenshots only: updated `README.md` with the Warframe Survive/Damage tips, Incarnon form activation tips, and keyboard/screen-reader support, refreshed all five screenshots on the current app, and added a new phone screenshot (`phone-guides.png`) showing "How to play" and "Incarnon forms" (Latron and Lex).

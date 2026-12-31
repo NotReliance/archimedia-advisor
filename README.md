@@ -53,7 +53,7 @@ Tested against the recorded forum runs with known offers (`node test/backtest.js
 | Slot | Choices tested | Blind guessing | Archimedea Advisor | Range |
 |---|---:|---:|---:|---|
 | Weapons | 196 | 34% | **66%** | 59% to 72% |
-| Warframes | 71 | 34% | **48%** | 37% to 59% |
+| Warframes | 71 | 34% | **49%** | 37% to 61% |
 
 Here, "right" means the app's first-place pick is the one the player actually took. Weapon recommendations are right in about two of three cases, while Warframe scores are still only modestly better than guessing (mostly helpful for ruling out weak picks and restriction traps), so treat the result as a rough guide rather than a damage calculation.
 

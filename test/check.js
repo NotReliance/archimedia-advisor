@@ -94,8 +94,17 @@ for (const w of itemsData.weapons.filter(x => x.i === 1)) {
   assert.ok(weaponTips[w.n], `missing weaponTip for Incarnon weapon: ${w.n}`);
 }
 for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
-  for (const row of rule.w) assert.ok(row[0] && [...row[0]].every(x => letters.has(x)), `${rule.n}: ${row[0]}`);
+  for (const row of rule.w) {
+    assert.ok(/^[^!]+(![^!]+)?$/.test(row[0]) && [...row[0].replace("!", "")].every(x => letters.has(x)), `${rule.n}: ${row[0]}`);
+  }
   for (const row of rule.wf) assert.ok(row[0] && [...row[0]].every(x => "PSMGA".includes(x)), `${rule.n}: ${row[0]}`);
+}
+
+// Letters after "!" must be missing: Hildryn's channeled abilities cost shields, so a lack of energy does not hurt her.
+const why = (name, mod) => R.score("F", name, { mods: [mod] }).r.map(x => x.t).join(" ");
+for (const mod of ["Constricted", "Energy Exhaustion"]) {
+  assert.ok(/needs no energy/.test(why("Hildryn", mod)) && !/channel/.test(why("Hildryn", mod)));
+  assert.ok(/channel/.test(why("Mesa", mod)) && !/needs no energy/.test(why("Mesa", mod)));
 }
 
 // Tips: blocked ones disappear.
