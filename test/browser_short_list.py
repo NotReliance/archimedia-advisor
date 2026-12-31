@@ -4,7 +4,7 @@
 # - Add build link form hidden until tapped; saved links stay one tap away
 # - Digital Extremes stats link in "Data and method"
 # - Clean layout with long names at 360, 390, 768 and 1440 px in both modes and both themes
-import os, shutil
+import os, re, shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,7 +20,7 @@ def main():
         def open_page(width=390, height=844):
             page = browser.new_context(viewport={"width": width, "height": height}).new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.route("https://**", lambda r: r.abort())
+            page.route(re.compile("^https://"), lambda r: r.abort())
             page.goto(URL)
             page.click('[data-act="closeGuide"]')
             return page

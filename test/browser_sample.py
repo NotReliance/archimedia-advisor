@@ -1,6 +1,6 @@
 # python3 test/browser_sample.py
 # The sample week is only an example. Its missions and restrictions must never end up in somebody's own week.
-import json, os, shutil
+import json, os, re, shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +17,7 @@ def main():
         def first_visit():
             page = browser.new_context(viewport={"width": 390, "height": 844}).new_page()
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.route("https://**", lambda r: r.abort())
+            page.route(re.compile("^https://"), lambda r: r.abort())
             page.goto(URL)
             return page
 

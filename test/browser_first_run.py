@@ -6,7 +6,7 @@
 #    staying open across re-renders.
 # Also checks 360, 390, 768 and 1440 px in both modes and both themes for overflow, tap targets (>= 44 px),
 # text size (>= 14 px), and clearance above the sticky bottom bar.
-import os, shutil
+import os, re, shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -28,7 +28,7 @@ def main():
                     route.fulfill(status=200, content_type="application/json", body=WEEKLY)
                 else:
                     route.abort()
-            page.route("https://**", route_handler)
+            page.route(re.compile("^https://"), route_handler)
             page.goto(URL)
             page.click('[data-act="closeGuide"]')
             return page
