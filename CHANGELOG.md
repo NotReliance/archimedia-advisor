@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2026-12-31
 
+- **1.55** · [#55](https://github.com/NotReliance/archimedia-advisor/pull/55)
+  New button "Send anonymously" below "How did it go?": a saved run can be sent in, so that the advice gets better for everyone. Nothing leaves your device before you press it, the app lists exactly what is sent, and you can change or withdraw it later. No name, no account, no free text, no saved IP address. Sent runs are checked by hand before they count. For this the project has its first small server (`server/`).
+
 - **1.54** · [#54](https://github.com/NotReliance/archimedia-advisor/pull/54)
   "How did it go?" now asks what you really took. The recommendation is filled in, and you can change the Warframe, the weapons and the restrictions before or after you save. Until now the app always saved its own recommendation, even if you played something else, and so it learned from itself. Also fixed: changing the answer in EDA could delete the run you saved in ETA, and a failed run no longer claims to have reached its points.
 
