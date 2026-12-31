@@ -54,7 +54,7 @@
 <main>
   <!-- Left panel: everything you enter for the week. -->
   <div class="panel" id="input-panel" aria-label="Input">
-    <!-- Guide, Missions ("Load this week"), Points goal / Squad-Solo, and the New week notice. -->
+    <!-- Guide and Missions ("Load this week") (filled by app.js). -->
     <div id="run-settings"></div>
 
     <!-- Quick entry stays in index.html so typing in the box does not lose focus when the page redraws. -->
@@ -84,6 +84,9 @@
       <!-- Status feedback after adding items, for example "Not recognized: ..." -->
       <p id="message" role="status"></p>
     </section>
+
+    <!-- Points goal / Squad-Solo and the New week / Undo notice (filled by app.js). -->
+    <div id="week-options"></div>
 
     <!-- Rolled Warframes/weapons, Backup Warframes/weapons, and Restrictions (filled by app.js). -->
     <div id="selection"></div>
