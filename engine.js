@@ -177,10 +177,16 @@
     // That means: an item with trait letter "o" gets -2.5, and the reason is shown to the user.
     // A row can also ask for several letters at once. ["cs", -2.5, ...] only counts for an item that has both "c" and
     // "s". Example: Channeled Greed hurts Hildryn, because she needs her shields and uses channeled abilities.
+    // Letters after a "!" must be missing. ["c!n", ...] counts for channeled abilities ("c") that cost energy, but not
+    // for Hildryn, who pays with shields ("n" = uses no energy).
     // ---------------------------------------------------------------------------------------------------------
 
     // Tells whether an item has every letter of a row. An empty text asks for nothing, so it fits every item.
-    const hasAll = (itemTraits, letters) => [...letters].every(letter => itemTraits.includes(letter));
+    const hasAll = (itemTraits, letters) => {
+      const [wanted, unwanted = ""] = letters.split("!");
+      return [...wanted].every(letter => itemTraits.includes(letter))
+        && ![...unwanted].some(letter => itemTraits.includes(letter));
+    };
 
     // Picks the rows whose letters the item has, and turns them into score reasons. "source" is the name of the
     // rule that caused them. "factor" scales the size (used to make mission twists count less than restrictions).
