@@ -1,0 +1,165 @@
+# Changelog
+
+Every pull request adds its own entry with the next version number. If two pull requests collide on the same number, the later one takes the next number.
+
+Times are in German time (CET). Every merged pull request increases the version by one, in the order the merges landed on `main`.
+
+## 2026-12-31
+
+- **1.51** · [#50](https://github.com/NotReliance/archimedia-advisor/pull/50)
+  Docs and screenshots only: added `CHANGELOG.md`, rewrote `README.md` as the project info page with live app link, features and backtest accuracy, and added sample-week screenshots via `test/screenshots.py`.
+
+- **1.50** — 04:44 CET · [#51](https://github.com/NotReliance/archimedia-advisor/pull/51)
+  Tests and docs only: fixed offline request blocking in six browser tests for newer Playwright versions and documented the updated Warframe traits, tips and backtest numbers in `data/README.md`.
+
+- **1.49** — 04:39 CET · [#49](https://github.com/NotReliance/archimedia-advisor/pull/49)
+  Folded the general "Every week" tips in "Tips, mods and arcanes" under "Good to know every week (7)" so this week's restriction tips come first, fixed `Kitgun (Secondary)` splitting its closing bracket onto its own line at 360 px, and updated the empty-week notice to point straight to adding equipment.
+
+- **1.48** — 04:38 CET · [#48](https://github.com/NotReliance/archimedia-advisor/pull/48)
+  Checked all 67 Warframes against the Warframe Wiki, corrected 14 trait entries (raising Warframe backtest accuracy from 44% to 48%), and added a short wiki-backed tip for every Warframe in `data/rules.js` (to be shown in the interface later).
+
+- **1.47** — 04:30 CET · [#47](https://github.com/NotReliance/archimedia-advisor/pull/47)
+  Checked every restriction, tip, mission, deviation and risk text against the Warframe Wiki and corrected 9 factual mistakes — the biggest one being boss hints from 1.45 that described the Fragmented One, who only appears on the Steel Path and not in EDA.
+
+- **1.46** — 04:23 CET · [#46](https://github.com/NotReliance/archimedia-advisor/pull/46)
+  Made the first visit on a phone easier: Quick entry and "Read a screenshot" now sit right below Missions, adding items shows a short confirmation of how many items were added, and the bottom bar visibly says "Result" or "Input". In the "Why ...?" card, only the top item starts open and the rest fold below it.
+
+- **1.45** — 04:17 CET · [#45](https://github.com/NotReliance/archimedia-advisor/pull/45)
+  Filled every remaining gap in mission, deviation and risk tips, including new boss hints for the H-09 Efervon Tank, the Fragmented and Disruption. General mission tips now fold cleanly inside "Missions and tips" so the card stays shorter on phones.
+
+- **1.44** — 04:09 CET · [#44](https://github.com/NotReliance/archimedia-advisor/pull/44)
+  Shortened the equipment list on phones by replacing each item's "Add build link" row with a compact link button next to the state buttons; saved links stay one tap away. Added Digital Extremes' annual play-time statistics as a linked source under "Data and method".
+
+- **1.43** — 03:57 CET · [#43](https://github.com/NotReliance/archimedia-advisor/pull/43)
+  Weapon scores now include Digital Extremes' 2025 play-time statistics of players with Mastery Rank 20 to 30, raising weapon accuracy in the backtest from 61% to 66%. Hildryn, Dante and Valkyr also receive a small bonus as the top EDA/ETA Warframes from Digital Extremes' July 2026 chart.
+
+- **1.42** — 00:30 CET · [#42](https://github.com/NotReliance/archimedia-advisor/pull/42)
+  The "Take this loadout" card now shows when a second Warframe ("Nearly as good: ...") or weapon ("or ...") is nearly as good as the top pick, so you can pick the one you have built better.
+
+- **1.41** — 00:25 CET · [#41](https://github.com/NotReliance/archimedia-advisor/pull/41)
+  Scoring engine update behind close-second recommendations: `recommend()` now reports a close second Warframe or weapon when two owned choices are nearly tied. Visible in the app since 1.42.
+
+- **1.40** — 00:24 CET · [#40](https://github.com/NotReliance/archimedia-advisor/pull/40)
+  Task list update only: added the idea of letting players send in anonymous runs later.
+
+- **1.39** — 00:13 CET · [#39](https://github.com/NotReliance/archimedia-advisor/pull/39)
+  Added an accessible `aria-label="Screenshot"` name to the hidden screenshot file input for screen readers.
+
+- **1.38** — 00:11 CET · [#38](https://github.com/NotReliance/archimedia-advisor/pull/38)
+  Added 33 more player runs from the forum thread (218 total), completed missing offered items on 22 runs, and added four tips. Corrected a data mistake where 14 runs listed the player's own Warframe pick among the offered Warframes, which had made the Warframe backtest look higher than it really was (41% instead of 56%).
+
+- **1.37** — 00:09 CET · [#37](https://github.com/NotReliance/archimedia-advisor/pull/37)
+  After a second wiki check, made one hint more exact (Brief Respite restores shields before Framecurse Syndrome takes 150 away, making it weaker there) and added one new hint for Stage Defense (healing over time pauses for a few seconds whenever Flare is hit).
+
+## 2026-12-30
+
+- **1.36** — 23:59 CET · [#36](https://github.com/NotReliance/archimedia-advisor/pull/36)
+  Added four wiki-backed mission hints covering healing defense targets like Flare, Vazarin's Protective Sling on Flare, Legacyte damage limits, and the conflict between Vamp Rock and Vampyric Liminus when both are active at once.
+
+- **1.35** — 23:39 CET · [#35](https://github.com/NotReliance/archimedia-advisor/pull/35)
+  Fixed screenshot scanning missing the "not in arsenal" warning triangle behind large Warframes like Inaros.
+
+- **1.34** — 23:30 CET · [#34](https://github.com/NotReliance/archimedia-advisor/pull/34)
+  Improved screenshot scanning so warning triangles are detected reliably even behind large items (such as Rhino or Staticor) and on cropped screenshots with different menu themes.
+
+- **1.33** — 23:24 CET · [#33](https://github.com/NotReliance/archimedia-advisor/pull/33)
+  Added a "Questions or feedback?" card at the bottom of the app with a button that copies the owner's Discord name (`reliance`).
+
+- **1.32** — 23:16 CET · [#32](https://github.com/NotReliance/archimedia-advisor/pull/32)
+  Added 33 wiki-checked mods, auras, companions and Focus school tips that counter active restrictions, placed in a folded "Mods and arcanes that help" list under each restriction so the card stays manageable on phones.
+
+- **1.31** — 23:09 CET · [#31](https://github.com/NotReliance/archimedia-advisor/pull/31)
+  Added 21 arcane tips that help against active restrictions and filtered them by Warframe traits so frames like Hildryn or Inaros do not see energy or shield arcanes that cannot work for them.
+
+- **1.30** — 22:58 CET · [#27](https://github.com/NotReliance/archimedia-advisor/pull/27)
+  Added the "Read a screenshot" button, paste support and preview card: you can pick or paste a screenshot of your weekly offering, review all 12 detected items (including "not owned" warning triangles), fix anything unsure, and apply them with Undo support — all locally on your device.
+
+- **1.29** — 22:53 CET · [#30](https://github.com/NotReliance/archimedia-advisor/pull/30)
+  Added new or more exact hints for 16 mission twists and 5 risks (11 twists and 2 risks were completely new), plus 5 hints for missions and a weekly tip on Murmur, Scaldra and Techrot damage weaknesses.
+
+- **1.28** — 22:52 CET · [#29](https://github.com/NotReliance/archimedia-advisor/pull/29)
+  Developer tool and docs only: added `test/backtest.js` to measure how often the scoring engine matches what players actually picked in the forum thread. First result: Warframes 56% (which turned out too high and was corrected in 1.38) and weapons 58%.
+
+- **1.27** — 22:51 CET · [#28](https://github.com/NotReliance/archimedia-advisor/pull/28)
+  Checked every restriction, mission twist, risk and Warframe trait against the Warframe Wiki and corrected several mistakes — for example, Channeled Greed only drains shields while a channeled ability is active rather than permanently.
+
+- **1.26** — 21:26 CET · [#26](https://github.com/NotReliance/archimedia-advisor/pull/26)
+  Added the local screenshot recognition engine (`scan.js`) and outline fingerprints (`data/prints.js`) for 441 Warframes and weapons so the app can read offered items directly in the browser without uploading images. The button for it came with 1.30.
+
+- **1.25** — 20:53 CET · [#25](https://github.com/NotReliance/archimedia-advisor/pull/25)
+  Fixed a bug where deleting items from the sample week and entering your own left the sample missions and restrictions mixed into your week. Your first own entry now clears the entire sample week cleanly.
+
+- **1.24** — 18:47 CET · [#24](https://github.com/NotReliance/archimedia-advisor/pull/24)
+  Task list update only: marked finished tasks and recorded work starting on screenshot recognition.
+
+- **1.23** — 18:45 CET · [#23](https://github.com/NotReliance/archimedia-advisor/pull/23)
+  Code comments only: added plain-English explanations throughout `components.js`, `styles.css` and `index.html`, with no behavior changes.
+
+- **1.22** — 18:37 CET · [#22](https://github.com/NotReliance/archimedia-advisor/pull/22)
+  Code comments only: added plain-English explanations throughout `app.js`, `weekly.js` and `sw.js`, with no behavior changes.
+
+- **1.21** — 18:35 CET · [#21](https://github.com/NotReliance/archimedia-advisor/pull/21)
+  Added 21 more player tips covering 15 additional restrictions (bringing coverage to 21 of 25 restrictions) and added a newcomer note for players missing many offered items.
+
+- **1.20** — 18:24 CET · [#20](https://github.com/NotReliance/archimedia-advisor/pull/20)
+  Added the newcomer help interface: a collapsible 3-step "Getting started" guide on first visit, "Before you start" unlock requirements, a 12-term glossary, and inline "?" help buttons next to key concepts.
+
+- **1.19** — 17:36 CET · [#19](https://github.com/NotReliance/archimedia-advisor/pull/19)
+  Data and tests only: wrote and wiki-checked the newcomer guide, unlock checklist and glossary texts in `data/help.js` ahead of the interface in 1.20.
+
+- **1.18** — 17:35 CET · [#18](https://github.com/NotReliance/archimedia-advisor/pull/18)
+  Added backup weapons: entering a fourth weapon in a slot saves it as a persistent backup weapon from week to week, and the recommendation names your best backup weapon whenever a weapon slot is skipped.
+
+- **1.17** — 09:01 CET · [#17](https://github.com/NotReliance/archimedia-advisor/pull/17)
+  Added the "Tips from players" card showing restriction-specific and general weekly tips with source links, automatically hiding any tip that an active restriction blocks (such as on-call crew under Gear Embargo).
+
+- **1.16** — 08:32 CET · [#15](https://github.com/NotReliance/archimedia-advisor/pull/15)
+  Task list and docs only: added newcomer help to the plan and fixed two small wording details in `data/README.md`.
+
+- **1.15** — 08:31 CET · [#16](https://github.com/NotReliance/archimedia-advisor/pull/16)
+  Linked 174 of the 185 forum runs directly to their exact post instead of just the thread page, showing run dates in the Sources line.
+
+- **1.14** — 08:30 CET · [#14](https://github.com/NotReliance/archimedia-advisor/pull/14)
+  Added the "Load this week" button to fetch the current EDA and ETA missions, deviations and risks automatically from `api.warframestat.us`, with a compact summary and expandable manual editor.
+
+- **1.13** — 08:22 CET · [#13](https://github.com/NotReliance/archimedia-advisor/pull/13)
+  Code comments and docs only: added plain-English explanations to `engine.js` and `update.py` and documented every data field in `data/README.md`, with no behavior changes.
+
+- **1.12** — 08:22 CET · [#12](https://github.com/NotReliance/archimedia-advisor/pull/12)
+  Made saved build links appear in the "Why ...?" card even for items that have no forum runs or conflicts yet, and improved automatic labels for untitled build links.
+
+- **1.11** — 08:14 CET · [#11](https://github.com/NotReliance/archimedia-advisor/pull/11)
+  Task list update only: planned plain-English code comments for non-programmers.
+
+- **1.10** — 08:12 CET · [#9](https://github.com/NotReliance/archimedia-advisor/pull/9)
+  Added personal `https://` build links per Warframe and weapon, saved in your browser and shown alongside the item and in the recommendation.
+
+- **1.9** — 08:07 CET · [#8](https://github.com/NotReliance/archimedia-advisor/pull/8)
+  Cached shown Warframe and weapon images in the browser's service worker (up to 100 images) so they stay available offline without storing game images in the repository.
+
+- **1.8** — 08:00 CET · [#10](https://github.com/NotReliance/archimedia-advisor/pull/10)
+  Fixed two bugs found after 1.6: the delete button under "Your runs" had been squeezed to 0 px width by the new picture column, and the Warframe Brysko had been skipped during item updates.
+
+- **1.7** — 07:57 CET · [#7](https://github.com/NotReliance/archimedia-advisor/pull/7)
+  Added weekly buff dropdowns for the Warframe, primary, secondary and melee slots so you can enter this week's slot buffs in the app.
+
+- **1.6** — 07:42 CET · [#5](https://github.com/NotReliance/archimedia-advisor/pull/5)
+  Added Warframe and weapon images (loaded from `cdn.warframestat.us`) and source links to the Warframe Wiki and forum thread pages behind every score, restriction and mission twist.
+
+- **1.5** — 07:38 CET · [#2](https://github.com/NotReliance/archimedia-advisor/pull/2)
+  Scoring engine update: added the 11 weekly slot buffs so buffed slots are less likely to be skipped and interact with active restrictions (such as +200% Ability Duration with Abbreviated Abilities). The fields for it came with 1.7.
+
+- **1.4** — 07:35 CET · [#6](https://github.com/NotReliance/archimedia-advisor/pull/6)
+  Made the app installable as a Progressive Web App (PWA) on phones and desktops with icons and an offline service worker, while still working when opening `index.html` directly from disk.
+
+- **1.3** — 07:28 CET · [#3](https://github.com/NotReliance/archimedia-advisor/pull/3)
+  Workflow rules only: updated `AGENTS.md` with pull request review and merge rules.
+
+- **1.2** — 07:26 CET · [#4](https://github.com/NotReliance/archimedia-advisor/pull/4)
+  Fixed layout wrapping, text truncation and spacing across phone, tablet and desktop screens in both EDA/ETA modes and dark/light themes.
+
+- **1.1** — 07:09 CET · [#1](https://github.com/NotReliance/archimedia-advisor/pull/1)
+  Added the `darkreader-lock` meta tag so the Dark Reader browser extension stops recoloring the app's built-in dark theme.
+
+- **1.0** — 06:08 CET · initial release (`10ecb90`, `a0a26ef`)
+  First version of Archimedea Advisor: static web app for EDA and ETA with quick entry, equipment ownership states, backup Warframes, mission/restriction inputs, loadout scoring from player runs and hand-set rules, skip-impact chart, dark and light themes, and local run tracking.
