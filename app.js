@@ -297,9 +297,11 @@
       + `(updated ${UI.esc(UI.date(RUNS.updated))}). The score counts how often an item was picked when it `
       + `was offered and how the run went. A few regular posters supply many of the runs, which is why Ivara `
       + `and Frost rank high. Which Warframes fit which restrictions is derived from ability texts. The weights `
-      + `are set by hand, not measured, and live in data/rules.js. Damage is not calculated. Restrictions and `
-      + `missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. Items and `
-      + `images: <a href="https://github.com/WFCD/warframe-items">WFCD</a>. Game images © Digital Extremes. `
+      + `are set by hand, not measured, and live in data/rules.js. Damage is not calculated. `
+      + `Weapon play time shares of Mastery Rank 20 to 30 players come from `
+      + `<a href="https://www.warframe.com/en/community/stats">Digital Extremes’ annual statistics</a>. `
+      + `Restrictions and missions: <a href="https://wiki.warframe.com/w/Temporal_Archimedea">Warframe Wiki</a>. `
+      + `Items and images: <a href="https://github.com/WFCD/warframe-items">WFCD</a>. Game images © Digital Extremes. `
       + `Fan project, not affiliated with Digital Extremes.`;
     // Hidden live region for screen readers: announces the new recommended loadout and points total.
     $("live").textContent = result.empty ? "" : `${UI.names(result).join(", ")}, ${result.points} of 37`;
@@ -742,6 +744,12 @@
       list.splice(list.indexOf(d.name), 1);
       if (d.arg[0] !== "X") edited();
     }),
+    // Open or close the "Add build link" form beneath one equipment item.
+    toggleLink: d => {
+      if (open.has(d.arg)) open.delete(d.arg);
+      else open.add(d.arg);
+      render();
+    },
     // Delete one saved build link from an item, cleaning up the entry if it was the last link.
     removeLink: d => update(() => {
       const list = state.links && state.links[d.arg];

@@ -381,11 +381,12 @@ textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   border-top: 1px solid var(--line);
   padding: 4px 0;
 }
 li.item { grid-template-columns: minmax(0, 1fr) auto; }
+.item-title { overflow-wrap: break-word; }
 .item strong { font-weight: 600; line-height: 1.25; display: block; }
 .item .muted { display: block; line-height: 1.3; }
 /* Crosses out items you marked as "Don't own" so it is clear at a glance they are skipped. */
@@ -411,15 +412,30 @@ li.item { grid-template-columns: minmax(0, 1fr) auto; }
   place-items: center;
 }
 .states .ico { width: 16px; height: 16px; }
-.states button[aria-pressed=true] i { border-color: currentColor; background: currentColor; }
-.states button[aria-pressed=true] .ico { stroke: var(--card); stroke-width: 3; }
+.states button[aria-pressed=true] i,
+.states .link-btn[aria-expanded=true] i { border-color: currentColor; background: currentColor; }
+.states button[aria-pressed=true] .ico,
+.states .link-btn[aria-expanded=true] .ico { stroke: var(--card); stroke-width: 3; }
 .states .g[aria-pressed=true], .legend .g { color: var(--good); }
 .states .o[aria-pressed=true], .legend .o { color: var(--warn); }
 .states .x[aria-pressed=true], .legend .x { color: var(--bad); }
+/* Link button is highlighted when the item already has saved build links or its form is open. */
+.states .link-btn.has-links,
+.states .link-btn[aria-expanded=true] { color: var(--strong); }
+.states .link-btn.has-links i { border-color: var(--strong); }
 .states .del .ico { width: 19px; height: 19px; }
 
-/* Saved build links and the collapsible "Add build link" form beneath each item. */
-.item-links { grid-column: 1 / -1; margin-top: -4px; }
+/* On phones the buttons stay beside the name while its longest word fits, otherwise they move to a second row. */
+@container (max-width: 420px) {
+  .item { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+  .item .art { width: 34px; height: 34px; }
+  .item-title { flex: 1 1 0; min-width: min-content; }
+  .item .states { margin-left: auto; }
+  .item-links { flex: 1 0 100%; }
+}
+
+/* Saved build links and the on-demand "Add build link" form beneath an item. */
+.item-links { grid-column: 1 / -1; }
 .build-list { list-style: none; margin: 0; padding: 0; }
 .build-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
 .build-item a {
@@ -442,8 +458,7 @@ li.item { grid-template-columns: minmax(0, 1fr) auto; }
   color: var(--muted);
 }
 .del-link .ico { width: 16px; height: 16px; }
-.add-link > summary { font-size: 14px; color: var(--muted); padding-right: 8px; }
-.link-form { display: grid; gap: 8px; padding: 2px 8px 8px 0; }
+.link-form { display: grid; gap: 8px; padding: 4px 8px 8px 0; }
 .link-form input { margin-top: 3px; color: var(--text); font-size: 16px; }
 .link-error { margin: 0; color: var(--bad); font-size: 14px; }
 .link-error:empty { display: none; }

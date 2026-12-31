@@ -51,7 +51,8 @@
     F: "M12 2l8 4v6c0 5-3.500 8-8 10-4.500-2-8-5-8-10V6zM8 11l4 2 4-2M12 13v5",
     P: "M2 13h13l1-2h6v3h-5l-1 2h-5l-1 4H7l1-4H4l-2 2z",
     S: "M3 7h18v5h-9l-1 2H9l-1 6H4l1-8H3z",
-    M: "M4 20L15 7l6-4-3 7L6 21zM5 15l5 5"
+    M: "M4 20L15 7l6-4-3 7L6 21zM5 15l5 5",
+    link: "M10 14a4 4 0 005.6 0l2.8-2.8a4 4 0 00-5.6-5.6L11.2 7.2M14 10a4 4 0 00-5.6 0l-2.8 2.8a4 4 0 005.6 5.6l1.6-1.6"
   };
 
   // Wraps one path from PATH into a decorative <svg> icon (aria-hidden so screen readers skip it).
@@ -344,7 +345,10 @@
     );
     const links = itemLinks(st, key);
     const openKey = "link:" + group + name;
-    const savedList = !links.length
+    const formOpen = h.isOpen(openKey);
+    const hasLinks = links.length > 0;
+    // Saved links stay visible right beneath the item so every saved build is one tap away.
+    const savedList = !hasLinks
       ? ""
       : `<ul class="build-list">`
         + links.map((entry, idx) => (
@@ -353,21 +357,29 @@
           + `data-index="${idx}" aria-label="Remove link ${esc(linkLabel(entry))}">${icon("missing")}</button></li>`
         )).join("")
         + `</ul>`;
-    const addForm = `<details class="add-link" data-open="${esc(openKey)}"${h.isOpen(openKey) ? " open" : ""}>`
-      + `<summary>Add build link</summary>`
-      + `<form class="link-form" data-link-key="${esc(key)}" data-open-key="${esc(openKey)}" novalidate>`
-      + `<label>Link (https://)<input type="url" name="u" placeholder="https://overframe.gg/..." autocomplete="off"></label>`
-      + `<label>Title (optional)<input type="text" name="t" placeholder="e.g. Steel Path EDA" maxlength="120" autocomplete="off"></label>`
-      + `<button type="submit" class="btn">Save link</button>`
-      + `<p class="link-error" role="status"></p></form></details>`;
+    // The "Add build link" form only renders when the item's link button is tapped, keeping the list short.
+    const addForm = !formOpen
+      ? ""
+      : `<form class="link-form" data-link-key="${esc(key)}" data-open-key="${esc(openKey)}" novalidate>`
+        + `<label>Link (https://)<input type="url" name="u" placeholder="https://overframe.gg/..." autocomplete="off"></label>`
+        + `<label>Title (optional)<input type="text" name="t" placeholder="e.g. Steel Path EDA" maxlength="120" autocomplete="off"></label>`
+        + `<button type="submit" class="btn">Save link</button>`
+        + `<p class="link-error" role="status"></p></form>`;
+    const linkLabelText = hasLinks
+      ? `${links.length} saved build ${links.length === 1 ? "link" : "links"}, add another`
+      : "Add build link";
+    const linkBtn = `<button type="button" class="link-btn${hasLinks ? " has-links" : ""}" `
+      + `data-act="toggleLink" data-arg="${esc(openKey)}" aria-expanded="${formOpen}" `
+      + `aria-label="${esc(name)}: ${linkLabelText}" title="Add build link"><i>${icon("link")}</i></button>`;
+    const linksBlock = hasLinks || formOpen ? `<div class="item-links">${savedList}${addForm}</div>` : "";
     return `<div class="item${ownedState === "x" ? " missing" : ""}">`
       + `${art(h, slot, name, icon(slot))}`
-      + `<div><strong>${esc(name)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div>`
+      + `<div class="item-title"><strong>${esc(name)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div>`
       + `<div class="states">${stateBtn("g", "built", "Built")}${stateBtn("o", "none", "No build")}`
-      + `${stateBtn("x", "missing", "Don't own")}`
+      + `${stateBtn("x", "missing", "Don't own")}${linkBtn}`
       + `<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(name)}" `
       + `aria-label="Remove ${esc(name)}">${icon("trash")}</button></div>`
-      + `<div class="item-links">${savedList}${addForm}</div></div>`;
+      + `${linksBlock}</div>`;
   }
 
   // Dropdown for choosing the weekly buff (for example "+300% Damage") on one equipment slot.
