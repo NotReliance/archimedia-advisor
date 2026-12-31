@@ -263,19 +263,39 @@
   // On phones, the URL hash (#result vs anything else) switches between the Input view and the Result view.
   const view = () => (location.hash === "#result" ? "result" : "input");
 
+  // Helpers for moving keyboard focus cleanly after a redraw without scrolling the page unexpectedly.
+  const isVisible = el => Boolean(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+  const focusEl = (el, scroll = false) => {
+    if (el && el !== document.activeElement) el.focus({ preventScroll: !scroll });
+  };
+  const focusFirst = (selectors, scroll = false) => {
+    for (const sel of selectors) {
+      const match = [...document.querySelectorAll(sel)].find(isVisible);
+      if (match) {
+        focusEl(match, scroll);
+        return true;
+      }
+    }
+    return false;
+  };
+
   // Redraws every dynamic area of index.html from the current state and result.
   // Before replacing HTML, it remembers which button or input had keyboard focus and restores focus afterwards,
   // so keyboard users do not lose their place when clicking a toggle.
   function render() {
     const active = document.activeElement;
     let restoreSelector = null;
+    let activeAct = "";
     if (active && active !== document.body) {
       if (active.id) {
-        restoreSelector = "#" + active.id;
+        restoreSelector = "#" + CSS.escape(active.id);
       } else if (active.dataset.act) {
-        restoreSelector = `[data-act="${active.dataset.act}"][data-arg="${CSS.escape(active.dataset.arg || "")}"]`
-          + (active.dataset.state ? `[data-state="${active.dataset.state}"]` : "")
-          + (active.dataset.name ? `[data-name="${CSS.escape(active.dataset.name)}"]` : "");
+        activeAct = active.dataset.act;
+        restoreSelector = `[data-act="${CSS.escape(activeAct)}"]`
+          + (active.dataset.arg !== undefined ? `[data-arg="${CSS.escape(active.dataset.arg)}"]` : "")
+          + (active.dataset.state ? `[data-state="${CSS.escape(active.dataset.state)}"]` : "")
+          + (active.dataset.name ? `[data-name="${CSS.escape(active.dataset.name)}"]` : "")
+          + (active.dataset.index !== undefined ? `[data-index="${CSS.escape(active.dataset.index)}"]` : "");
       }
     }
 
@@ -317,8 +337,13 @@
     $("live").textContent = result.empty ? "" : `${UI.names(result).join(", ")}, ${result.points} of 37`;
 
     if (restoreSelector) {
-      const target = document.querySelector(restoreSelector);
-      if (target && target !== document.activeElement) target.focus({ preventScroll: true });
+      const target = [...document.querySelectorAll(restoreSelector)].find(isVisible);
+      if (target) {
+        focusEl(target);
+      } else if (activeAct === "setTheme") {
+        // On narrow phones the active theme button is hidden, so move focus to the newly visible theme button.
+        focusFirst(['[data-act="setTheme"]']);
+      }
     }
   }
 
@@ -710,6 +735,10 @@
       withdrawDeleted();
     }
     update();
+    // If focus was on the send/withdraw button (which became disabled or swapped), keep focus in the share panel.
+    if (document.activeElement === document.body || (document.activeElement && document.activeElement.closest(".share"))) {
+      focusFirst(method === "POST" ? ['[data-act="withdrawRun"]', '[data-act="sendRun"]'] : ['[data-act="sendRun"]', '[data-act="withdrawRun"]']);
+    }
   }
 
   // Copies text to the clipboard. If the browser blocks clipboard access, puts the text into the JSON text
@@ -769,8 +798,11 @@
         scrollTo(0, 0);
       }
     },
-    // Dismiss the newcomer guide ("Close").
-    closeGuide: () => update(() => { state.guideClosed = true; }),
+    // Dismiss the newcomer guide ("Close") and return focus to the header "?" button.
+    closeGuide: () => {
+      update(() => { state.guideClosed = true; });
+      focusFirst(['[data-act="toggleGuide"]']);
+    },
     // Open or close one of the inline "?" help explanations without saving to localStorage.
     toggleTerm: d => {
       const key = "term:" + d.arg;
@@ -778,10 +810,13 @@
       else open.add(key);
       render();
     },
-    // Smoothly scroll to the Backup Warframes section (used by the helper link in the Equipment section).
+    // Scroll to the Backup Warframes section and move focus there (respecting reduced-motion preferences).
     jumpBackup: () => {
       const el = $("backup-frames");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!el) return;
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      focusEl(el);
     },
     // Clear the current mode's week and keep a copy in "undo" so you can restore it with one click.
     newWeek: () => {
@@ -790,6 +825,7 @@
       weeklyNote = "";
       $("message").textContent = "";
       update(() => { state[state.mode] = emptyWeek(); });
+      focusFirst(['[data-act="undo"]', '[data-act="newWeek"]']);
     },
     // Restore the week saved before the last bulk action, plus only the item states that a screenshot set to "x"
     // (if they are still "x", so states set by hand afterwards are kept).
@@ -807,6 +843,7 @@
         undo = null;
         undoOwned = null;
       });
+      focusFirst(['[data-act="newWeek"]']);
     },
     // Download this week's missions, deviations, risks and restrictions from warframestat.us.
     // Replaces the sample week cleanly, or keeps your already-entered items and buffs if you edited the week.
@@ -918,27 +955,55 @@
       else state.owned[d.arg] = d.state;
     }),
     // Remove one Warframe or weapon from the offered list or from a backup list ("X" = backup frames,
-    // "XP"/"XS"/"XM" = backup weapons).
-    removeItem: d => update(() => {
+    // "XP"/"XS"/"XM" = backup weapons). Move focus to a neighbouring remove button so keyboard users keep their place.
+    removeItem: d => {
       const list = d.arg === "X"
         ? state.backup
         : d.arg[0] === "X" ? state.spare[d.arg[1]] : week()[d.arg];
-      list.splice(list.indexOf(d.name), 1);
-      if (d.arg[0] !== "X") edited();
-    }),
+      const idx = list.indexOf(d.name);
+      update(() => {
+        if (idx >= 0) list.splice(idx, 1);
+        if (d.arg[0] !== "X") edited();
+      });
+      const buttons = [...document.querySelectorAll(`[data-act="removeItem"][data-arg="${CSS.escape(d.arg)}"]`)];
+      const next = buttons[Math.min(idx, buttons.length - 1)];
+      if (next) {
+        focusEl(next);
+      } else {
+        const groupId = d.arg === "X" ? "backup-frames" : d.arg[0] === "X" ? "backup-weapons" : `group-${d.arg}`;
+        focusFirst([`#${groupId}`]);
+      }
+    },
     // Open or close the "Add build link" form beneath one equipment item.
     toggleLink: d => {
-      if (open.has(d.arg)) open.delete(d.arg);
-      else open.add(d.arg);
+      const opening = !open.has(d.arg);
+      if (opening) open.add(d.arg);
+      else open.delete(d.arg);
       render();
+      if (opening) {
+        const input = document.querySelector(`form.link-form[data-open-key="${CSS.escape(d.arg)}"] input[name="u"]`);
+        if (input) focusEl(input);
+      }
     },
     // Delete one saved build link from an item, cleaning up the entry if it was the last link.
-    removeLink: d => update(() => {
-      const list = state.links && state.links[d.arg];
-      if (!Array.isArray(list)) return;
-      list.splice(+d.index, 1);
-      if (!list.length) delete state.links[d.arg];
-    }),
+    removeLink: d => {
+      const idx = +d.index;
+      const active = document.activeElement;
+      const itemEl = active && active.closest && active.closest(".item");
+      const toggleBtn = itemEl && itemEl.querySelector('[data-act="toggleLink"]');
+      const openKey = toggleBtn && toggleBtn.dataset.arg;
+      update(() => {
+        const list = state.links && state.links[d.arg];
+        if (!Array.isArray(list)) return;
+        list.splice(idx, 1);
+        if (!list.length) delete state.links[d.arg];
+      });
+      const sel = `[data-act="removeLink"][data-arg="${CSS.escape(d.arg)}"]`;
+      const buttons = [...document.querySelectorAll(sel)];
+      const next = buttons[Math.min(idx, buttons.length - 1)];
+      if (next) focusEl(next);
+      else if (openKey) focusFirst([`[data-act="toggleLink"][data-arg="${CSS.escape(openKey)}"]`]);
+    },
     // Turn a restriction on or off for this week (at most 4 can be active at once).
     toggleMod: d => {
       const list = week().mods;
@@ -992,24 +1057,31 @@
     }),
     // Remove one of your recorded personal runs and rebuild the scoring engine without it. If it was the run of the
     // week you see in EDA or ETA, its button is no longer pressed.
-    deleteRun: d => update(() => {
-      const run = state.ownRuns[+d.arg];
-      for (const mode of ["EDA", "ETA"]) {
-        if (savedRun(mode) !== run) continue;
-        delete state[mode].feedback;
-        delete state[mode].run;
-      }
-      state.ownRuns.splice(+d.arg, 1);
-      alsoWithdraw(run);
-      withdrawDeleted();
-      rebuildEngine();
-    }),
+    deleteRun: d => {
+      const idx = +d.arg;
+      update(() => {
+        const run = state.ownRuns[idx];
+        for (const mode of ["EDA", "ETA"]) {
+          if (savedRun(mode) !== run) continue;
+          delete state[mode].feedback;
+          delete state[mode].run;
+        }
+        state.ownRuns.splice(idx, 1);
+        alsoWithdraw(run);
+        withdrawDeleted();
+        rebuildEngine();
+      });
+      const buttons = [...document.querySelectorAll('[data-act="deleteRun"]')];
+      const next = buttons[Math.min(idx, buttons.length - 1)];
+      if (next) focusEl(next);
+      else focusFirst(["details:has(#own-runs) > summary"]);
+    },
     // Send this week's run without a name, or take it back.
     sendRun: () => shareRun("POST"),
     withdrawRun: () => shareRun("DELETE"),
     // Copy the AI extraction prompt (data/prompt.js) to the clipboard.
     copyPrompt: () => copy(PROMPT, "Prompt copied."),
-    // Copy the Discord name of the owner from the contact card. The button itself says if it worked.
+    // Copy the Discord name of the owner from the contact card. The button itself says if it worked, and #live announces it.
     copyName: async d => {
       let answer = "Copied";
       try {
@@ -1018,6 +1090,9 @@
         answer = "Please copy it by hand";
       }
       document.querySelectorAll('[data-act="copyName"]').forEach(button => { button.textContent = answer; });
+      $("live").textContent = answer === "Copied"
+        ? "Discord name copied."
+        : `Could not copy automatically. Discord name is ${d.arg}.`;
     },
     // Copy all imported and personal runs as JSON (without the internal fields, so it matches runs.js).
     exportRuns: () => {
@@ -1069,6 +1144,7 @@
       scan.editing = null;
       scan.query = "";
       render();
+      focusFirst([`[data-act="scanEdit"][data-arg="${CSS.escape(d.arg)}"]`]);
     },
     // Toggle the "Not in your arsenal" mark on one tile in the screenshot preview.
     scanSign: d => {
@@ -1085,6 +1161,7 @@
       scanReq++;
       scan = null;
       render();
+      focusFirst(["#scan-btn"]);
     },
     // Copy all twelve items from the screenshot preview into the active mode's week (EDA or ETA).
     // Clears the sample week first if it was still active, marks signed tiles as "x" (Don't own),
@@ -1126,6 +1203,7 @@
         edited();
       });
       $("message").textContent = `Loaded items from the screenshot for ${state.mode}.`;
+      focusFirst(["#scan-btn"]);
     }
   };
 
@@ -1192,8 +1270,13 @@
   // page and check which control was clicked, submitted or changed.
   // ---------------------------------------------------------------------------------------------------------
 
-  // Clicks on any button or link that has a data-act attribute.
+  // Clicks on the skip link or any button/link that has a data-act attribute.
   document.addEventListener("click", event => {
+    if (event.target.closest(".skip-link")) {
+      event.preventDefault();
+      focusFirst(view() === "result" ? ["#result-panel", "#input-panel"] : ["#input-panel", "#result-panel"], true);
+      return;
+    }
     const button = event.target.closest("[data-act]");
     if (button) actions[button.dataset.act](button.dataset);
   });
@@ -1211,12 +1294,14 @@
       return;
     }
     const key = form.dataset.linkKey;
+    const openKey = form.dataset.openKey;
     const title = form.elements.t.value.trim().slice(0, 120);
-    open.delete(form.dataset.openKey);
+    open.delete(openKey);
     update(() => {
       if (!state.links) state.links = {};
       (state.links[key] = state.links[key] || []).push(title ? { u: url, t: title } : { u: url });
     });
+    focusFirst([`[data-act="toggleLink"][data-arg="${CSS.escape(openKey)}"]`]);
   });
 
   // Changing a weekly buff dropdown (buff-F/P/S/M), a mission/deviation/risk dropdown (m0-n, m0-dev, m0-risk0) or
@@ -1284,12 +1369,61 @@
     if (box) box.innerHTML = UI.ScanMatches(slot, idx, scanMatches(slot, scan.query));
   });
   document.addEventListener("keydown", event => {
-    if (event.target.id !== "scan-search" || event.key !== "Enter") return;
-    event.preventDefault();
-    const slot = event.target.dataset.slot;
-    const idx = +event.target.dataset.index;
-    const first = scanMatches(slot, scan.query)[0];
-    if (first) actions.scanPick({ arg: slot + idx, name: first });
+    if (event.target.id === "scan-search" && event.key === "Enter") {
+      event.preventDefault();
+      const slot = event.target.dataset.slot;
+      const idx = +event.target.dataset.index;
+      const first = scanMatches(slot, scan.query)[0];
+      if (first) actions.scanPick({ arg: slot + idx, name: first });
+      return;
+    }
+    if (event.key !== "Escape") return;
+    // Close open inline panels, forms, or suggestions with Escape and return focus to their trigger.
+    if (event.target.id === "scan-search" && scan && scan.items) {
+      const key = event.target.dataset.slot + event.target.dataset.index;
+      scan.editing = null;
+      scan.query = "";
+      render();
+      focusFirst([`[data-act="scanEdit"][data-arg="${CSS.escape(key)}"]`]);
+      return;
+    }
+    const linkForm = event.target.closest && event.target.closest("form.link-form");
+    if (linkForm) {
+      const openKey = linkForm.dataset.openKey;
+      open.delete(openKey);
+      render();
+      focusFirst([`[data-act="toggleLink"][data-arg="${CSS.escape(openKey)}"]`]);
+      return;
+    }
+    if (event.target.id === "quick" && $("suggestions").innerHTML) {
+      $("suggestions").innerHTML = "";
+      return;
+    }
+    const helpBtn = event.target.closest && event.target.closest('[data-act="toggleTerm"][aria-expanded="true"]');
+    if (helpBtn) {
+      open.delete("term:" + helpBtn.dataset.arg);
+      render();
+      focusFirst([`[data-act="toggleTerm"][data-arg="${CSS.escape(helpBtn.dataset.arg)}"]`]);
+      return;
+    }
+    const helpBox = event.target.closest && event.target.closest(".help-box");
+    if (helpBox) {
+      const container = helpBox.parentElement;
+      const trigger = container && container.querySelector('[data-act="toggleTerm"][aria-expanded="true"]');
+      if (trigger) {
+        open.delete("term:" + trigger.dataset.arg);
+        render();
+        focusFirst([`[data-act="toggleTerm"][data-arg="${CSS.escape(trigger.dataset.arg)}"]`]);
+      }
+      return;
+    }
+    if (event.target.closest && event.target.closest(".guide")) {
+      actions.closeGuide();
+      return;
+    }
+    if (event.target.closest && event.target.closest(".scan-panel")) {
+      actions.scanCancel();
+    }
   });
 
   // Screenshot file picker, PC Ctrl+V image paste, and drag-and-drop onto the Quick entry card.
@@ -1344,10 +1478,14 @@
     }
   });
 
-  // On mobile, switching the URL hash (#input / #result) redraws the view and scrolls back to the top.
+  // On mobile, switching the URL hash (#input / #result) redraws the view, scrolls to the top, and moves focus
+  // into the newly shown panel so keyboard and screen-reader users do not lose their place.
   addEventListener("hashchange", () => {
     render();
     scrollTo(0, 0);
+    if (document.activeElement === document.body) {
+      focusEl($(view() === "result" ? "result-panel" : "input-panel"));
+    }
   });
 
   // ---------------------------------------------------------------------------------------------------------

@@ -184,7 +184,7 @@
 
   // Builds a pressable toggle button wired to app.js via data-act and data-arg.
   const toggle = (act, arg, on, label, cls = "") => (
-    `<button data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${Boolean(on)}"`
+    `<button type="button" data-act="${act}" data-arg="${esc(arg)}" aria-pressed="${Boolean(on)}"`
     + `${cls ? ` class="${cls}"` : ""}>${label}</button>`
   );
 
@@ -315,7 +315,7 @@
       ? ""
       : `<p class="muted">Tap to add</p><div class="chips">`
         + list.map(item => (
-          `<button class="chip" data-act="addTerm" data-arg="${esc(item.k)}" data-name="${esc(item.n)}">`
+          `<button type="button" class="chip" data-act="addTerm" data-arg="${esc(item.k)}" data-name="${esc(item.n)}">`
           + `${esc(item.n)}<span class="muted">${esc(item.label)}</span></button>`
         )).join("")
         + `</div>`
@@ -331,7 +331,7 @@
         ? "This is your week. States like “Built” are remembered for next time."
         : "This is your week. Add your offered equipment above, or read a screenshot.";
     return `<section class="card notice"><p>${text}</p>`
-      + `<button class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">`
+      + `<button type="button" class="btn" data-act="${h.canUndo ? "undo" : "newWeek"}">`
       + `${h.canUndo ? "Undo" : "New week"}</button></section>`;
   };
 
@@ -344,7 +344,7 @@
     const variants = info.v.filter(v => v !== name);
     const extra = slot === "F" ? "" : [info.i ? "Incarnon" : "", variants.join(", ")].filter(Boolean).join(" · ");
     const stateBtn = (code, ico, label) => (
-      `<button class="${code}" data-act="setState" data-arg="${esc(key)}" data-state="${code}" `
+      `<button type="button" class="${code}" data-act="setState" data-arg="${esc(key)}" data-state="${code}" `
       + `aria-pressed="${ownedState === code}" aria-label="${esc(name)}: ${label}" title="${label}">`
       + `<i>${icon(ico)}</i></button>`
     );
@@ -382,7 +382,7 @@
       + `<div class="item-title"><strong>${esc(name)}</strong>${extra ? `<span class="muted">${esc(extra)}</span>` : ""}</div>`
       + `<div class="states">${stateBtn("g", "built", "Built")}${stateBtn("o", "none", "No build")}`
       + `${stateBtn("x", "missing", "Don't own")}${linkBtn}`
-      + `<button class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(name)}" `
+      + `<button type="button" class="del" data-act="removeItem" data-arg="${group}" data-name="${esc(name)}" `
       + `aria-label="Remove ${esc(name)}">${icon("trash")}</button></div>`
       + `${linksBlock}</div>`;
   }
@@ -402,7 +402,7 @@
   // weekly buff select, and item rows.
   const EquipmentGroup = (st, h, slot) => {
     const list = h.week[slot];
-    return `<section class="card group"><h3>${icon(slot)}${SLOT[slot]}<span class="muted">${list.length}/3</span></h3>`
+    return `<section class="card group" id="group-${slot}" tabindex="-1"><h3>${icon(slot)}${SLOT[slot]}<span class="muted">${list.length}/3</span></h3>`
       + `${BuffSelect(h, slot)}`
       + (list.map(name => EquipmentItem(st, h, slot, slot, name)).join("")
         || '<p class="muted" style="margin:0 0 6px">Nothing entered yet.</p>')
@@ -411,7 +411,7 @@
 
   // Persistent list of Backup Warframes used when skipping the rolled Warframe slot pays off.
   const BackupFrames = (st, h) => (
-    `<section class="card group" id="backup-frames"><h3>${icon("F")}Backup Warframes${termBtn(h, "backup")}</h3>`
+    `<section class="card group" id="backup-frames" tabindex="-1"><h3>${icon("F")}Backup Warframes${termBtn(h, "backup")}</h3>`
     + `${termBox(h, "backup")}`
     + `<p class="muted" style="margin:0 0 6px">Used when giving up the Warframe points pays off. `
     + `A fourth Warframe you add lands here.</p>`
@@ -421,7 +421,7 @@
 
   // Persistent list of Backup weapons used when skipping a rolled weapon slot pays off.
   const BackupWeapons = (st, h) => (
-    `<section class="card group"><h3>${icon("M")}Backup weapons</h3>`
+    `<section class="card group" id="backup-weapons" tabindex="-1"><h3>${icon("M")}Backup weapons</h3>`
     + `<p class="muted" style="margin:0 0 6px">Used when giving up the points of a weapon slot pays off. `
     + `A fourth weapon you add to a slot lands here.</p>`
     + [..."PSM"].flatMap(s => st.spare[s].map(name => EquipmentItem(st, h, s, "X" + s, name))).join("")
@@ -887,7 +887,8 @@
         + st.ownRuns.map((run, idx) => (
           `<li class="item"><span>${esc(date(run.d))}, ${esc(run.m)}: `
           + `${esc([run.f, run.P, run.S, run.M].filter(Boolean).join(", "))} (${OUTCOME[run.e]})</span>`
-          + `<span class="states"><button data-act="deleteRun" data-arg="${idx}" aria-label="Delete run">`
+          + `<span class="states"><button type="button" data-act="deleteRun" data-arg="${idx}" `
+          + `aria-label="Delete ${esc(run.m)} run from ${esc(date(run.d))}">`
           + `${icon("trash")}</button></span></li>`
         )).join("")
         + `</ul>`
@@ -935,16 +936,18 @@
       const signRow = tile.sign || tile.hadSign
         ? `<div class="scan-sign-row">`
           + `<button type="button" class="chip scan-sign" data-act="scanSign" data-arg="${key}" `
-          + `aria-pressed="${Boolean(tile.sign)}">Not in your arsenal${tile.sign ? icon("missing") : ""}</button>`
+          + `aria-pressed="${Boolean(tile.sign)}" aria-label="${esc(tile.n)}: not in your arsenal">`
+          + `Not in your arsenal${tile.sign ? icon("missing") : ""}</button>`
           + `</div>`
         : "";
       const btnLabel = isEditing ? "Done" : tile.sure ? "Change" : "Search";
+      const btnAria = `${isEditing ? "Done editing" : btnLabel} ${tile.n}`;
       return `<div class="scan-tile${tile.sure ? "" : " unsure"}">`
         + `${art(h, slot, tile.n, icon(slot))}`
         + `<div class="scan-name"><strong>${esc(tile.n)}</strong>`
         + `${tile.sure ? "" : `<span class="badge h">Please check</span>`}</div>`
         + `<button type="button" class="btn scan-edit-btn" data-act="scanEdit" data-arg="${key}" `
-        + `aria-expanded="${isEditing}">${btnLabel}</button>`
+        + `aria-expanded="${isEditing}" aria-label="${esc(btnAria)}">${btnLabel}</button>`
         + `${signRow}${altChips}${searchBox}</div>`;
     };
     const groups = [..."FPSM"].map(slot => (
