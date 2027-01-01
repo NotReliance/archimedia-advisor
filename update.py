@@ -100,6 +100,75 @@ ALT_RADIUS = {
     "Onos": 3, "Phantasma": 4.8, "Plinx": 6, "Quanta": 0.5, "Stahlta": 7.2, "Strun": 4, "Tetra": 8, "Vectis": 6.7,
     "Zylok": 6
 }
+# Melee weapon classes (c), exact strings from Module:Weapons/data/melee on the Warframe Wiki.
+# Dark Split-Sword (Heavy Blade or Dual Swords by stance) and Zaw (modular) have no single fixed class and omit c.
+MELEE_CLASS = {
+    "Assault Saw": ["Ghoulsaw"],
+    "Blade and Whip": ["Dorrclave", "Jat Kusar", "Lacera", "Mios"],
+    "Claws": ["Keratinos", "Ripkas", "Venka"],
+    "Dagger": ["Ceramic Dagger", "Dark Dagger", "Heat Dagger", "Innodem", "Karyst", "Rumblejack", "Sheev"],
+    "Dual Daggers": ["Ether Daggers", "Fang", "Nepheri", "Okina"],
+    "Dual Nikanas": ["Sun & Moon"],
+    "Dual Swords": [
+        "Dex Dakra", "Dual Cleavers", "Dual Ether", "Dual Heat Swords", "Dual Ichor", "Dual Kamas",
+        "Dual Keres", "Dual Raza", "Dual Skana", "Dual Viciss", "Dual Zoren", "Nami Skyla",
+        "Twin Basolk", "Twin Krohkur"
+    ],
+    "Fist": ["Ankyros", "Furax", "Rain & Shine", "Ruvox", "Tekko"],
+    "Glaive": ["Cerata", "Falcor", "Glaive", "Halikar", "Kestrel", "Orvius", "Pathocyst", "Xoris"],
+    "Gunblade": ["Redeemer", "Sarpa", "Stropha", "Vastilok"],
+    "Hammer": [
+        "Arca Titron", "Coda Motovore", "Ekhein", "Fragor", "Heliocor", "Jat Kittag",
+        "Kuva Shildeg", "Magistar", "Sampotes", "Sibear", "Volnus", "Wolf Sledge"
+    ],
+    "Heavy Blade": [
+        "Galatine", "Gram", "Masseter", "Paracesis", "Sarofang", "Scindo",
+        "Tenet Exec", "Vitrica", "War", "Zenistar"
+    ],
+    "Heavy Scythe": ["Corufell", "Hespar", "Pride", "Thalys", "Wrath"],
+    "Machete": ["Gazal Machete", "Kama", "Kreska", "Machete", "Nami Solo", "Prova", "Slaytra"],
+    "Nikana": ["Dragon Nikana", "Nikana", "Skiajati", "Syam"],
+    "Nunchaku": ["Ninkondi", "Pulmonars", "Shaku"],
+    "Polearm": [
+        "Amanata", "Cassowar", "Edun", "Guandao", "Kesheg", "Korumm",
+        "Lesion", "Orthos", "Pupacyst", "Serro", "Sydon", "Tonbo"
+    ],
+    "Rapier": ["Destreza", "Endura"],
+    "Scythe": ["Anku", "Caustacyst", "Ether Reaper", "Galariak", "Harmony", "Hate", "Reaper", "Tenet Grigori", "Venato"],
+    "Sparring": ["Hirudo", "Kogake", "Korrudo", "Obex"],
+    "Staff": ["Amphis", "Bo", "Broken Scepter", "Cadus", "Tipedo"],
+    "Sword": [
+        "Broken War", "Cronus", "Dakra", "Dark Sword", "Ether Sword", "Heat Sword", "Jaw Sword",
+        "Krohkur", "Mire", "Pangolin", "Pangolin Sword", "Plasma Sword", "Skana"
+    ],
+    "Sword and Shield": [
+        "Ack & Brunt", "Argo & Vel", "Cobra & Crane", "Sigma & Octantis",
+        "Silva & Aegis", "Tak & Lug", "Tenet Agendus"
+    ],
+    "Tonfa": ["Boltace", "Dabormu", "Kronen", "Ohma", "Praedos", "Tonkkatt"],
+    "Two-Handed Nikana": ["Azothane", "Pennant", "Tatsu", "Tenet Livia"],
+    "Warfan": ["Arum Spinosa", "Gunsen", "Quassus", "Vericres"],
+    "Whip": ["Atterax", "Galvacord", "Lecta", "Scoliac", "Spinnerex", "Verdilac"],
+}
+MELEE_CLASS_OF = {name: cls for cls, names in MELEE_CLASS.items() for name in names}
+# Melee weapons whose normal use hits enemies from a distance (far = 1): thrown glaives, gunblade shots,
+# and weapons whose normal/heavy/aerial/slide attacks launch projectiles, discs or waves.
+MELEE_FAR = {
+    *MELEE_CLASS["Glaive"], *MELEE_CLASS["Gunblade"],
+    "Argo & Vel", "Arum Spinosa", "Caustacyst", "Cobra & Crane", "Corufell", "Dabormu",
+    "Edun", "Nepheri", "Quassus", "Sigma & Octantis", "Syam", "Tak & Lug", "Tatsu",
+    "Tenet Agendus", "Tenet Grigori", "Verdilac", "Vitrica", "Wolf Sledge", "Zenistar"
+}
+# Melee weapons that only hit enemies from a distance in their Incarnon form (far = 2).
+MELEE_INC_FAR = {"Ack & Brunt", "Ceramic Dagger", "Destreza", "Hate", "Innodem", "Okina"}
+# Melee weapons whose normal or heavy attack makes an explosion (boom = 1), with explosion radius in meters (rad)
+# from Module:Weapons/data/melee and weapon pages (highest across variants / charged throw).
+MELEE_BOOM = {
+    "Argo & Vel": 3, "Cerata": 4.8, "Edun": 4, "Falcor": 6, "Glaive": 4.8,
+    "Halikar": 5.1, "Kestrel": 4, "Orvius": 4, "Pathocyst": 4.9,
+    "Sigma & Octantis": 4, "Tak & Lug": 3, "Verdilac": 2, "Wolf Sledge": 5,
+    "Xoris": 9, "Zenistar": 4
+}
 # Words in front of or behind a name that make a variant, not a new item: "Kuva Bramma" is a Bramma,
 # "Boltor Prime" is a Boltor. They let us group variants into one family.
 PREFIX = re.compile(r"^(Kuva|Tenet|Coda|Prisma|Dex|Mara|Rakta|Sancti|Secura|Synoid|Telos|Vaykor|Carmine|Ceti) ")
@@ -193,11 +262,16 @@ def build_items(source=None):
             area = slot != "M" and (base in EXTRA_AOE or any(
                 attack.get("shot_type") == "AoE" for x in variants for attack in (x.get("attacks") or [])))
             a_val = (2 if base in ALT_AOE else 1) if area else 0
-            radius = (None, AOE_RADIUS, ALT_RADIUS)[a_val].get(base) if a_val else None
+            radius = MELEE_BOOM.get(base) if slot == "M" else ((None, AOE_RADIUS, ALT_RADIUS)[a_val].get(base) if a_val else None)
+            cls = MELEE_CLASS_OF.get(base) if slot == "M" else None
+            far_val = (1 if base in MELEE_FAR else 2 if base in MELEE_INC_FAR else 0) if slot == "M" else 0
             weapons.append({
                 "n": base, "s": slot, "v": sorted({x["name"] for x in variants}),
                 "i": int(base in genesis), "a": a_val,
                 **({"b": 1} if slot != "M" and base in BATTERY else {}),
+                **({"c": cls} if cls else {}),
+                **({"far": far_val} if far_val else {}),
+                **({"boom": 1} if slot == "M" and base in MELEE_BOOM else {}),
                 **({"rad": radius} if radius else {}),
                 **picture_and_page(base, variants)
             })
