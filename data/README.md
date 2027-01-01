@@ -105,7 +105,9 @@ Fields of an entry in `weapons`:
 | `s` | Slot: `P`, `S` or `M` | `"P"` |
 | `v` | All spellings (variants) of the name | `["Latron","Latron Prime","Latron Wraith"]` |
 | `i` | `1` if the weapon has an Incarnon form, else `0` | `1` |
-| `a` | `1` if the weapon does area damage (explosions), else `0`. Melee weapons are always `0` | `1` |
+| `a` | `1` if the weapon's main fire explodes, `2` if only its alt-fire, reload throw, zoom toggle or Incarnon form explodes, else `0`. Melee weapons are always `0` | `2` |
+| `b` | `1` if the gun's main fire recharges or needs no ammo pickups (only present when `1`) | `1` |
+| `rad` | Main-fire explosion radius in meters for guns with `a = 1`, highest across variants (only present when `a = 1`) | `5` |
 | `u` | Share of play time in its slot in percent, all variants together, for players of Mastery Rank 20 to 30 in 2025. Missing for weapons that are newer. From the [statistics of Digital Extremes](https://www.warframe.com/en/community/stats), written by `update.py --usage` | `11.76` |
 | `img` | File name of the picture | `"Latron.png"` |
 | `wiki` | Page on the Warframe Wiki, only if it differs from `n` | `"Kitgun"` |
