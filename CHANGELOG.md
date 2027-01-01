@@ -4,6 +4,11 @@ Every pull request adds its own entry with the next version number. If two pull 
 
 Times are in German time (CET). Every merged pull request increases the version by one, in the order the merges landed on `main`.
 
+## 2027-01-01
+
+- **1.70** · `antigravity/gun-facts`
+  Checked all 211 primary and secondary weapons in `data/items.js` against the Warframe Wiki (`Module:Weapons/data` and weapon pages) and added `BATTERY`, `ALT_AOE` and `AOE_RADIUS` to `update.py`, then regenerated `data/items.js`: 13 guns now carry `b = 1` (main fire recharges or needs no ammo pickups), 31 of the 79 AoE guns now carry `a = 2` (only alt-fire, reload throw, zoom toggle or Incarnon form explodes), and all 48 main-fire AoE guns (`a = 1`) carry their main-fire explosion radius in meters (`rad`). Documented in `data/README.md`. No changes to `engine.js` or scores yet.
+
 ## 2026-12-31
 
 - **1.69** · [#68](https://github.com/NotReliance/archimedia-advisor/pull/68)
