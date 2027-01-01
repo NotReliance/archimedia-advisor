@@ -4,6 +4,7 @@
 # and layout/font-size checks at 390x844, 768x1024 and 1440x900 in both modes and both themes.
 import json, os, re, shutil
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file://" + ROOT + "/index.html"
@@ -43,9 +44,8 @@ def make_state(mode="EDA", theme="dark", goal=37, week_override=None, owned=None
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        browser = launch_browser(p)
         errors = []
 
         def open_with(state_obj, width=390, height=844):

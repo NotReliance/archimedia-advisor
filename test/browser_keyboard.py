@@ -8,6 +8,7 @@
 # 6. Mobile (390x844) theme toggle focus & bottom-bar navigation, 200% zoom (720x450, 640x360), reduced motion, and visible focus ring in both themes.
 import os, re, shutil
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file://" + ROOT + "/index.html"
@@ -28,9 +29,8 @@ def active_info(page):
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        browser = launch_browser(p)
         errors = []
 
         def open_page(width=1440, height=900, reduced_motion="no-preference"):

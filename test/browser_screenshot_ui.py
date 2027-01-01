@@ -4,6 +4,7 @@
 # Replaces Scan.fromFile in the page with fixed answers so no game screenshots are stored in the repo.
 import json, os, re, shutil, tempfile
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file://" + ROOT + "/index.html"
@@ -40,7 +41,6 @@ NOT_FOUND = {
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with tempfile.NamedTemporaryFile(suffix=".png") as dummy_img, \
          tempfile.NamedTemporaryFile(suffix=".txt", mode="w") as bad_file:
         dummy_img.write(b"fake-png-for-stub")
@@ -49,7 +49,7 @@ def main():
         bad_file.flush()
 
         with sync_playwright() as p:
-            browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+            browser = launch_browser(p)
             errors = []
 
             def open_page(width=390, height=844):

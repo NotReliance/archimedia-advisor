@@ -2,6 +2,7 @@
 import json, os, shutil, threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURE = json.load(open(os.path.join(ROOT, "test", "archimedeas-2026-12-28.json"), encoding="utf-8"))
@@ -21,19 +22,14 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{port}/index.html"
 
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
-    launch_kw = {"headless": True}
-    if chrome:
-        launch_kw["executable_path"] = chrome
-
     with sync_playwright() as p:
-        browser = p.chromium.launch(**launch_kw)
-        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        browser = launch_browser(p)
+        ctx = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.route("https://api.warframestat.us/pc/archimedeas",
-                   lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(FIXTURE)))
+                   lambda r: r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(FIXTURE)))
         page.route("https://fonts.googleapis.com/**", lambda r: r.abort())
         page.route("https://fonts.gstatic.com/**", lambda r: r.abort())
         page.route("https://cdn.warframestat.us/**", lambda r: r.abort())

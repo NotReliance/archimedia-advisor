@@ -4,6 +4,11 @@ Every pull request adds its own entry with the next version number. If two pull 
 
 Times are in German time (CET). Every merged pull request increases the version by one, in the order the merges landed on `main`.
 
+## 2027-01-01
+
+- **1.70**
+  Tested the whole app in Firefox (`159.0`) and WebKit/Safari (`27.2`) alongside Chromium (`159.0`) on phone (`390 × 844`, touch) and PC (`1440 × 900`), in both modes and both themes. Added `viewport-fit=cover` in `index.html` and `env(safe-area-inset-bottom)` in `styles.css` `scroll-padding-bottom` so iPhone home-bar insets actually apply; styled `<select>` with `appearance: none` and a clean chevron so Safari/WebKit uses the app theme background instead of a gray native button; and added `test/browser_helper.py` so every `test/browser_*.py` test accepts `BROWSER=chromium|firefox|webkit` (defaulting to Chromium). All 12 automated browser tests now pass in Chromium, Firefox, and WebKit.
+
 ## 2026-12-31
 
 - **1.69** · [#68](https://github.com/NotReliance/archimedia-advisor/pull/68)

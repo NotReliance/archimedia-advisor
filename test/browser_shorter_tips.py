@@ -7,6 +7,7 @@
 # Also checks 360, 390, 768 and 1440 px in both modes and both themes for overflow, tap targets (>= 44 px) and text (>= 14 px).
 import os, re, shutil
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file://" + ROOT + "/index.html"
@@ -14,9 +15,8 @@ WEEKLY = open(os.path.join(ROOT, "test/archimedeas-2026-12-28.json"), encoding="
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        browser = launch_browser(p)
         errors = []
 
         def open_page(width=390, height=844):
@@ -24,7 +24,7 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             def route_handler(route):
                 if "api.warframestat.us" in route.request.url:
-                    route.fulfill(status=200, content_type="application/json", body=WEEKLY)
+                    route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=WEEKLY)
                 else:
                     route.abort()
             page.route(re.compile("^https://"), route_handler)

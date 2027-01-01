@@ -9,6 +9,7 @@
 # 7. 360, 390, 768 and 1440 px in both modes and both themes: no sideways scrolling, tap targets, text size.
 import json, os, re, shutil
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file://" + ROOT + "/index.html"
@@ -34,9 +35,8 @@ def state(**extra):
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        browser = launch_browser(p)
         errors = []
 
         def open_page(saved, width=390, height=844):
