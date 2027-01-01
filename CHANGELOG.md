@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-01
 
+- **1.74** · `antigravity/melee-facts`
+  Checked all 166 melee weapon families in `data/items.js` against the Warframe Wiki (`Module:Weapons/data/melee` and weapon pages) and added `MELEE_CLASS`, `MELEE_FAR`, `MELEE_INC_FAR` and `MELEE_BOOM` to `update.py`, then regenerated `data/items.js`: 164 melee families now carry their exact Wiki weapon class in `c` (`Dark Split-Sword` and `Zaw` omitted because they have no single fixed class), 31 carry `far = 1` (normal use hits from a distance), 6 carry `far = 2` (only Incarnon form hits from a distance), and 15 carry `boom = 1` with their normal/heavy explosion radius in meters (`rad`). Documented in `data/README.md`. No changes to `engine.js` or scores yet.
+
 - **1.73**
   Tested the whole app in Firefox (`159.0`) and WebKit/Safari (`27.2`) alongside Chromium (`159.0`) on phone (`390 × 844`, touch) and PC (`1440 × 900`), in both modes and both themes. Added `viewport-fit=cover` in `index.html`, safe-area top/left/right/bottom paddings on `.skip-link`, `#header`, `main` (narrow and `>= 1000 px` wide layouts), `#bottom-bar`, and mobile `scroll-padding-bottom` in `styles.css` so iPhone portrait and landscape notches/home bars stay clear; styled `<select>` with `appearance: none` and a clean chevron so Safari/WebKit uses the app theme background instead of a gray native button; added `test/browser_safe_area.py` (Chromium CDP `Emulation.setSafeAreaInsetsOverride` for portrait, landscape phone, and wide landscape); and added `test/browser_helper.py` so every `test/browser_*.py` test accepts `BROWSER=chromium|firefox|webkit` (defaulting to Chromium). All browser tests pass in Chromium, Firefox, and WebKit.
 

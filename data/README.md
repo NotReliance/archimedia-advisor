@@ -107,7 +107,10 @@ Fields of an entry in `weapons`:
 | `i` | `1` if the weapon has an Incarnon form, else `0` | `1` |
 | `a` | `1` if the weapon's main fire explodes, `2` if only its alt-fire, reload throw, zoom toggle or Incarnon form explodes, else `0`. Melee weapons are always `0` | `2` |
 | `b` | `1` if the gun's main fire recharges or needs no ammo pickups (only present when `1`) | `1` |
-| `rad` | Radius of that explosion in meters, highest across variants: of the main fire if `a` is `1`, of the alt-fire or Incarnon form if `a` is `2`. Missing if there is no explosion or no known radius | `5` |
+| `c` | Melee weapon class exactly as on the Warframe Wiki (`Module:Weapons/data/melee`). Missing for guns, `Dark Split-Sword` (changes by stance) and `Zaw` (modular) | `"Glaive"` |
+| `far` | Melee only: `1` if its normal use hits enemies from a distance (thrown glaives, gunblade shots, projectiles, discs or waves), `2` if only its Incarnon form does. Missing for close-range melees and guns | `1` |
+| `boom` | Melee only: `1` if its normal or heavy attack makes an explosion (only present when `1`) | `1` |
+| `rad` | Explosion radius in meters, highest across variants: of the main fire if `a` is `1`, of the alt-fire or Incarnon form if `a` is `2`, or of the normal/heavy melee explosion if `boom` is `1`. Missing if there is no explosion or no known radius | `5` |
 | `u` | Share of play time in its slot in percent, all variants together, for players of Mastery Rank 20 to 30 in 2025. Missing for weapons that are newer. From the [statistics of Digital Extremes](https://www.warframe.com/en/community/stats), written by `update.py --usage` | `11.76` |
 | `img` | File name of the picture | `"Latron.png"` |
 | `wiki` | Page on the Warframe Wiki, only if it differs from `n` | `"Kitgun"` |
