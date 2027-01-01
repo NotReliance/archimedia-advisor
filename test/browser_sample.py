@@ -2,6 +2,7 @@
 # The sample week is only an example. Its missions and restrictions must never end up in somebody's own week.
 import json, os, re, shutil
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "file://" + ROOT + "/index.html"
@@ -9,9 +10,8 @@ WEEK = "JSON.parse(localStorage['archimedea-advisor-1']).EDA"
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        browser = launch_browser(p)
         errors = []
 
         def first_visit():

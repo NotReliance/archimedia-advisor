@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-01
 
+- **1.73**
+  Tested the whole app in Firefox (`159.0`) and WebKit/Safari (`27.2`) alongside Chromium (`159.0`) on phone (`390 × 844`, touch) and PC (`1440 × 900`), in both modes and both themes. Added `viewport-fit=cover` in `index.html`, safe-area top/left/right/bottom paddings on `.skip-link`, `#header`, `main` (narrow and `>= 1000 px` wide layouts), `#bottom-bar`, and mobile `scroll-padding-bottom` in `styles.css` so iPhone portrait and landscape notches/home bars stay clear; styled `<select>` with `appearance: none` and a clean chevron so Safari/WebKit uses the app theme background instead of a gray native button; added `test/browser_safe_area.py` (Chromium CDP `Emulation.setSafeAreaInsetsOverride` for portrait, landscape phone, and wide landscape); and added `test/browser_helper.py` so every `test/browser_*.py` test accepts `BROWSER=chromium|firefox|webkit` (defaulting to Chromium). All browser tests pass in Chromium, Firefox, and WebKit.
+
 - **1.72** · `claude/gun-facts`
   Fairer scores for guns: guns that need no ammo (Shedu, Cycron, Plinx and ten more) no longer lose points under Undersupplied and Ammo Deficit, they gain some. Low Yield now counts by the real explosion radius and only above 3 m, so Ignis or Laetum lose nothing and Kuva Bramma loses a lot. Guns that explode only in their alt-fire or Incarnon form are no longer treated like launchers.
 
