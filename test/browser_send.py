@@ -8,6 +8,7 @@
 # 5. 360, 390, 768 and 1440 px in both modes and both themes.
 import json, mimetypes, os, re, shutil
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = "https://notreliance.github.io/archimedia-advisor/"
@@ -34,9 +35,8 @@ def state(**extra):
 
 
 def main():
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
     with sync_playwright() as p:
-        browser = p.chromium.launch(**({"executable_path": chrome} if chrome else {}))
+        browser = launch_browser(p)
         errors, calls, mood = [], [], {"answer": "ok"}
 
         def server(route):

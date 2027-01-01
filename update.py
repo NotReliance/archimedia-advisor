@@ -62,6 +62,44 @@ NATIVE_INCARNON = {"Felarx", "Innodem", "Laetum", "Phenmor", "Praedos", "Onos", 
 # - Ignis: beam endpoint has a 3 m blast radius (https://wiki.warframe.com/w/Ignis)
 # - Embolist: beam endpoint has a 1 m blast radius (https://wiki.warframe.com/w/Embolist)
 EXTRA_AOE = {"Komorex", "Ignis", "Embolist"}
+# Guns whose main fire recharges or needs no ammo pickups (b = 1), verified on the Warframe Wiki.
+# Flux Rifle is left out because Tenet Flux Rifle replaces the battery with normal ammo clips.
+BATTERY = {
+    "Basmu", "Bubonico", "Cantare", "Cycron", "Enkaus", "Fulmin", "Grimoire",
+    "Haalvu", "Hema", "Nataruk", "Plinx", "Riot-848", "Shedu"
+}
+# Guns with area damage only in their alt-fire, reload throw, zoom toggle, or Incarnon form (a = 2).
+# Their normal main fire does not explode, verified against Module:Weapons/data on the Warframe Wiki.
+ALT_AOE = {
+    "Aeolak", "Alternox", "Ambassador", "Atomos", "Battacor", "Braton", "Bubonico",
+    "Burston", "Catabolyst", "Cedo", "Corinth", "Despair", "Efv-8 Mars", "Enkaus",
+    "Gammacor", "Gorgon", "Komorex", "Laetum", "Latron", "Miter", "Mutalist Quanta",
+    "Onos", "Phantasma", "Plinx", "Quanta", "Scyotid", "Stahlta", "Strun", "Tetra",
+    "Vectis", "Zylok"
+}
+# Main-fire explosion radius in meters (rad) for guns with a = 1, from Module:Weapons/data and Wiki pages.
+# When variants differ, the highest variant's main-fire radius is stored (same rule as Warframe stats).
+AOE_RADIUS = {
+    "Acceltra": 5, "Aegrit": 9, "Afentis": 5.5, "Akarius": 7.8, "Angstrum": 3.6,
+    "Astilla": 2.4, "Basmu": 1.7, "Castanas": 3.6, "Cyanex": 0.7, "Embolist": 1,
+    "Epitaph": 10, "Evensong": 4, "Ferrox": 4, "Grimoire": 1, "Ignis": 3,
+    "Javlok": 2.4, "Kompressa": 2.8, "Kulstar": 3.9, "Kuva Bramma": 8.3,
+    "Kuva Chakkhurr": 2.9, "Lenz": 7.2, "Mutalist Cernos": 2.5, "Ogris": 7.9,
+    "Opticor": 6, "Panthera": 1.6, "Penta": 6, "Pox": 2.8, "Proboscis Cernos": 7,
+    "Riot-848": 1.5, "Scourge": 1.7, "Seer": 2.3, "Sepulcrum": 1.6, "Shedu": 6.6,
+    "Simulor": 5, "Sonicor": 5, "Sporothrix": 2, "Staticor": 9.6, "Stug": 2,
+    "Talons": 4, "Tenet Envoy": 8, "Tenet Spirex": 2, "Tonkor": 7, "Torid": 3,
+    "Trumna": 1.6, "Zakti": 3.8, "Zarr": 7, "Zhuge": 2.6, "Zymos": 3.3
+}
+# The same for the guns of ALT_AOE: the radius of their alt-fire, reload throw, zoom or Incarnon explosion. Scyotid is
+# left out: her snare reaches 15 m and is no explosion that radius mods change.
+ALT_RADIUS = {
+    "Aeolak": 7, "Alternox": 6, "Ambassador": 6, "Atomos": 7.9, "Battacor": 3.4, "Braton": 3, "Bubonico": 7,
+    "Burston": 2, "Catabolyst": 7, "Cedo": 6, "Corinth": 9.8, "Despair": 4, "Efv-8 Mars": 3, "Enkaus": 8,
+    "Gammacor": 5, "Gorgon": 5, "Komorex": 3.5, "Laetum": 2, "Latron": 4, "Miter": 3, "Mutalist Quanta": 4.4,
+    "Onos": 3, "Phantasma": 4.8, "Plinx": 6, "Quanta": 0.5, "Stahlta": 7.2, "Strun": 4, "Tetra": 8, "Vectis": 6.7,
+    "Zylok": 6
+}
 # Words in front of or behind a name that make a variant, not a new item: "Kuva Bramma" is a Bramma,
 # "Boltor Prime" is a Boltor. They let us group variants into one family.
 PREFIX = re.compile(r"^(Kuva|Tenet|Coda|Prisma|Dex|Mara|Rakta|Sancti|Secura|Synoid|Telos|Vaykor|Carmine|Ceti) ")
@@ -151,11 +189,18 @@ def build_items(source=None):
         for entry in entries:
             families.setdefault(family(entry["name"]), []).append(entry)
         for base, variants in families.items():
-            # Area damage: a gun with an AoE attack (including alt-fire and Incarnon forms) or in EXTRA_AOE.
+            # Area damage: 1 if main fire explodes, 2 if only alt-fire / Incarnon explodes, 0 otherwise.
             area = slot != "M" and (base in EXTRA_AOE or any(
                 attack.get("shot_type") == "AoE" for x in variants for attack in (x.get("attacks") or [])))
-            weapons.append({"n": base, "s": slot, "v": sorted({x["name"] for x in variants}),
-                            "i": int(base in genesis), "a": int(area), **picture_and_page(base, variants)})
+            a_val = (2 if base in ALT_AOE else 1) if area else 0
+            radius = (None, AOE_RADIUS, ALT_RADIUS)[a_val].get(base) if a_val else None
+            weapons.append({
+                "n": base, "s": slot, "v": sorted({x["name"] for x in variants}),
+                "i": int(base in genesis), "a": a_val,
+                **({"b": 1} if slot != "M" and base in BATTERY else {}),
+                **({"rad": radius} if radius else {}),
+                **picture_and_page(base, variants)
+            })
     # Kitguns and Zaws are built by the player from parts, so the game data has no single item for them.
     weapons += [{"n": n, "s": s, "v": [n], "i": 0, "a": 0, **({"wiki": "Kitgun"} if "Kitgun" in n else {})}
                 for n, s in (("Kitgun (Primary)", "P"), ("Kitgun (Secondary)", "S"), ("Zaw", "M"))]

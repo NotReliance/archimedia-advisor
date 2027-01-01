@@ -105,7 +105,9 @@ Fields of an entry in `weapons`:
 | `s` | Slot: `P`, `S` or `M` | `"P"` |
 | `v` | All spellings (variants) of the name | `["Latron","Latron Prime","Latron Wraith"]` |
 | `i` | `1` if the weapon has an Incarnon form, else `0` | `1` |
-| `a` | `1` if the weapon does area damage (explosions), else `0`. Melee weapons are always `0` | `1` |
+| `a` | `1` if the weapon's main fire explodes, `2` if only its alt-fire, reload throw, zoom toggle or Incarnon form explodes, else `0`. Melee weapons are always `0` | `2` |
+| `b` | `1` if the gun's main fire recharges or needs no ammo pickups (only present when `1`) | `1` |
+| `rad` | Radius of that explosion in meters, highest across variants: of the main fire if `a` is `1`, of the alt-fire or Incarnon form if `a` is `2`. Missing if there is no explosion or no known radius | `5` |
 | `u` | Share of play time in its slot in percent, all variants together, for players of Mastery Rank 20 to 30 in 2025. Missing for weapons that are newer. From the [statistics of Digital Extremes](https://www.warframe.com/en/community/stats), written by `update.py --usage` | `11.76` |
 | `img` | File name of the picture | `"Latron.png"` |
 | `wiki` | Page on the Warframe Wiki, only if it differs from `n` | `"Kitgun"` |
@@ -224,8 +226,17 @@ Four more letters are never written by hand. `engine.js` adds them from the numb
 | `A` | high armor | `ar` is 400 or more |
 | `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u`, `p` is there |
 
-Weapons have letters too, also added by `engine.js`: the slot letter (`P`, `S`, `M`), `G` for guns (not melee) and
-`A` for area damage.
+Weapons have letters too, also added by `engine.js` from the fields in `items.js`:
+
+| Letter | Meaning | When it is added |
+|---|---|---|
+| `P`, `S`, `M` | the slot | always |
+| `G` | gun | every primary and secondary weapon |
+| `B` | needs no ammo | `b` is 1 |
+| `A` | its main fire explodes | `a` is 1 |
+| `E` | only its alt-fire or Incarnon form explodes | `a` is 2 |
+| `W` | wide explosion | `rad` is 5 or more |
+| `w` | medium explosion | `rad` is more than 3 and less than 5. Without `W` and `w` it is 3 m or less, so Low Yield changes nothing |
 
 ### frames
 
@@ -267,7 +278,7 @@ week of 28 December 2026. So the app must not rely on that rule.
 | `t` | What it does in the game | `"75% less Overguard"` |
 | `l` | Load: how much it costs to keep it instead of skipping it | `0.4` |
 | `w` | Effect on Warframes: a list of `[trait letters, score, reason]`. The Warframe needs all letters, and none of those after a `!`: `c!n` means channeled abilities that cost energy | `[["o",-2.5,"relies on Overguard"]]` |
-| `wf` | The same for weapons (letters `G`, `A`, `M`, ...) | `[["G",-0.8,"only a quarter of the ammo"]]` |
+| `wf` | The same for weapons (letters `G`, `A`, `M`, ..., also with `!`) | `[["G!B",-0.8,"only a quarter of the ammo"]]` |
 
 How a row works: `["o",-2.5,"relies on Overguard"]` means that every Warframe with the letter `o` loses 2.5 points
 when this restriction is kept. This is how Dropped Guard (75% less Overguard) pushes Dante below a frame like

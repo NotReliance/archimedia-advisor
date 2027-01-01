@@ -4,6 +4,7 @@ Every file is read twice: with the app on a small local server (as on the web) a
 "?" behind a name means "please check", "!" means that the game shows a warning sign on it."""
 import functools, http.server, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHROME = "/usr/bin/google-chrome"
@@ -22,7 +23,7 @@ READ = """async () => {
   return (r.found ? "found" : "not the Archimedea screen") + ", " + Math.round(performance.now() - start) + " ms: " + text;
 }"""
 with sync_playwright() as p:
-    browser = p.chromium.launch(**({"executable_path": CHROME, "args": ["--no-sandbox"]} if os.path.exists(CHROME) else {}))
+    browser = launch_browser(p, no_sandbox=True)
     for place in ("http://127.0.0.1:%d/index.html" % server.server_port, (ROOT / "index.html").as_uri()):
         page = browser.new_page()
         errors = []

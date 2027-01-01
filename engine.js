@@ -61,8 +61,15 @@
       for (const variant of [frame.n, ...frame.v]) names.set(norm(variant), { n: frame.n, s: "F" });
     }
     for (const weapon of items.weapons) {
-      // Weapon letters: the slot (P, S or M), G if it is a gun (not melee), A if it does area damage.
-      const traits = weapon.s + (weapon.s === "M" ? "" : "G") + (weapon.a ? "A" : "");
+      // Weapon letters: the slot (P, S or M) and G if it is a gun (not melee). Only for guns:
+      //   B = needs no ammo, because it recharges or has an endless reserve
+      //   A = its main fire explodes, E = only its alt-fire or Incarnon form explodes
+      //   W = wide explosion of 5 m or more, w = more than 3 m but less than 5 m, no letter = 3 m or less
+      // Example: Kuva Bramma is "PGAW", Shedu is "PGBAW", Latron is "PGEw".
+      let traits = weapon.s + (weapon.s === "M" ? "" : "G");
+      if (weapon.b) traits += "B";
+      if (weapon.a) traits += weapon.a === 2 ? "E" : "A";
+      if (weapon.rad > 3) traits += weapon.rad >= 5 ? "W" : "w";
       info.set(weapon.s + weapon.n, { ...weapon, t: traits });
       for (const variant of [weapon.n, ...weapon.v]) names.set(norm(variant), { n: weapon.n, s: weapon.s });
     }

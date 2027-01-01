@@ -2,6 +2,7 @@
 import json, os, shutil, threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+from browser_helper import launch_browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXTURE = json.load(open(os.path.join(ROOT, "test", "archimedeas-2026-12-28.json"), encoding="utf-8"))
@@ -21,14 +22,9 @@ def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{port}/index.html"
 
-    chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
-    launch_kw = {"headless": True}
-    if chrome:
-        launch_kw["executable_path"] = chrome
-
     with sync_playwright() as p:
-        browser = p.chromium.launch(**launch_kw)
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        browser = launch_browser(p)
+        page = browser.new_context(viewport={"width": 1440, "height": 900}, service_workers="block").new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
 
@@ -38,11 +34,11 @@ def main():
         def handle_api(route):
             api_calls.append(route.request.url)
             if mode_resp["kind"] == "ok":
-                route.fulfill(status=200, content_type="application/json", body=json.dumps(FIXTURE))
+                route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(FIXTURE))
             elif mode_resp["kind"] == "expired":
                 exp = json.loads(json.dumps(FIXTURE))
                 exp[0]["expiry"] = "2020-01-01T00:00:00.000Z"
-                route.fulfill(status=200, content_type="application/json", body=json.dumps(exp))
+                route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(exp))
             else:
                 route.abort("failed")
 

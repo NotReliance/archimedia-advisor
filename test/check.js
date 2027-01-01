@@ -93,12 +93,35 @@ for (const [name, tip] of Object.entries(weaponTips)) {
 for (const w of itemsData.weapons.filter(x => x.i === 1)) {
   assert.ok(weaponTips[w.n], `missing weaponTip for Incarnon weapon: ${w.n}`);
 }
+const gunLetters = text => /^[^!]*(![^!]+)?$/.test(text) && text && [...text.replace("!", "")].every(x => "PSMGBAEWw".includes(x));
 for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
   for (const row of rule.w) {
     assert.ok(/^[^!]+(![^!]+)?$/.test(row[0]) && [...row[0].replace("!", "")].every(x => letters.has(x)), `${rule.n}: ${row[0]}`);
   }
-  for (const row of rule.wf) assert.ok(row[0] && [...row[0]].every(x => "PSMGA".includes(x)), `${rule.n}: ${row[0]}`);
+  for (const row of rule.wf) assert.ok(gunLetters(row[0]), `${rule.n}: ${row[0]}`);
 }
+for (const buff of rules.buffs.filter(x => x.s !== "F")) {
+  for (const text of [...buff.w.map(row => row[0]), ...buff.c.map(combo => combo[1])]) {
+    assert.ok(!text || gunLetters(text), `${buff.n}: ${text}`);
+  }
+}
+
+// Gun facts: no ammo needed, main fire or only the second form explodes, and how wide.
+const gunWhy = (slot, name, mod, buff) => R.score(slot, name, { mods: [mod], buff }).r.filter(x => x.q && x.q.includes(mod));
+const gunSum = (...args) => Number(gunWhy(...args).reduce((sum, x) => sum + x.v, 0).toFixed(2));
+assert.equal(R.info.get("PKuva Bramma").t, "PGAW");
+assert.equal(R.info.get("PShedu").t, "PGBAW");
+assert.equal(R.info.get("PLatron").t, "PGEw");
+assert.equal(R.info.get("SLaetum").t, "SGE"); // 2 m: a cut to 3 m changes nothing
+assert.equal(R.info.get("MWar").t, "M");
+for (const mod of ["Undersupplied", "Ammo Deficit"]) {
+  assert.ok(gunSum("P", "Shedu", mod) > 0 && gunSum("P", "Soma", mod) < 0);
+  assert.ok(gunSum("P", "Kuva Bramma", mod) < gunSum("P", "Soma", mod));
+  assert.equal(gunWhy("P", "Shedu", mod, "firerate").length, 1); // a better ammo efficiency does not help a battery
+  assert.equal(gunWhy("P", "Soma", mod, "firerate").length, 2);
+}
+assert.deepEqual([["P", "Kuva Bramma"], ["S", "Zymos"], ["P", "Stahlta"], ["P", "Latron"], ["P", "Ignis"], ["S", "Laetum"], ["P", "Soma"]]
+  .map(([slot, name]) => gunSum(slot, name, "Low Yield")), [-1.8, -0.9, -0.7, -0.4, 0, 0, 0]);
 
 // Letters after "!" must be missing: Hildryn's channeled abilities cost shields, so a lack of energy does not hurt her.
 const why = (name, mod) => R.score("F", name, { mods: [mod] }).r.map(x => x.t).join(" ");
