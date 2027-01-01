@@ -6,8 +6,11 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-01
 
-- **1.71**
+- **1.73**
   Tested the whole app in Firefox (`159.0`) and WebKit/Safari (`27.2`) alongside Chromium (`159.0`) on phone (`390 × 844`, touch) and PC (`1440 × 900`), in both modes and both themes. Added `viewport-fit=cover` in `index.html`, safe-area top/left/right/bottom paddings on `.skip-link`, `#header`, `main` (narrow and `>= 1000 px` wide layouts), `#bottom-bar`, and mobile `scroll-padding-bottom` in `styles.css` so iPhone portrait and landscape notches/home bars stay clear; styled `<select>` with `appearance: none` and a clean chevron so Safari/WebKit uses the app theme background instead of a gray native button; added `test/browser_safe_area.py` (Chromium CDP `Emulation.setSafeAreaInsetsOverride` for portrait, landscape phone, and wide landscape); and added `test/browser_helper.py` so every `test/browser_*.py` test accepts `BROWSER=chromium|firefox|webkit` (defaulting to Chromium). All browser tests pass in Chromium, Firefox, and WebKit.
+
+- **1.72** · `claude/gun-facts`
+  Fairer scores for guns: guns that need no ammo (Shedu, Cycron, Plinx and ten more) no longer lose points under Undersupplied and Ammo Deficit, they gain some. Low Yield now counts by the real explosion radius and only above 3 m, so Ignis or Laetum lose nothing and Kuva Bramma loses a lot. Guns that explode only in their alt-fire or Incarnon form are no longer treated like launchers.
 
 - **1.70** · `antigravity/gun-facts`
   Checked all 211 primary and secondary weapons in `data/items.js` against the Warframe Wiki (`Module:Weapons/data` and weapon pages) and added `BATTERY`, `ALT_AOE` and `AOE_RADIUS` to `update.py`, then regenerated `data/items.js`: 13 guns now carry `b = 1` (main fire recharges or needs no ammo pickups), 31 of the 79 AoE guns now carry `a = 2` (only alt-fire, reload throw, zoom toggle or Incarnon form explodes), and all 48 main-fire AoE guns (`a = 1`) carry their main-fire explosion radius in meters (`rad`). Documented in `data/README.md`. No changes to `engine.js` or scores yet.
