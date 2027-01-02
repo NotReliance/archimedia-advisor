@@ -127,9 +127,12 @@
   let scanReq = 0;
   let sending = false;
   let sendNote = "";
+  let resultTab = "play";
   const open = new Set();
   // Shortcut for the currently active mode's week (either state.EDA or state.ETA).
   const week = () => state[state.mode];
+  const isNarrow = () => Boolean(window.matchMedia && !window.matchMedia("(min-width: 1000px)").matches);
+  const isFolded = key => Boolean(state.folded && state.folded[key] === true);
 
   // ---------------------------------------------------------------------------------------------------------
   // SECTION 2: Saving and loading in the browser (persistence).
@@ -228,6 +231,9 @@
     canUndo: Boolean(undo),
     weeklyBusy,
     weeklyNote,
+    resultTab,
+    narrow: isNarrow(),
+    isFolded,
     isOpen: key => open.has(key),
     missionNames: [...new Set(RULES.missions.filter(inMode).map(m => m.n))],
     deviationsFor: missionName => RULES.deviations
@@ -308,6 +314,30 @@
     el.innerHTML = html;
   }
 
+  // Switches the mobile Result tab ("play" or "why") in place without rebuilding the DOM or moving scroll position.
+  function showResultTab(tab, moveFocus = false) {
+    const next = tab === "why" ? "why" : "play";
+    if (resultTab === next && !moveFocus) return;
+    resultTab = next;
+    document.body.dataset.resultTab = next;
+    for (const name of ["play", "why"]) {
+      const btn = $("tab-" + name);
+      if (!btn) continue;
+      const on = name === next;
+      btn.setAttribute("aria-selected", String(on));
+      btn.tabIndex = on ? 0 : -1;
+      if (on && moveFocus) focusEl(btn);
+    }
+    lastHtml["result-panel"] = null;
+  }
+
+  // Ensures the tab containing a target element on the Result panel is active (for cross-tab jumps).
+  function revealResultTarget(el) {
+    if (!el || !el.closest) return;
+    if (el.closest("#result-why")) showResultTab("why");
+    else if (el.closest("#result-play")) showResultTab("play");
+  }
+
   // Redraws every dynamic area of index.html from the current state and result.
   // Before replacing HTML, it remembers which button or input had keyboard focus and restores focus afterwards,
   // so keyboard users do not lose their place when clicking a toggle.
@@ -330,7 +360,7 @@
 
     const h = helpers();
     // Set data attributes on <body> so styles.css applies the right colors (EDA/ETA, dark/light) and mobile view.
-    Object.assign(document.body.dataset, { mode: state.mode, theme: state.theme, view: view() });
+    Object.assign(document.body.dataset, { mode: state.mode, theme: state.theme, view: view(), resultTab });
     // Keep the mobile browser's top address-bar color matched to the current theme background (only when mode/theme changes).
     const themeKey = state.mode + ":" + state.theme;
     if (themeKey !== lastThemeKey) {
@@ -823,9 +853,30 @@
       weeklyReq++;
       weeklyBusy = false;
       weeklyNote = "";
+      resultTab = "play";
       $("message").textContent = "";
       update(() => { state.mode = d.arg; });
       renderSuggestions();
+    },
+    // Switch between Play and Why & Compare on narrow Result views.
+    setResultTab: d => showResultTab(d.arg),
+    // Fold or unfold "How to play" ("frame") or "Incarnon form" ("weapon") in place and remember on this device.
+    toggleFold: d => {
+      const key = d.arg;
+      if (key !== "frame" && key !== "weapon") return;
+      const nextFolded = !isFolded(key);
+      if (nextFolded) {
+        state.folded = { ...(state.folded || {}), [key]: true };
+      } else if (state.folded) {
+        delete state.folded[key];
+        if (!Object.keys(state.folded).length) delete state.folded;
+      }
+      save();
+      const btn = document.querySelector(`[data-act="toggleFold"][data-arg="${key}"]`);
+      const body = $(key + "-tip-body");
+      if (btn) btn.setAttribute("aria-expanded", String(!nextFolded));
+      if (body) body.hidden = nextFolded;
+      lastHtml["result-panel"] = null;
     },
     // Switch between dark and light theme.
     setTheme: d => update(() => { state.theme = d.arg; }),
@@ -868,6 +919,7 @@
       undo = week();
       undoOwned = null;
       weeklyNote = "";
+      resultTab = "play";
       $("message").textContent = "";
       update(() => { state[state.mode] = emptyWeek(); });
       focusFirst(['[data-act="undo"]', '[data-act="newWeek"]']);
@@ -923,6 +975,7 @@
         undo = prev;
         undoOwned = null;
         weeklyBusy = false;
+        resultTab = "play";
         open.delete("missions-edit");
         const missionCount = entry.missions.filter(m => m.n).length;
         const modCount = entry.mods.length;
@@ -1242,6 +1295,7 @@
       };
       undoOwned = [];
       scan = null;
+      resultTab = "play";
       update(() => {
         startOwn();
         const w = week();
@@ -1341,7 +1395,21 @@
       return;
     }
     const button = event.target.closest("[data-act]");
-    if (button) actions[button.dataset.act](button.dataset);
+    if (button) {
+      actions[button.dataset.act](button.dataset);
+      return;
+    }
+    const anchor = event.target.closest('a[href^="#"]');
+    if (anchor && anchor.closest("#result-panel")) {
+      const target = $(anchor.getAttribute("href").slice(1));
+      if (target) {
+        event.preventDefault();
+        revealResultTarget(target);
+        const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        if (target.hasAttribute("tabindex")) focusEl(target);
+      }
+    }
   });
 
   // Submitting an "Add build link" form: checks that the URL starts with https://, then saves it on the item.
@@ -1432,6 +1500,17 @@
     if (box) box.innerHTML = UI.ScanMatches(slot, idx, scanMatches(slot, scan.query));
   });
   document.addEventListener("keydown", event => {
+    const tabBtn = event.target.closest && event.target.closest('.result-tabs [role="tab"]');
+    if (tabBtn && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const next = event.key === "Home"
+        ? "play"
+        : event.key === "End"
+          ? "why"
+          : (tabBtn.dataset.arg === "play" ? "why" : "play");
+      showResultTab(next, true);
+      return;
+    }
     if (event.target.id === "scan-search" && event.key === "Enter") {
       event.preventDefault();
       const slot = event.target.dataset.slot;
@@ -1544,6 +1623,10 @@
   // On mobile, switching the URL hash (#input / #result) redraws the view, scrolls to the top, and moves focus
   // into the newly shown panel so keyboard and screen-reader users do not lose their place.
   addEventListener("hashchange", () => {
+    if (view() === "result") {
+      resultTab = "play";
+      lastHtml["result-panel"] = null;
+    }
     render();
     scrollTo(0, 0);
     if (document.activeElement === document.body) {
@@ -1586,6 +1669,14 @@
       }
     }
     state.links = cleanLinks;
+    // Optional folded state for "How to play" ("frame") and "Incarnon form" ("weapon"): ignore any broken value.
+    const cleanFolded = {};
+    if (state.folded && typeof state.folded === "object" && !Array.isArray(state.folded)) {
+      if (state.folded.frame === true) cleanFolded.frame = true;
+      if (state.folded.weapon === true) cleanFolded.weapon = true;
+    }
+    if (Object.keys(cleanFolded).length) state.folded = cleanFolded;
+    else delete state.folded;
     rebuildEngine();
     update();
     withdrawDeleted();

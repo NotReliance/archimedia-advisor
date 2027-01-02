@@ -65,7 +65,8 @@ def main():
         page.wait_for_function("document.body.dataset.view === 'result'")
         assert action_el.is_visible() and action_el.inner_text() == "Input"
 
-        # Fix 3: ReasoningPanel keeps only the top item open and folds the other 3 into .why-more.
+        # Fix 3: ReasoningPanel sits on Why & Compare below 1000 px, keeps only the top item open, and folds the other 3 into .why-more.
+        page.click("#tab-why")
         why_details = page.locator("#result-panel .why-more")
         assert why_details.count() == 1
         assert why_details.get_attribute("open") is None, ".why-more should start collapsed"
