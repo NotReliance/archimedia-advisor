@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-02
 
+- **1.79** · `antigravity/trait-audit`
+  Audited every hand-written trait letter of all 67 Warframes in `data/rules.js` against the official Warframe Wiki ability pages and the definitions in `data/README.md`. Added `docs/traits.md` with one row per Warframe (current letters, short Wiki-verified reason with ability name and numbers for each letter, notes on missing/borderline letters, and Warframe Wiki link) and listed all suggested letter additions/removals with exact `test/backtest.js` deltas in the pull request without changing `data/rules.js`, `engine.js`, or any scores.
+
 - **1.78** · `antigravity/readme-tabs`
   Docs and screenshots only: refreshed all six README screenshots from the sample week (showing both the **Play** and **Why & Compare** phone tabs, the foldable **How to play** / **Incarnon form** cards, and desktop dark/light views), tightened `README.md` Features and Data and accuracy in plain language with verified counts (67 Warframes, 377 weapons, 218 runs, 67% weapon and 54% Warframe backtest), linked PRs #74–#78 in `CHANGELOG.md`, and marked tasks 61, 62, 63 and 65 done in `TASKS.md`.
 
