@@ -6,6 +6,9 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-02
 
+- **1.77** · `claude/miss-fixes`
+  Better Warframe scores, found by looking at every case in which players took something else than the app would: one plus is no longer counted twice (Nezha and five others), Khora and Equinox no longer get two reasons that contradict each other, Mag and Dagath no longer count as unprotected, and Ember, Atlas and Frost lose less under Dropped Guard.
+
 - **1.76**
   Added `test/misses.js` to print every Warframe and weapon choice that `engine.js` gets wrong under the leave-one-out rules of `test/backtest.js` (run date, mode, slot, offered items, player pick, engine preference, point gap, and full reasons for both items, plus an overrated/underrated summary). Audited all 36 Warframe misses and 65 weapon misses against the Warframe Wiki and listed 9 suggestions with exact backtest deltas in the pull request without changing `engine.js`, `data/rules.js`, or any scores.
 

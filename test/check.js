@@ -106,6 +106,20 @@ for (const buff of rules.buffs.filter(x => x.s !== "F")) {
   }
 }
 
+// A rule never says the same thing twice about one Warframe, and never "heals" and "can hardly heal" together.
+for (const frame of itemsData.frames) {
+  for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
+    const options = rules.mods.includes(rule) ? { mods: [rule.n] } : { conditions: [rule.n] };
+    const said = R.score("F", frame.n, options).r.filter(x => x.q === rule.n).map(x => x.t);
+    assert.equal(new Set(said).size, said.length, `${frame.n}, ${rule.n}: ${said}`);
+    assert.ok(!(rule.n === "Untreatable" && said.length > 1), `${frame.n}: ${said}`);
+  }
+}
+const frameWhy = (name, mod) => R.score("F", name, { mods: [mod] }).r.filter(x => x.q === mod).map(x => x.v);
+assert.deepEqual([frameWhy("Nezha", "Transference Distortion"), frameWhy("Khora", "Untreatable"), frameWhy("Banshee", "Untreatable")], [[0.4], [0.8], [-0.7]]);
+assert.deepEqual(["Styanax", "Ember", "Frost", "Rhino"].map(name => frameWhy(name, "Dropped Guard")), [[-1], [-0.5], [-0.5], [-2.5]]);
+assert.ok(!R.info.get("FMag").t.includes("G") && !R.info.get("FDagath").t.includes("G") && R.info.get("FBanshee").t.includes("G"));
+
 // Gun facts: no ammo needed, main fire or only the second form explodes, and how wide.
 const gunWhy = (slot, name, mod, buff) => R.score(slot, name, { mods: [mod], buff }).r.filter(x => x.q && x.q.includes(mod));
 const gunSum = (...args) => Number(gunWhy(...args).reduce((sum, x) => sum + x.v, 0).toFixed(2));
