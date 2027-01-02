@@ -54,9 +54,10 @@
       if (!frame.en) traits += "n"; // n = uses no energy
       if (!frame.sh) traits += "0"; // 0 = has no shields
       if (frame.ar >= 400) traits += "A"; // A = high armor (400 or more)
-      // G = no lasting protection: no Overguard (o, a), no shields (s), no health tank (h), no invulnerability (u)
-      // and no strong damage reduction (p). Such a frame is fragile, for example Banshee with her low health.
-      if (!/[oashup]/.test(traits)) traits += "G";
+      // G = no lasting protection: no Overguard (o, a), no shields (s), no health tank (h), no invulnerability (u),
+      // no strong damage reduction (p) and no ability that survives a deadly hit (v). Such a frame is fragile, for
+      // example Banshee with her low health.
+      if (!/[oashupv]/.test(traits)) traits += "G";
       info.set("F" + frame.n, { ...frame, s: "F", t: traits });
       for (const variant of [frame.n, ...frame.v]) names.set(norm(variant), { n: frame.n, s: "F" });
     }

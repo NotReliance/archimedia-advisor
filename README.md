@@ -29,9 +29,10 @@ Archimedea Advisor recommends a loadout for Warframe's Elite Deep Archimedea (ED
 - **Fast weekly setup**: tap **Load this week** for the current missions and hazards, scan a game screenshot right on your device (pictures never leave your device; pick Kitguns and Zaws by hand), or type names with typo tolerance.
 - **Remembers your arsenal**: saves what you have built or do not own, your backup Warframes and weapons, weekly buffs, and your own build links in your browser.
 - **Picks the best loadout and skip**: choose your points goal (37, 34, 31 or 28) and Squad or Solo. Shows close second choices and what each single skip gains you.
-- **Fairer weapon scores**: knows which guns need no ammo (13 battery guns), uses real explosion radii (only penalizing blasts wider than 3 m under Low Yield, without punishing guns that only explode in alt-fire or Incarnon form), and tells glaives, gunblades and other ranged melee weapons apart from close-range blades.
+- **Knows your weapons**: accounts for guns that need no ammo, explosion size, and glaives or gunblades that hit from a distance.
 - **Quick play guides**: short **Survive** and **Damage** tips with ability numbers (1–4) for all 67 Warframes, and Incarnon activation tips for all 53 Incarnon weapons, each with a Wiki link. Tap either heading to fold it; the app remembers your choice on your device.
-- **Clean phone layout**: below 1000 px, the Result splits into **Play** (loadout, play guides, missions, tips, feedback) and **Why & Compare** (score reasons, skip gains, full comparison, similar runs from the forum thread). On desktop, both sit side by side.
+- **Restriction and mission tips**: shows which mods, auras, arcanes, companions and Helminth abilities help against this week's restrictions and mission twists, hiding anything blocked by your loadout or active restrictions.
+- **Clean phone layout**: below 1000 px, the Result splits into **Play** (loadout, play guides, missions, tips, feedback) and **Why & Compare** (score reasons, skip gains, full comparison, similar runs from the forum thread). On desktop, all cards stand below each other beside the Input panel.
 - **Helpful for newcomers**: 3-step Getting started guide, unlock checklist, 12-term glossary, and inline `?` buttons.
 - **Works anywhere**: tested in Chrome, Firefox and Safari (including iPhone notch and home bar), works offline and installable to your home screen, and supports keyboard-only and screen-reader use.
 - **Your runs and anonymous sharing**: log what you actually took (your own runs count twice). Optionally send a run anonymously to improve the recommendations for everyone — no name, no account, no free text, full preview before sending, and withdrawable ([how it works](server/README.md)).
@@ -42,7 +43,7 @@ Recommendations combine four sources covering **67 Warframes** and **377 weapons
 
 - **218 player runs** from the Warframe forum thread ([Your EDA/ETA experience this week](https://forums.warframe.com/topic/1517346-your-edaeta-experience-this-week/)) — 108 EDA and 110 ETA
 - **Digital Extremes' 2025 play-time statistics** for Mastery Rank 20 to 30 ([Warframe Stats](https://www.warframe.com/en/community/stats)) and July 2026 EDA/ETA Warframe favorites
-- **Hand-set rules and Wiki-checked facts** for all 67 Warframes, 53 Incarnon weapons, 13 no-ammo guns, 79 explosive guns, 37 ranged melee weapons, 25 restrictions, 36 deviations, 33 risks and 95 tips
+- **Hand-set rules and Wiki-checked facts** for all 67 Warframes, 53 Incarnon weapons, 13 no-ammo guns, 79 explosive guns, 37 ranged melee weapons, 25 restrictions, 35 deviations, 33 risks and 95 tips
 - **Item catalog and images** from [WFCD warframe-items](https://github.com/WFCD/warframe-items)
 
 Tested against the recorded forum runs with known offers (hiding each run while predicting it):
@@ -50,7 +51,7 @@ Tested against the recorded forum runs with known offers (hiding each run while 
 | Slot | Choices tested | Blind guessing | Archimedea Advisor | Range |
 |---|---:|---:|---:|---|
 | Weapons | 196 | 34% | **67%** | 60% to 73% |
-| Warframes | 71 | 34% | **49%** | 37% to 61% |
+| Warframes | 71 | 34% | **54%** | 41% to 65% |
 
 "Right" means the app's first pick matches what the player took. Weapon picks match about two of three times; Warframe scores are still a rough guide rather than a damage calculation, best for spotting restriction traps and weak options.
 

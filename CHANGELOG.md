@@ -6,8 +6,14 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-02
 
-- **1.77** · `antigravity/readme-tabs`
-  Docs and screenshots only: refreshed all six README screenshots from the sample week (showing both the **Play** and **Why & Compare** phone tabs, the foldable **How to play** / **Incarnon form** cards, and desktop dark/light views), tightened `README.md` Features and Data and accuracy in plain language with verified counts (67 Warframes, 377 weapons, 218 runs, 67% weapon backtest), linked PRs #74 and #75 in `CHANGELOG.md`, and marked tasks 61 and 62 done in `TASKS.md`.
+- **1.78** · `antigravity/readme-tabs`
+  Docs and screenshots only: refreshed all six README screenshots from the sample week (showing both the **Play** and **Why & Compare** phone tabs, the foldable **How to play** / **Incarnon form** cards, and desktop dark/light views), tightened `README.md` Features and Data and accuracy in plain language with verified counts (67 Warframes, 377 weapons, 218 runs, 67% weapon and 54% Warframe backtest), linked PRs #74–#78 in `CHANGELOG.md`, and marked tasks 61, 62, 63 and 65 done in `TASKS.md`.
+
+- **1.77** · [#78](https://github.com/NotReliance/archimedia-advisor/pull/78)
+  Better Warframe scores, found by looking at every case in which players took something else than the app would: one plus is no longer counted twice (Nezha and five others), Khora and Equinox no longer get two reasons that contradict each other, Mag and Dagath no longer count as unprotected, and Ember, Atlas and Frost lose less under Dropped Guard.
+
+- **1.76** · [#77](https://github.com/NotReliance/archimedia-advisor/pull/77)
+  Added `test/misses.js` to print every Warframe and weapon choice that `engine.js` gets wrong under the leave-one-out rules of `test/backtest.js` (run date, mode, slot, offered items, player pick, engine preference, point gap, and full reasons for both items, plus an overrated/underrated summary). Audited all 36 Warframe misses and 65 weapon misses against the Warframe Wiki and listed 9 suggestions with exact backtest deltas in the pull request without changing `engine.js`, `data/rules.js`, or any scores.
 
 - **1.75** · [#75](https://github.com/NotReliance/archimedia-advisor/pull/75)
   Split the Result page below `1000 px` into two tabs at the top — **Play** (loadout, How to play, Incarnon form, Missions and tips, Tips mods and arcanes, How did it go?) and **Why & Compare** (Why ...?, What skipping gains you, Compare all options, Similar runs) — with the contact card at the end of both, Play always open first (including after a new week, mode switch, or opening Result from the bottom bar), automatic tab switching for cross-tab links, and full desktop layout unchanged from `1000 px` up. Also made **How to play** and **Incarnon form** foldable via their headings (open by default, remembered independently per card in optional `folded` inside `archimedea-advisor-1`, sanitized on load, never sent or exported with a run). Both work with keyboard and screen readers (`ArrowLeft`/`ArrowRight`/`Home`/`End`, `aria-selected`, `aria-expanded`, `>= 44 px` targets, no focus or scroll jumps). Added `test/browser_result_tabs.py` and verified across Chromium, Firefox, and WebKit.

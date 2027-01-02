@@ -196,7 +196,9 @@ stands in 40th place there, but takes part in almost 40% of the EDA and ETA runs
 
 What was tried and does not help, so that nobody has to try it again: the play time of Warframes in the whole game, their
 health, shields, armor and speed, the damage, magazine and status chance of weapons, and the old Riven dispositions (they
-said the same as the play time, and all are equal since autumn 2026).
+said the same as the play time, and all are equal since autumn 2026). Also these three: no status points for `u` if the
+Warframe already has `i` or `o`, extra points for Incarnon guns when ammo is short, and fewer points for Incarnon weapons
+in general (1.2 to 0.8 or 0.6).
 
 ### traits: what the letters mean
 
@@ -219,6 +221,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `i` | status effect protection |
 | `u` | invulnerability or stealth that it can start itself. What only happens after a deadly hit does not count, for example Valkyr's passive |
 | `p` | can halve the damage it takes, or better, with its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
+| `v` | survives a deadly hit with its own ability, for example Dagath with Grave Spirit. It only keeps `G` away, no rule uses it |
 
 Four more letters are never written by hand. `engine.js` adds them from the numbers in `items.js`:
 
@@ -227,7 +230,7 @@ Four more letters are never written by hand. `engine.js` adds them from the numb
 | `n` | uses no energy | `en` is 0 |
 | `0` | has no shields | `sh` is 0 |
 | `A` | high armor | `ar` is 400 or more |
-| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u`, `p` is there |
+| `G` | no lasting protection | none of `o`, `a`, `s`, `h`, `u`, `p`, `v` is there |
 
 Weapons have letters too, also added by `engine.js` from the fields in `items.js`:
 
