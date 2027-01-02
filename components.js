@@ -551,20 +551,26 @@
 
   // "How to play ..." card directly below the hero card so newcomers immediately see how to survive
   // and deal damage with the recommended Warframe (also shown when a backup Warframe is picked).
+  // Open by default; tapping the heading folds it and remembers the choice on this device.
   function FrameTipCard(e, h) {
     const name = e.frame && e.frame.n;
     const tip = name && h.rules.frameTips && h.rules.frameTips[name];
     if (!tip || !tip.s || !tip.d) return "";
+    const folded = Boolean(h.isFolded && h.isFolded("frame"));
     const wiki = tip.u && siteOf(tip.u)
       ? `<p class="muted sources">${link(tip.u, "Wiki")}</p>`
       : "";
-    return `<section class="card frame-tip"><h2>How to play ${esc(name)}</h2>`
+    return `<section class="card frame-tip">`
+      + `<h2 class="fold-heading"><button type="button" class="fold-toggle" data-act="toggleFold" data-arg="frame" `
+      + `aria-expanded="${!folded}" aria-controls="frame-tip-body"><span>How to play ${esc(name)}</span></button></h2>`
+      + `<div id="frame-tip-body" class="fold-body"${folded ? " hidden" : ""}>`
       + frameTipLines(tip, "frame-tip-list")
-      + wiki + `</section>`;
+      + wiki + `</div></section>`;
   }
 
   // Incarnon form tip card directly below the Warframe tip when one or more recommended weapons have an
   // Incarnon form (putting the main weapon first). Hidden when none of the recommended weapons is an Incarnon.
+  // Open by default; tapping the heading folds it and remembers the choice on this device.
   function WeaponTipsCard(e, h) {
     const map = h.rules.weaponTips || {};
     const list = [..."PSM"]
@@ -572,25 +578,23 @@
       .filter((w, idx, arr) => w && !w.free && map[w.n] && map[w.n].t && arr.indexOf(w) === idx);
     if (!list.length) return "";
     if (e.main && list.includes(e.main)) list.sort((a, b) => (b === e.main) - (a === e.main));
-    if (list.length === 1) {
-      const w = list[0];
-      const tip = map[w.n];
-      const wiki = tip.u && siteOf(tip.u) ? `<p class="muted sources">${link(tip.u, "Wiki")}</p>` : "";
-      return `<section class="card frame-tip weapon-tip">`
-        + `<div class="title-with-help"><h2>Incarnon form: ${esc(w.n)}</h2>${termBtn(h, "incarnon")}</div>`
-        + `${termBox(h, "incarnon")}`
-        + `<p class="weapon-tip-text">${esc(tip.t)}</p>`
-        + wiki + `</section>`;
-    }
-    const rows = list.map(w => {
-      const tip = map[w.n];
-      const wiki = tip.u && siteOf(tip.u) ? ` <span class="muted sources">${link(tip.u, "Wiki")}</span>` : "";
-      return `<div class="tip-row weapon-tip-row"><dt>${esc(w.n)}</dt><dd>${esc(tip.t)}${wiki}</dd></div>`;
-    }).join("");
+    const folded = Boolean(h.isFolded && h.isFolded("weapon"));
+    const heading = list.length === 1 ? `Incarnon form: ${esc(list[0].n)}` : "Incarnon forms";
+    const body = list.length === 1
+      ? `<p class="weapon-tip-text">${esc(map[list[0].n].t)}</p>`
+        + (map[list[0].n].u && siteOf(map[list[0].n].u) ? `<p class="muted sources">${link(map[list[0].n].u, "Wiki")}</p>` : "")
+      : `<dl class="frame-tip-list">${list.map(w => {
+          const tip = map[w.n];
+          const wiki = tip.u && siteOf(tip.u) ? ` <span class="muted sources">${link(tip.u, "Wiki")}</span>` : "";
+          return `<div class="tip-row weapon-tip-row"><dt>${esc(w.n)}</dt><dd>${esc(tip.t)}${wiki}</dd></div>`;
+        }).join("")}</dl>`;
     return `<section class="card frame-tip weapon-tip">`
-      + `<div class="title-with-help"><h2>Incarnon forms</h2>${termBtn(h, "incarnon")}</div>`
+      + `<div class="fold-head"><h2 class="fold-heading">`
+      + `<button type="button" class="fold-toggle" data-act="toggleFold" data-arg="weapon" `
+      + `aria-expanded="${!folded}" aria-controls="weapon-tip-body"><span>${heading}</span></button>`
+      + `</h2>${termBtn(h, "incarnon")}</div>`
       + `${termBox(h, "incarnon")}`
-      + `<dl class="frame-tip-list">${rows}</dl></section>`;
+      + `<div id="weapon-tip-body" class="fold-body"${folded ? " hidden" : ""}>${body}</div></section>`;
   }
 
   // Horizontal bar chart showing the top 5 single skips and how much each one improves the loadout relative
@@ -890,16 +894,30 @@
       return `<section class="card hero"><h2 class="ribbon">No loadout yet</h2>`
         + `<p style="margin-top:16px">${msg}</p></section>` + Contact();
     }
-    return RecommendationCard(st, e, h)
+    const tab = h.resultTab === "why" ? "why" : "play";
+    const narrow = Boolean(h.narrow);
+    const panelAttrs = (id, labelId) => (
+      narrow ? ` id="${id}" role="tabpanel" aria-labelledby="${labelId}"` : ` id="${id}"`
+    );
+    const tabs = `<div class="switch result-tabs" role="tablist" aria-label="Result sections">`
+      + `<button type="button" id="tab-play" role="tab" data-act="setResultTab" data-arg="play" `
+      + `aria-selected="${tab === "play"}" aria-controls="result-play" tabindex="${tab === "play" ? "0" : "-1"}">Play</button>`
+      + `<button type="button" id="tab-why" role="tab" data-act="setResultTab" data-arg="why" `
+      + `aria-selected="${tab === "why"}" aria-controls="result-why" tabindex="${tab === "why" ? "0" : "-1"}">Why &amp; Compare</button>`
+      + `</div>`;
+    const playCards = RecommendationCard(st, e, h)
       + FrameTipCard(e, h)
       + WeaponTipsCard(e, h)
       + MissionHints(st, e, h)
       + PlayerTips(st, e, h)
-      + FeedbackButtons(st, h)
-      + ReasoningPanel(st, e, h)
+      + FeedbackButtons(st, h);
+    const whyCards = ReasoningPanel(st, e, h)
       + ImpactChart(st, e)
       + OptionComparison(st, e, h)
-      + CommunityRuns(st, e, h)
+      + CommunityRuns(st, e, h);
+    return tabs
+      + `<div class="result-group"${panelAttrs("result-play", "tab-play")}>${playCards}</div>`
+      + `<div class="result-group"${panelAttrs("result-why", "tab-why")}>${whyCards}</div>`
       + Contact();
   }
 

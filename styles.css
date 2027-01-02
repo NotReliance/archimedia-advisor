@@ -232,7 +232,9 @@ textarea::placeholder, input::placeholder { color: var(--muted); opacity: 1; }
   gap: 8px;
   color: var(--muted);
 }
-.switch button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.switch button[aria-pressed=true],
+.switch button[aria-selected=true] { background: var(--accent); color: #fff; }
+.switch.result-tabs button { font-size: 15px; }
 .switch.icons button { padding: 6px 10px; }
 .switch.mode { order: 3; flex: 1 0 100%; }
 .switch.mode button { font: 700 20px Rajdhani, Inter, sans-serif; }
@@ -646,6 +648,35 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .compare .build-link a { display: inline-flex; align-items: center; min-height: 44px; }
 /* Recommended Warframe play tip directly below the hero card: two labeled lines (Survive / Damage), >= 16 px. */
 .frame-tip { border-left: 3px solid var(--accent); }
+.fold-head { display: flex; align-items: center; gap: 4px; }
+.fold-heading { margin: 0; flex: 1; min-width: 0; }
+.fold-toggle {
+  width: 100%;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.fold-toggle::after {
+  content: "";
+  margin: 0 4px 0 auto;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.fold-toggle[aria-expanded=true]::after { transform: translateY(2px) rotate(-135deg); }
+.fold-body[hidden] { display: none; }
 .frame-tip-list, .compare-tip { margin: 8px 0 0; display: grid; gap: 6px; }
 .frame-tip-list, .weapon-tip-text { font-size: 16px; line-height: 1.5; }
 .weapon-tip-text { margin: 8px 0 0; }
@@ -689,13 +720,16 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
    bottom bar lets you switch between them. Extra bottom padding (116 px + safe area) ensures nothing hides
    behind the bottom bar.
    --------------------------------------------------------------------------------------------------------- */
+.result-group { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 main {
   padding: 0 max(16px, env(safe-area-inset-right)) calc(116px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 @media (max-width: 999px) {
   html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   body[data-view=input] #result-panel,
-  body[data-view=result] #input-panel { display: none; }
+  body[data-view=result] #input-panel,
+  body[data-result-tab=play] #result-why,
+  body[data-result-tab=why] #result-play { display: none; }
 }
 #bottom-bar {
   position: fixed;
@@ -759,7 +793,7 @@ main {
    the mobile bottom bar. */
 @media (min-width: 1000px) {
   /* The contact card stands at the end of the result, one is enough when both columns are visible. */
-  #contact { display: none; }
+  #contact, .result-tabs { display: none; }
   body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
   #header { padding: calc(14px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 14px max(24px, env(safe-area-inset-left)); }
   main {

@@ -4,6 +4,11 @@ Every pull request adds its own entry with the next version number. If two pull 
 
 Times are in German time (CET). Every merged pull request increases the version by one, in the order the merges landed on `main`.
 
+## 2027-01-02
+
+- **1.74** · `antigravity/result-tabs`
+  Split the Result page below `1000 px` into two tabs at the top — **Play** (loadout, How to play, Incarnon form, Missions and tips, Tips mods and arcanes, How did it go?) and **Why & Compare** (Why ...?, What skipping gains you, Compare all options, Similar runs) — with the contact card at the end of both, Play always open first (including after a new week or mode switch), automatic tab switching for cross-tab links, and full desktop layout unchanged from `1000 px` up. Also made **How to play** and **Incarnon form** foldable via their headings (open by default, remembered independently per card in optional `folded` inside `archimedea-advisor-1`, sanitized on load, never sent or exported with a run). Both work with keyboard and screen readers (`ArrowLeft`/`ArrowRight`/`Home`/`End`, `aria-selected`, `aria-expanded`, `>= 44 px` targets, no focus or scroll jumps). Added `test/browser_result_tabs.py` and verified across Chromium, Firefox, and WebKit.
+
 ## 2027-01-01
 
 - **1.73** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)

@@ -30,7 +30,7 @@ def main():
         page.click("#bottom-bar a")
         page.wait_for_function("document.body.dataset.view === 'result'")
 
-        cards = page.locator("#result-panel > .card")
+        cards = page.locator("#result-play > .card")
         assert "hero" in (cards.nth(0).get_attribute("class") or "")
         assert "frame-tip" in (cards.nth(1).get_attribute("class") or ""), "Frame tip must sit directly below hero card"
 
@@ -47,7 +47,19 @@ def main():
         tip_size = tip_card.locator(".frame-tip-list dd").first.evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
         assert tip_size >= 16, f"Expected >= 16 px in main tip card, got {tip_size}"
 
-        # 3. Compare all options: each offered Warframe shows Survive & Damage inside its opened row; weapons do not.
+        wtip_card = page.locator("#result-panel .weapon-tip")
+        assert wtip_card.count() == 1, "Sample week recommends Latron (Incarnon), so weapon-tip card must show"
+        assert wtip_card.locator("h2").inner_text() == "Incarnon form: Latron"
+        assert "Alt Fire" in wtip_card.locator(".weapon-tip-text").inner_text()
+        assert wtip_card.locator("a", has_text="Wiki").get_attribute("href") == "https://wiki.warframe.com/w/Latron_Incarnon_Genesis"
+        wtip_size = wtip_card.locator(".weapon-tip-text").evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
+        assert wtip_size >= 16, f"Expected >= 16 px in weapon tip card, got {wtip_size}"
+        # "?" button on the Incarnon card opens the Incarnon glossary term
+        wtip_card.locator('[data-act="toggleTerm"][data-arg="incarnon"]').click()
+        assert "Incarnon:" in wtip_card.locator(".help-box").inner_text()
+
+        # 3. Compare all options (on Why & Compare tab below 1000 px): each offered Warframe shows Survive & Damage; Incarnon weapons show Incarnon.
+        page.click("#tab-why")
         compare = page.locator("#result-panel .compare > details.outer")
         compare.locator("> summary").click()
         for frame_name, s_key, d_key in [
@@ -67,17 +79,6 @@ def main():
             assert d_key in crows.nth(1).locator("dd").inner_text(), crows.nth(1).locator("dd").inner_text()
             csize = crows.nth(0).locator("dd").evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
             assert csize >= 14, f"Compare tip < 14 px for {frame_name}: {csize}"
-        # 3. Compare all options: Warframes show Survive & Damage; Incarnon weapons show Incarnon; non-Incarnon weapons show none.
-        wtip_card = page.locator("#result-panel .weapon-tip")
-        assert wtip_card.count() == 1, "Sample week recommends Latron (Incarnon), so weapon-tip card must show"
-        assert wtip_card.locator("h2").inner_text() == "Incarnon form: Latron"
-        assert "Alt Fire" in wtip_card.locator(".weapon-tip-text").inner_text()
-        assert wtip_card.locator("a", has_text="Wiki").get_attribute("href") == "https://wiki.warframe.com/w/Latron_Incarnon_Genesis"
-        wtip_size = wtip_card.locator(".weapon-tip-text").evaluate("el => parseFloat(getComputedStyle(el).fontSize)")
-        assert wtip_size >= 16, f"Expected >= 16 px in weapon tip card, got {wtip_size}"
-        # "?" button on the Incarnon card opens the Incarnon glossary term
-        wtip_card.locator('[data-act="toggleTerm"][data-arg="incarnon"]').click()
-        assert "Incarnon:" in wtip_card.locator(".help-box").inner_text()
 
         latron_row = compare.locator('details[data-open="PLatron"]')
         latron_row.locator("> summary").click()
