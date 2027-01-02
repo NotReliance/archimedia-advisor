@@ -6,30 +6,33 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-01
 
-- **1.74** · `antigravity/melee-facts`
+- **1.73** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)
+  Docs only: `AGENTS.md` now covers the server, the runs that players send in, and the new tests.
+
+- **1.72** · [#73](https://github.com/NotReliance/archimedia-advisor/pull/73)
   Checked all 166 melee weapon families in `data/items.js` against the Warframe Wiki (`Module:Weapons/data/melee` and weapon pages) and added `MELEE_CLASS`, `MELEE_FAR`, `MELEE_INC_FAR` and `MELEE_BOOM` to `update.py`, then regenerated `data/items.js`: 164 melee families now carry their exact Wiki weapon class in `c` (`Dark Split-Sword` and `Zaw` omitted because they have no single fixed class), 31 carry `far = 1` (normal use hits from a distance), 6 carry `far = 2` (only Incarnon form hits from a distance), and 15 carry `boom = 1` with their normal/heavy explosion radius in meters (`rad`). Documented in `data/README.md`. No changes to `engine.js` or scores yet.
 
-- **1.73**
+- **1.71** · [#71](https://github.com/NotReliance/archimedia-advisor/pull/71)
   Tested the whole app in Firefox (`159.0`) and WebKit/Safari (`27.2`) alongside Chromium (`159.0`) on phone (`390 × 844`, touch) and PC (`1440 × 900`), in both modes and both themes. Added `viewport-fit=cover` in `index.html`, safe-area top/left/right/bottom paddings on `.skip-link`, `#header`, `main` (narrow and `>= 1000 px` wide layouts), `#bottom-bar`, and mobile `scroll-padding-bottom` in `styles.css` so iPhone portrait and landscape notches/home bars stay clear; styled `<select>` with `appearance: none` and a clean chevron so Safari/WebKit uses the app theme background instead of a gray native button; added `test/browser_safe_area.py` (Chromium CDP `Emulation.setSafeAreaInsetsOverride` for portrait, landscape phone, and wide landscape); and added `test/browser_helper.py` so every `test/browser_*.py` test accepts `BROWSER=chromium|firefox|webkit` (defaulting to Chromium). All browser tests pass in Chromium, Firefox, and WebKit.
 
-- **1.72** · `claude/gun-facts`
+- **1.70** · [#72](https://github.com/NotReliance/archimedia-advisor/pull/72)
   Fairer scores for guns: guns that need no ammo (Shedu, Cycron, Plinx and ten more) no longer lose points under Undersupplied and Ammo Deficit, they gain some. Low Yield now counts by the real explosion radius and only above 3 m, so Ignis or Laetum lose nothing and Kuva Bramma loses a lot. Guns that explode only in their alt-fire or Incarnon form are no longer treated like launchers.
 
-- **1.70** · `antigravity/gun-facts`
+- **1.69** · [#70](https://github.com/NotReliance/archimedia-advisor/pull/70)
   Checked all 211 primary and secondary weapons in `data/items.js` against the Warframe Wiki (`Module:Weapons/data` and weapon pages) and added `BATTERY`, `ALT_AOE` and `AOE_RADIUS` to `update.py`, then regenerated `data/items.js`: 13 guns now carry `b = 1` (main fire recharges or needs no ammo pickups), 31 of the 79 AoE guns now carry `a = 2` (only alt-fire, reload throw, zoom toggle or Incarnon form explodes), and all 48 main-fire AoE guns (`a = 1`) carry their main-fire explosion radius in meters (`rad`). Documented in `data/README.md`. No changes to `engine.js` or scores yet.
 
 ## 2026-12-31
 
-- **1.69** · [#68](https://github.com/NotReliance/archimedia-advisor/pull/68)
+- **1.68** · [#68](https://github.com/NotReliance/archimedia-advisor/pull/68)
   Shortened and reordered the Result page for phones (`390 × 844`) without changing the look, functions or saved data: folded each mission in "Missions and tips" into a tappable row showing its number, name, twist and risks (shrinking the card from ~1,460 px to 332 px), folded "Similar runs by other players (N)" like "Compare all options" (shrinking it from ~848 px to 82 px), and placed "Missions and tips", "Tips, mods and arcanes", and "How did it go?" ahead of the scoring breakdown ("Why ...?" and "What skipping gains you"). Total phone length drops from 7.1–7.8 screens to 4.7–5.5 screens and "How did it go?" moves from 6.5 screens to 2.9 screens. Also fixed "Copy Discord name" so the button label resets back after 2 seconds.
 
-- **1.68**
+- **1.67** · [#69](https://github.com/NotReliance/archimedia-advisor/pull/69)
   Stress-tested the screenshot reader (`scan.js`) across 30 synthetic EDA and ETA screens built from public item pictures (16:9, 16:10, 21:9, 32:9, 4:3, 720p to 4K, 75%–125% UI scale, UI themes, bright/dark/washed-out HDR, strong JPG compression, cropped views, black bars, and phone photos). Added 2D grid refinement (`fitGrid`) in `scan.js` so scaled menus, cropped views, and slightly tilted phone photos keep outer rows and warning triangles aligned; added black-bar trimming (`trimBars`) and 32:9/4:3 fast paths (cutting 32:9 centered, 4:3 width-scaled, and black-bar reads by 70–85%); added clear one-sentence error messages in `app.js` for tilted or unreadable photos; extended `test/scan.js` and `test/browser_screenshot_ui.py`; and fixed `test/browser_scan.py` for lazy-loaded `scan.js`. Zero wrong-but-sure items across all found screens.
 
-- **1.67** · `antigravity/faster-start`
+- **1.66** · [#67](https://github.com/NotReliance/archimedia-advisor/pull/67)
   Faster taps and smaller startup on slower phones without changing the look, offline support, or saved data: lazy-loaded `weekly.js`, `scan.js`, and `data/prompt.js` on demand (cutting startup transfer from 437.4 KB / 12 files to 398.7 KB / 9 files), skipped rebuilding unchanged DOM panels and hidden mobile Result DOM on input taps, updated item state buttons in place (cutting median item-state tap latency from 397 ms to 87 ms and restriction tap latency from 415 ms to 163 ms at 4x CPU), added explicit `width`/`height` on item pictures to prevent layout jumps, and bumped `sw.js` cache to `v2`.
 
-- **1.65** · `claude/rule-letters`
+- **1.65** · [#66](https://github.com/NotReliance/archimedia-advisor/pull/66)
   Fairer scores for Warframes under 12 restrictions, twists and risks, from suggestions of Antigravity's audit. Examples: Hildryn no longer loses points for missing energy she never uses, Fractured Armor only hurts Warframes that rely on armor, and Warframes that rarely get hit are better under Hypersensitive. New in the rules: letters after a `!` must be missing.
 
 - **1.64** · [#65](https://github.com/NotReliance/archimedia-advisor/pull/65)
