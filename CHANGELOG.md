@@ -6,10 +6,13 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-02
 
-- **1.79** · `antigravity/trait-audit`
+- **1.80** · `claude/trait-fixes`
+  Fairer Warframe scores after a check of all 67 Warframes on the Wiki: Nidus, Trinity, Nezha and Yareli no longer count as "rarely gets hit", Equinox no longer counts as unprotected, and Caliban, Brysko and Nyx got a feature that was missing. The reason for every feature is in [docs/traits.md](docs/traits.md).
+
+- **1.79** · [#79](https://github.com/NotReliance/archimedia-advisor/pull/79)
   Audited every hand-written trait letter of all 67 Warframes in `data/rules.js` against the official Warframe Wiki ability pages and the definitions in `data/README.md`. Added `docs/traits.md` with one row per Warframe (current letters, short Wiki-verified reason with ability name and numbers for each letter, notes on missing/borderline letters, and Warframe Wiki link) and listed all suggested letter additions/removals with exact `test/backtest.js` deltas in the pull request without changing `data/rules.js`, `engine.js`, or any scores.
 
-- **1.78** · `antigravity/readme-tabs`
+- **1.78** · [#76](https://github.com/NotReliance/archimedia-advisor/pull/76)
   Docs and screenshots only: refreshed all six README screenshots from the sample week (showing both the **Play** and **Why & Compare** phone tabs, the foldable **How to play** / **Incarnon form** cards, and desktop dark/light views), tightened `README.md` Features and Data and accuracy in plain language with verified counts (67 Warframes, 377 weapons, 218 runs, 67% weapon and 54% Warframe backtest), linked PRs #74–#78 in `CHANGELOG.md`, and marked tasks 61, 62, 63 and 65 done in `TASKS.md`.
 
 - **1.77** · [#78](https://github.com/NotReliance/archimedia-advisor/pull/78)

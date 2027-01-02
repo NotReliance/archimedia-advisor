@@ -202,7 +202,8 @@ in general (1.2 to 0.8 or 0.6).
 
 ### traits: what the letters mean
 
-Each Warframe has a short word of trait letters in `frames`, for example Dante is `"olex"`. Each letter is one
+Each Warframe has a short word of trait letters in `frames`, for example Dante is `"olex"`. The reason for every letter
+is in [docs/traits.md](../docs/traits.md). Change both together, `test/check.js` compares them. Each letter is one
 feature. Restrictions and mission twists use the letters to say who they hurt or help.
 
 | Letter | Meaning |
@@ -219,7 +220,7 @@ feature. Restrictions and mission twists use the letters to say who they hurt or
 | `x` | own damage source |
 | `z` | crowd control |
 | `i` | status effect protection |
-| `u` | invulnerability or stealth that it can start itself. What only happens after a deadly hit does not count, for example Valkyr's passive |
+| `u` | invulnerability or stealth that it can start itself. What only happens after a deadly hit does not count, for example Valkyr's passive, and neither do a few seconds right after the cast of a shield, for example Rhino's Iron Skin |
 | `p` | can halve the damage it takes, or better, with its own ability or passive, for example Nova with Null Star (up to 90%). Protection that needs an augment does not count |
 | `v` | survives a deadly hit with its own ability, for example Dagath with Grave Spirit. It only keeps `G` away, no rule uses it |
 

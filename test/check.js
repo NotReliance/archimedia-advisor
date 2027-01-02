@@ -116,9 +116,17 @@ for (const frame of itemsData.frames) {
   }
 }
 const frameWhy = (name, mod) => R.score("F", name, { mods: [mod] }).r.filter(x => x.q === mod).map(x => x.v);
-assert.deepEqual([frameWhy("Nezha", "Transference Distortion"), frameWhy("Khora", "Untreatable"), frameWhy("Banshee", "Untreatable")], [[0.4], [0.8], [-0.7]]);
+assert.deepEqual([frameWhy("Voruna", "Transference Distortion"), frameWhy("Khora", "Untreatable"), frameWhy("Banshee", "Untreatable")], [[0.4], [0.8], [-0.7]]);
 assert.deepEqual(["Styanax", "Ember", "Frost", "Rhino"].map(name => frameWhy(name, "Dropped Guard")), [[-1], [-0.5], [-0.5], [-2.5]]);
 assert.ok(!R.info.get("FMag").t.includes("G") && !R.info.get("FDagath").t.includes("G") && R.info.get("FBanshee").t.includes("G"));
+
+// docs/traits.md gives the reason for every trait letter, so it must show the same letters as the rules.
+const traitRows = fs.readFileSync(path.join(__dirname, "../docs/traits.md"), "utf8").split("\n").map(line => line.split(" | "));
+for (const [name, word] of Object.entries(rules.frames)) {
+  const row = traitRows.find(cells => cells[0] === "| " + name);
+  assert.ok(row && row[1] === "`" + word + "`", `docs/traits.md: ${name} should be ${word}`);
+  for (const letter of word) assert.ok(row[2].includes("`" + letter + "`"), `docs/traits.md: no reason for ${letter} of ${name}`);
+}
 
 // Gun facts: no ammo needed, main fire or only the second form explodes, and how wide.
 const gunWhy = (slot, name, mod, buff) => R.score(slot, name, { mods: [mod], buff }).r.filter(x => x.q && x.q.includes(mod));
