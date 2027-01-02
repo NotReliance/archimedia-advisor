@@ -51,7 +51,7 @@ Tested against the recorded forum runs with known offers (hiding each run while 
 | Slot | Choices tested | Blind guessing | Archimedea Advisor | Range |
 |---|---:|---:|---:|---|
 | Weapons | 196 | 34% | **67%** | 60% to 73% |
-| Warframes | 71 | 34% | **54%** | 41% to 65% |
+| Warframes | 71 | 34% | **52%** | 39% to 63% |
 
 "Right" means the app's first pick matches what the player took. Weapon picks match about two of three times; Warframe scores are still a rough guide rather than a damage calculation, best for spotting restriction traps and weak options.
 
