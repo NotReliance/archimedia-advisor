@@ -240,6 +240,8 @@ Weapons have letters too, also added by `engine.js` from the fields in `items.js
 | `E` | only its alt-fire or Incarnon form explodes | `a` is 2 |
 | `W` | wide explosion | `rad` is 5 or more |
 | `w` | medium explosion | `rad` is more than 3 and less than 5. Without `W` and `w` it is 3 m or less, so Low Yield changes nothing |
+| `R` | melee that fights from a distance | melee with `far` whose class `c` is `Glaive` or `Gunblade` |
+| `r` | melee with some attacks that reach far | every other melee with `far` 1 or 2 |
 
 ### frames
 

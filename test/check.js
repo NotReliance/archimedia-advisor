@@ -93,7 +93,7 @@ for (const [name, tip] of Object.entries(weaponTips)) {
 for (const w of itemsData.weapons.filter(x => x.i === 1)) {
   assert.ok(weaponTips[w.n], `missing weaponTip for Incarnon weapon: ${w.n}`);
 }
-const gunLetters = text => /^[^!]*(![^!]+)?$/.test(text) && text && [...text.replace("!", "")].every(x => "PSMGBAEWw".includes(x));
+const gunLetters = text => /^[^!]*(![^!]+)?$/.test(text) && text && [...text.replace("!", "")].every(x => "PSMGBAEWwRr".includes(x));
 for (const rule of [...rules.mods, ...rules.deviations, ...rules.risks]) {
   for (const row of rule.w) {
     assert.ok(/^[^!]+(![^!]+)?$/.test(row[0]) && [...row[0].replace("!", "")].every(x => letters.has(x)), `${rule.n}: ${row[0]}`);
@@ -114,6 +114,18 @@ assert.equal(R.info.get("PShedu").t, "PGBAW");
 assert.equal(R.info.get("PLatron").t, "PGEw");
 assert.equal(R.info.get("SLaetum").t, "SGE"); // 2 m: a cut to 3 m changes nothing
 assert.equal(R.info.get("MWar").t, "M");
+assert.deepEqual(["Xoris", "Glaive", "Redeemer", "Syam", "Hate"].map(name => R.info.get("M" + name).t), ["MWR", "MwR", "MR", "Mr", "Mr"]);
+for (const weapon of itemsData.weapons.filter(x => x.s !== "M")) assert.ok(!/r/i.test(R.info.get(weapon.s + weapon.n).t));
+// Melee facts: [sword, glaive, gunblade, sword that also sends out waves]. Every rule gives exactly one reason.
+const meleeSum = (rule, options) => ["War", "Glaive", "Redeemer", "Syam"].map(name => {
+  const found = R.score("M", name, options).r.filter(x => x.q === rule);
+  assert.ok(found.length <= 1, `${rule}: ${name}`);
+  return Number(found.reduce((sum, x) => sum + x.v, 0).toFixed(2));
+});
+assert.deepEqual(meleeSum("Dull Blades", { mods: ["Dull Blades"] }), [-0.8, -0.3, -0.3, -0.8]);
+assert.deepEqual(meleeSum("Low Yield", { mods: ["Low Yield"] }), [0, -0.3, 0, 0]);
+assert.deepEqual(meleeSum("Sealed Armor", { conditions: ["Sealed Armor"] }), [-0.42, -0.42, -0.14, -0.42]);
+assert.deepEqual(meleeSum("Entanglement", { conditions: ["Entanglement"] }), [-0.28, 0, 0, -0.14]);
 for (const mod of ["Undersupplied", "Ammo Deficit"]) {
   assert.ok(gunSum("P", "Shedu", mod) > 0 && gunSum("P", "Soma", mod) < 0);
   assert.ok(gunSum("P", "Kuva Bramma", mod) < gunSum("P", "Soma", mod));

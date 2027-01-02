@@ -4,6 +4,11 @@ Every pull request adds its own entry with the next version number. If two pull 
 
 Times are in German time (CET). Every merged pull request increases the version by one, in the order the merges landed on `main`.
 
+## 2027-01-02
+
+- **1.74** · `claude/melee-scores`
+  Fairer scores for melee weapons: until now a restriction took the same points from every melee weapon. Glaives and gunblades now lose less under Dull Blades and nothing under Entanglement, Postmortal Surges and Corrupted Flesh, because they fight from a distance. Glaive explosions count as bad at hitting weak points, and wide ones lose a little under Low Yield.
+
 ## 2027-01-01
 
 - **1.73** · [#60](https://github.com/NotReliance/archimedia-advisor/pull/60)
