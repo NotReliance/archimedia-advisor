@@ -1623,6 +1623,10 @@
   // On mobile, switching the URL hash (#input / #result) redraws the view, scrolls to the top, and moves focus
   // into the newly shown panel so keyboard and screen-reader users do not lose their place.
   addEventListener("hashchange", () => {
+    if (view() === "result") {
+      resultTab = "play";
+      lastHtml["result-panel"] = null;
+    }
     render();
     scrollTo(0, 0);
     if (document.activeElement === document.body) {

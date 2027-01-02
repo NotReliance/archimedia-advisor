@@ -114,7 +114,17 @@ def main():
         assert page.locator("#tab-why").get_attribute("aria-selected") == "true", "Cross-tab link must switch to Why & Compare"
         assert page.locator("#result-why").is_visible()
 
+        # Returning from Input via bottom bar after changing an item opens Play again
+        page.click("#bottom-bar a")
+        page.wait_for_function("document.body.dataset.view === 'input'")
+        page.locator('[data-act="setState"]').first.click()
+        page.click("#bottom-bar a")
+        page.wait_for_function("document.body.dataset.view === 'result'")
+        assert page.locator("#tab-play").get_attribute("aria-selected") == "true", "Opening Result from bottom bar must open Play"
+        assert page.locator("#result-play").is_visible()
+
         # New week resets tab to Play
+        page.click("#tab-why")
         page.click("#bottom-bar a")
         page.wait_for_function("document.body.dataset.view === 'input'")
         page.click('[data-act="newWeek"]')

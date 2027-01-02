@@ -6,8 +6,11 @@ Times are in German time (CET). Every merged pull request increases the version 
 
 ## 2027-01-02
 
-- **1.74** · `antigravity/result-tabs`
-  Split the Result page below `1000 px` into two tabs at the top — **Play** (loadout, How to play, Incarnon form, Missions and tips, Tips mods and arcanes, How did it go?) and **Why & Compare** (Why ...?, What skipping gains you, Compare all options, Similar runs) — with the contact card at the end of both, Play always open first (including after a new week or mode switch), automatic tab switching for cross-tab links, and full desktop layout unchanged from `1000 px` up. Also made **How to play** and **Incarnon form** foldable via their headings (open by default, remembered independently per card in optional `folded` inside `archimedea-advisor-1`, sanitized on load, never sent or exported with a run). Both work with keyboard and screen readers (`ArrowLeft`/`ArrowRight`/`Home`/`End`, `aria-selected`, `aria-expanded`, `>= 44 px` targets, no focus or scroll jumps). Added `test/browser_result_tabs.py` and verified across Chromium, Firefox, and WebKit.
+- **1.75** · `antigravity/result-tabs`
+  Split the Result page below `1000 px` into two tabs at the top — **Play** (loadout, How to play, Incarnon form, Missions and tips, Tips mods and arcanes, How did it go?) and **Why & Compare** (Why ...?, What skipping gains you, Compare all options, Similar runs) — with the contact card at the end of both, Play always open first (including after a new week, mode switch, or opening Result from the bottom bar), automatic tab switching for cross-tab links, and full desktop layout unchanged from `1000 px` up. Also made **How to play** and **Incarnon form** foldable via their headings (open by default, remembered independently per card in optional `folded` inside `archimedea-advisor-1`, sanitized on load, never sent or exported with a run). Both work with keyboard and screen readers (`ArrowLeft`/`ArrowRight`/`Home`/`End`, `aria-selected`, `aria-expanded`, `>= 44 px` targets, no focus or scroll jumps). Added `test/browser_result_tabs.py` and verified across Chromium, Firefox, and WebKit.
+
+- **1.74** · `claude/melee-scores`
+  Fairer scores for melee weapons: until now a restriction took the same points from every melee weapon. Glaives and gunblades now lose less under Dull Blades and nothing under Entanglement, Postmortal Surges and Corrupted Flesh, because they fight from a distance. Glaive explosions count as bad at hitting weak points, and wide ones lose a little under Low Yield.
 
 ## 2027-01-01
 
